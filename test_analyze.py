@@ -140,6 +140,31 @@ class SplitTests(unittest.TestCase):
         x,=shipment(inv('T-10',company='T Thompson Plumbing'))['invoices']
         self.assertEqual(x['vendor'],'T Thompson Plumbing')
 
+    def test_sub_total_is_not_the_invoice_total(self):
+        for label in ('Sub Total','SUB-TOTAL','Subtotal'):
+            text=f'City Plumbing\nINVOICE #77\nInvoice Date: 2025-08-15\n{label} CAD 1,200.00\nGST CAD 60.00\nTotal CAD 1,260.00'
+            x,=shipment(text)['invoices']
+            self.assertEqual(x['amount'],'1260.00',label)
+
+    def test_bank_change_phrases_in_body_and_attachment(self):
+        bank='可能涉及收款资料变更，请通过独立渠道核实'
+        for phrase in ('Please note our new banking details below.',
+                       'We have changed banks, kindly update your records.',
+                       'Our bank account details have changed.',
+                       'Please remit future payments to our new account.',
+                       '我司收款账户已变更，请按新账号付款。',
+                       'Attached is a void cheque for your records.'):
+            r=shipment(inv('B-1'),body=phrase)
+            self.assertIn(bank,r['warnings'],phrase)
+            self.assertIn(bank,r['invoices'][0]['warnings'],phrase)
+        for phrase in ('Please find the invoice attached.','Please remit EFT to: Bank 001 Transit 12345',
+                       'Note our new payment terms are net 30.','New account manager: Pat'):
+            self.assertNotIn(bank,shipment(inv('B-2'),body=phrase)['warnings'],phrase)
+        r=shipment(inv('B-3'),'Notice to customers: we have new bank details effective immediately.')
+        self.assertTrue(any(w.endswith(bank) and '2.pdf' in w for w in r['warnings']))
+        self.assertIn(bank,r['invoices'][0]['warnings'])
+        self.assertNotIn(bank,shipment(inv('B-4','Please remit EFT to: Bank 001 Transit 12345'))['warnings'])
+
     def test_duplicate_page_id(self):
         with self.assertRaises(ValueError):
             analyze('','',[dict(id=1),dict(id=1)])

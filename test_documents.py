@@ -88,6 +88,16 @@ class DocumentTests(unittest.TestCase):
                 if line.strip():
                     self.assertIn(line, mail)
 
+    def test_emoji_body_still_builds_pdf_with_note(self):
+        msg = message("Invoice attached. Thanks \U0001F642", subject="Invoice \U0001F4CE")
+        attach(msg, self.files["Batch.pdf"], "invoice.pdf")
+        report = self.analyze(msg)
+        self.assertIn("正文有 2 个字符无法用当前字体显示，PDF 中以 □ 代替，请对照原信。", report["notes"])
+        output, count = doc.make_package(report, self.cache, [3], [])
+        page = open_pdf(output).pages[-1].extract_text()
+        self.assertEqual(count, 2)
+        self.assertIn("Thanks", page)
+
     def test_no_body_preserves_headers_and_marker(self):
         msg = message("", subject="Invoice attachment")
         attach(msg, self.files["Batch.pdf"], "invoice.pdf")

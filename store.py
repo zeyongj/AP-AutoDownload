@@ -24,6 +24,32 @@ def digest(s):
 def norm(s):
     return re.sub(r'\s+',' ',unicodedata.normalize('NFC',str(s))).strip().casefold()
 
+LEGAL_SUFFIX={'ltd','limited','inc','incorporated','corp','corporation','co','company',
+              'llc','llp','lp','plc','ulc'}
+
+def vendor_norm(s):
+    v=unicodedata.normalize('NFKC',str(s)).casefold().replace('&',' and ')
+    v=re.sub(r'(有限责任公司|有限公司|公司)$','',v.strip())
+    words=re.sub(r'[\W_]+',' ',v).split()
+    while len(words)>1 and (words[-1] in LEGAL_SUFFIX or words[-1]=='and'):
+        words.pop()
+    if len(words)>1 and words[0]=='the':
+        words.pop(0)
+    return ''.join(words)
+
+def number_norm(s):
+    v=re.sub(r'[\W_]+','',unicodedata.normalize('NFKC',str(s)).upper())
+    v=re.sub(r'^(?:INVOICE|INV|NUMBER|NO)+(?=\d)','',v)
+    return v.lstrip('0') or v
+
+def dup_values(fields):
+    vendor=vendor_norm(fields['vendor'])
+    out=[('number',vendor+'|'+number_norm(fields['number']))]
+    if fields['amount'] and fields['date']:
+        out.append(('amount','|'.join([vendor,norm(fields['property'] or fields['buyer']),
+                    fields['amount'],fields['currency'],fields['date']])))
+    return out
+
 def slug(s,n):
     v=re.sub(r'[^\w.-]+','-',unicodedata.normalize('NFC',str(s))).strip('.-_')
     v=v.encode()[:n].decode('utf8','ignore').strip('.-_')
@@ -68,6 +94,9 @@ class Trial:
              fingerprint TEXT PRIMARY KEY, business_key TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS seen_sources(
              source TEXT, mid TEXT, PRIMARY KEY(source,mid));
+          CREATE TABLE IF NOT EXISTS dup_index(
+             business_key TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, name TEXT NOT NULL,
+             PRIMARY KEY(kind,value,business_key));
         """)
         self.ledger.recover()
 
@@ -229,6 +258,19 @@ class Trial:
               slug(fields['vendor'],26),slug(fields['number'],30),fields['currency'] or 'XXX',
               fields['amount'] or 'NA',key[:8],'R01.pdf'])
         target=self.out/name
+        dups=dup_values(fields)
+        for kind,value in dups:
+            prior=self.db.execute("""SELECT x.name FROM dup_index x JOIN jobs j ON j.business_key=x.business_key
+                       WHERE x.kind=? AND x.value=? AND x.business_key!=? AND j.phase='DONE'""",
+                       (kind,value,key)).fetchone()
+            if not prior:
+                continue
+            if manual and d.get('allowDuplicate') is True:
+                self.log(mid,'人工确认非重复',prior[0])
+                continue
+            if kind=='number':
+                raise Problem(f'疑似重复：同一供应商已有同票号的成品 {prior[0]}。如已核对不是重复，请勾选“已核对：这不是重复发票”后再生成。')
+            raise Problem(f'疑似重复：同一供应商、同一物业已有同金额同日期的成品 {prior[0]}。如已核对不是重复，请勾选“已核对：这不是重复发票”后再生成。')
         if manual and self.ledger._hold(mid,key)=='WAIT':
             self.ledger.resume(mid,key)
         status=self.ledger.reserve(mid,key,evidence,target)
@@ -252,6 +294,9 @@ class Trial:
                 self.db.execute('INSERT OR REPLACE INTO outputs VALUES (?,?,?,?,?,?)',
                              (key,mid,name,json.dumps(inv),json.dumps(support),result['count']))
             self.ledger.publish(key,(path/'file.tmp').read_bytes())
+            with self.db:
+                self.db.executemany('INSERT OR IGNORE INTO dup_index VALUES (?,?,?,?)',
+                                    [(key,kind,value,name) for kind,value in dups])
             self.log(mid,'人工确认生成' if manual else '自动生成试用件',name)
             if manual:
                 # Preserve original warnings alongside the operator's resolution.

@@ -5,7 +5,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Tests: 67 passing][tests-shield]][tests-url]
+[![Tests: 71 passing][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
 [![Read-only][readonly-shield]](#en-about)
@@ -200,7 +200,7 @@ On Windows PowerShell:
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-67 tests cover analysis, PDF building, the ledger, the Microsoft Graph reader, and the Chinese/English interface.
+71 tests cover analysis, PDF building, the ledger, the Microsoft Graph reader, and the Chinese/English interface.
 
 <a id="en-samples"></a>
 ### Expected results for the six samples
@@ -439,7 +439,7 @@ Windows PowerShell：
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-共 67 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取以及中英文界面。
+共 71 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取以及中英文界面。
 
 <a id="zh-samples"></a>
 ### 六封样本的验收结果
@@ -516,7 +516,7 @@ Zeyong Jin · [@zeyongj](https://github.com/zeyongj)
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[tests-shield]: https://img.shields.io/badge/tests-67%20passing-brightgreen.svg?style=for-the-badge
+[tests-shield]: https://img.shields.io/badge/tests-71%20passing-brightgreen.svg?style=for-the-badge
 [tests-url]: #en-tests
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge
 [ui-shield]: https://img.shields.io/badge/UI-%E4%B8%AD%E6%96%87%20%7C%20English-orange.svg?style=for-the-badge

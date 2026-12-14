@@ -34,9 +34,21 @@ NUM_DATE = r'(?:\d{4}[-./年]\d{1,2}[-./月]\d{1,2}日?|\d{1,2}[-./]\d{1,2}[-./]
 DATE_LABEL = re.compile(r'(?i)(?:^|\s)(?:(?:invoice |issue |billing |issued )date|date of issue|date issued|开票日期|发票日期|^date|^日期|(?<!due )(?<!service )(?<!work )(?<!delivery )(?<!order )(?<!payment )date:)\s*:?\s*(' + NUM_DATE + r')\b')
 CCY = r'(?i:CAD|USD|AUD|NZD|CNY|RMB|EUR|GBP|JPY|HKD|CHF|CDN|US\$|C\$|CA\$|人民币|加元|美元|\$|¥|€|£)'
 VALUE = r'(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?'
-AMOUNT = re.compile(r'(?i)\b(invoice total|total invoice(?: amount)?|grand total|total incl(?:uding)?\.? (?:gst|tax)|total amount due|total due|balance due|amount due|total payable|total amount|total|价税合计(?:\(小写\))?|应付金额|应付合计|总计|合计金额)\s*:?\s*\(?(' + CCY + r')?\)?\s*:?\s*\$?\s*(-?' + VALUE + r')(?![\d,.])\s*(' + CCY + r')?(?![A-Za-z])')
+AMOUNT = re.compile(r'(?i)\b(?<!sub )(?<!sub-)(invoice total|total invoice(?: amount)?|grand total|total incl(?:uding)?\.? (?:gst|tax)|total amount due|total due|balance due|amount due|total payable|total amount|total|价税合计(?:\(小写\))?|应付金额|应付合计|总计|合计金额)\s*:?\s*\(?(' + CCY + r')?\)?\s*:?\s*\$?\s*(-?' + VALUE + r')(?![\d,.])\s*(' + CCY + r')?(?![A-Za-z])')
 CCY_MAP = {'加元':'CAD','美元':'USD','人民币':'CNY','CDN':'CAD','RMB':'CNY','C$':'CAD','CA$':'CAD','US$':'USD','€':'EUR','£':'GBP'}
 HISTORY = re.compile(r'(?im)^ *(?:>|[- ]*original message[- ]*|on .{1,180} wrote:|from:\s*[^\n]*<[^>\n]+>|发件人:|[- ]*原始邮件[- ]*)')
+# Wording that announces new or changed payee bank details. Used on the email and on every
+# attachment page. Plain remittance details printed on an invoice are not enough to match.
+BANK_CHANGE = re.compile(
+    r'\b(?:new|updated?|changed?|revised|different|corrected)\s+(?:our\s+)?(?:bank(?:ing)?|remittance|wire|eft|ach|direct[ -]deposit)\b|'
+    r'\b(?:new|updated?|changed?|revised|different|corrected)\s+(?:our\s+)?(?:payment|account|deposit)\s+(?:details|information|info|instructions)\b|'
+    r'\b(?:bank(?:ing)?|account|remittance|payment|wire|eft)\s+(?:details|information|info|instructions)\s+(?:has|have)\s+(?:been\s+|now\s+)?(?:changed|updated|revised)\b|'
+    r'\b(?:changed|changing|switched|switching|moved)\s+(?:our\s+)?banks?\b|\bchange\s+(?:of|in|to)\s+(?:our\s+)?bank(?:ing)?\b|'
+    r'\b(?:remit|send|direct)\s+(?:all\s+)?(?:future\s+)?(?:payments?\s+)?to\s+(?:our|the|this)\s+new\b|\bnew\s+(?:bank\s+)?account\s+(?:number|no\.?)\b|'
+    r'收款账户变更|变更.{0,12}(?:账号|账户|收款|开户行)|(?:银行|收款)(?:账户|账号|信息|资料)(?:已)?(?:变更|更改|更新)|新的?(?:银行|收款)?(?:账户|账号|收款信息)|开户行变更',
+    re.I)
+# Only in the email text: a form or cheque that is normally sent to set up or change payee details.
+BANK_FORM = re.compile(r'\b(?:void(?:ed)?\s+cheque|void(?:ed)?\s+check|direct[ -]deposit\s+(?:form|authori[sz]ation|enrol?lment)|banking\s+form)\b|作废支票|银行信息表', re.I)
 ASK = re.compile(
     r'\bwhen (?:will|can|could|should|do|would) .{0,70}?\b(?:pay|paid|payment|remit|settled)\b|'
     r'\b(?:confirm|advise|send|check|provide|update|request|looking for|following up on)\b.{0,65}'
@@ -390,8 +402,18 @@ def analyze(subject: str, body: str, pages: list[dict], sender: str='') -> dict:
         labels.add('FLYER')
     if re.search(r'(?i)\b(?:notification|notice|maintenance reminder|payment received)\b|维护通知|通知|已收到付款',context):
         labels.add('NOTICE')
-    if re.search(r'(?i)\b(?:new bank details|new payment instructions|change.{0,28}bank)\b|收款账户变更|变更.{0,12}(?:账号|账户|收款)',context):
-        notices.append('可能涉及收款资料变更，请通过独立渠道核实')
+    bank_notice = '可能涉及收款资料变更，请通过独立渠道核实'
+    if BANK_CHANGE.search(context) or BANK_FORM.search(context):
+        notices.append(bank_notice)
+        for i in invs:
+            i['warnings'].append(bank_notice)
+    for p in infos:
+        if BANK_CHANGE.search(p['text']):
+            notices.append(f"{p['file']} 第{p['page']}页：{bank_notice}")
+            owners=[i for i in invs if p['id'] in i['pages'] or p['id'] in i['support']]
+            for i in owners or invs:  # an unassigned page speaks for the whole email
+                if bank_notice not in i['warnings']:
+                    i['warnings'].append(bank_notice)
     if re.fullmatch(r'(?i)statement(?:s)?',subject):
         labels.add(STMT)
     if not labels:

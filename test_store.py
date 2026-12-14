@@ -163,6 +163,28 @@ class StoreTrialTests(unittest.TestCase):
         self.assertEqual(self.snapshot(), stable)
         self.assertEqual(self.trial.ledger.issues()[0]['status'], 'CONFLICT')
 
+    def test_reexported_pdf_with_spelling_variants_is_held_as_duplicate(self):
+        first = self.read(auto=True)
+        self.assertEqual(len(list(self.out.glob('*.pdf'))), 2)
+        msg = BytesParser(policy=policy.default).parsebytes(self.raw)
+        msg.replace_header('Message-ID', '<re-export@example.invalid>')
+        for part in msg.iter_attachments():
+            if part.get_content_type() == 'application/pdf':
+                part.set_content(part.get_payload(decode=True) + b'\n%re-exported\n', 'application', 'pdf',
+                                 filename=part.get_filename())
+        r = self.read(msg.as_bytes(), auto=False)
+        self.assertNotEqual(r['mid'], first['mid'])
+        stable = self.snapshot()
+        one = dict(r['invoices'][0], vendor=r['invoices'][0]['vendor'] + ' Ltd.', confirm=True)
+        two = dict(r['invoices'][1], number=r['invoices'][1]['number'].replace('-', ''), confirm=True)
+        for variant in (one, two):
+            with self.assertRaisesRegex(store.Problem, '疑似重复'):
+                self.trial.publish(r['mid'], variant)
+        self.assertEqual(self.snapshot(), stable)
+        self.assertIn('已生成', self.trial.publish(r['mid'], dict(two, allowDuplicate=True)))
+        self.assertEqual(len(list(self.out.glob('*.pdf'))), 3)
+        self.assertIn('人工确认非重复', [e['action'] for e in self.trial.history()['events']])
+
     def test_exceptions_and_history_do_not_expose_payload(self):
         secret = 'private-sensitive-value@example.invalid'
         err = subprocess.CalledProcessError(1, secret, output=secret, stderr=secret)

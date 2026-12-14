@@ -268,6 +268,9 @@ def analyze_mail(raw, cache, use_ocr=True):
     for p in pages:
         p['kind']=result['kinds'].get(p['id'],'UNKNOWN')
         p['sample']=p.pop('text')[:650]
+    report_note = font_note(dict(headers=headers, body=body))
+    if report_note:
+        notes.append(report_note)
     return dict(headers=headers,body=body,files=names,pages=pages,notes=notes,
                 warnings=list(dict.fromkeys(warnings+result['warnings'])),labels=sorted(labels),
                 invoices=result['invoices'], fatal=any('正文无法解码' in w for w in warnings))
@@ -288,6 +291,7 @@ def choose_font(text):
     if os.environ.get('AP_FONT'):
         locations.insert(0,os.environ['AP_FONT'])
     required = set(map(ord,re.sub(r'\s','',text)))
+    best, fewest = None, None
     for i, path in enumerate(locations):
         font='APFont'+str(i)
         if not Path(path).is_file():
@@ -295,13 +299,49 @@ def choose_font(text):
         try:
             if font not in pdfmetrics.getRegisteredFontNames():
                 pdfmetrics.registerFont(TTFont(font,str(path)))
-            if required.issubset(pdfmetrics.getFont(font).face.charWidths):
-                return font
+            missing = len(required - set(pdfmetrics.getFont(font).face.charWidths))
         except Exception:
             continue
+        if not missing:
+            return font
+        if fewest is None or missing < fewest:
+            best, fewest = font, missing
     if all(ord(c)<128 for c in text):
         return 'Helvetica'
+    if best:
+        # A few characters (for example emoji) are missing from every font: use the closest
+        # font and replace only those characters, so one symbol never blocks a whole email.
+        return best
     raise ValueError('当前字体缺少部分字符。请设置支持原信字符的 AP_FONT 字体后重试。')
+
+
+def missing_chars(font, text):
+    """Characters of text that the chosen font cannot draw (whitespace excluded)."""
+    chars = set(re.sub(r'\s','',text))
+    if font == 'Helvetica':
+        return {c for c in chars if ord(c) >= 128}
+    widths = pdfmetrics.getFont(font).face.charWidths
+    return {c for c in chars if ord(c) not in widths}
+
+
+def printable(font, text):
+    """Replace characters the font cannot draw with a visible box (or ? if the box is missing too)."""
+    gaps = missing_chars(font, text)
+    if not gaps:
+        return text, 0
+    mark = '\u25a1' if not missing_chars(font, '\u25a1') else '?'
+    return ''.join(mark if c in gaps else c for c in text), sum(text.count(c) for c in gaps)
+
+
+def font_note(report):
+    """Operator note when the email PDF will show some characters as boxes."""
+    hdr = report['headers']
+    text = report['body'] + ''.join(k + hdr.get(k, '') for k in ('From','To','Cc','Date','Subject','Message-ID'))
+    try:
+        _, count = printable(choose_font(text), text)
+    except ValueError:
+        return ''
+    return f'正文有 {count} 个字符无法用当前字体显示，PDF 中以 □ 代替，请对照原信。' if count else ''
 
 
 def email_pdf(report, body_only=False, text_override=None):
@@ -311,6 +351,8 @@ def email_pdf(report, body_only=False, text_override=None):
         raise ValueError('空正文不能作为发票。')
     fields=[] if body_only else [(key,hdr[key]) for key in ('From','To','Cc','Date','Subject','Message-ID') if hdr[key]]
     font=choose_font(text+''.join(x+y for x,y in fields))
+    text=printable(font,text)[0]
+    fields=[(k,printable(font,v)[0]) for k,v in fields]
     stream=io.BytesIO()
     c=canvas.Canvas(stream,pagesize=(612,792),invariant=1)
     c.setTitle('Accounts payable | local trial')

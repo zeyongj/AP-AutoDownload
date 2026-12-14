@@ -93,7 +93,7 @@ zh:{title:'应付账款 · 本地只读试用',brand:'应付账款',navImport:'�
  reanalyzing:'只重新分析，不自动生成新文件',reanalyzed:'已重新分析。请核对发票和页序后逐张生成。',holding:'记录暂缓决定',held:'已记录暂缓，不会自动重试。',
  fNumber:'发票号 *',fDate:'开票日期 · YYYY-MM-DD',fVendor:'供应商 *',fBuyer:'购方法人 *',fAmount:'含税总额',fCurrency:'三位币种代码',fProperty:'物业',fPages:'发票原页编号（如 1,2）',fSupport:'报价与工单页（如 4,5）',
  editTitle:'核对单张发票',editSub:'填写工作台的全局页号，按装订顺序用逗号分隔。支持页可留空，原信会自动放在末尾。',bodyOnly:'仅当发票写在邮件正文时展开',bodyHelp:'将原文中连续的发票区块复制到下面，同时清空发票原页编号。',bodyPh:'粘贴原文中的连续区块',
- confirmBox:'我已核实发票、页序和附件归属，确认只生成本地试用 PDF。',confirmBuild:'确认生成',back:'返回',building:'正在核对重复记录并装订 PDF',
+ confirmBox:'我已核实发票、页序和附件归属，确认只生成本地试用 PDF。',confirmBuild:'确认生成',notDuplicate:'已核对：这不是重复发票',back:'返回',building:'正在核对重复记录并装订 PDF',
  totals:'累计 {0} 封原信，{1} 份已登记成品。下表显示最近 250 条事件。',thTime:'时间（本机）',thMail:'邮件摘要',thAction:'动作',thInfo:'说明',noRecords:'尚无记录。',
  exitTitle:'退出本地试用',exitBody:'程序将清理本次会话的临时邮件和附件，保留试用 PDF 和本机处理记录。关闭网页本身不会立即结束程序。',confirmExit:'确认退出',cancel:'取消',exited:'已退出本地试用',canClose:'可以关闭此页面。',checking:'检查本机环境',sep:'、',
  labels:{INVOICE:'发票',QUOTE:'报价','SERVICE ORDER':'工单',STATEMENT:'对账单',INQUIRY:'付款查询',UNKNOWN:'未识别',CREDIT:'贷项',NOTICE:'通知',FLYER:'宣传单',VOICE:'语音','PRO FORMA':'形式发票',RECEIPT:'收据','PURCHASE ORDER':'采购单'}},
@@ -119,7 +119,7 @@ en:{title:'AP AutoDownload · Local read-only trial',brand:'Accounts Payable',na
  reanalyzing:'Re-analyzing only; no new files are generated automatically',reanalyzed:'Re-analyzed. Check the invoices and page order, then generate them one by one.',holding:'Recording the hold decision',held:'Hold recorded. It will not be retried automatically.',
  fNumber:'Invoice number *',fDate:'Invoice date · YYYY-MM-DD',fVendor:'Vendor *',fBuyer:'Buyer entity *',fAmount:'Total incl. tax',fCurrency:'3-letter currency code',fProperty:'Property',fPages:'Invoice page numbers (e.g. 1,2)',fSupport:'Quote and service order pages (e.g. 4,5)',
  editTitle:'Check one invoice',editSub:'Use the page numbers shown in the review panel, comma-separated in binding order. Supporting pages can be left blank; the email is added at the end automatically.',bodyOnly:'Open only if the invoice is written in the email body',bodyHelp:'Copy the continuous invoice block from the original text below, and clear the invoice page numbers.',bodyPh:'Paste the continuous block from the original text',
- confirmBox:'I have checked the invoice, page order and attachments, and confirm creating a local trial PDF only.',confirmBuild:'Generate',back:'Back',building:'Checking for duplicates and assembling the PDF',
+ confirmBox:'I have checked the invoice, page order and attachments, and confirm creating a local trial PDF only.',confirmBuild:'Generate',notDuplicate:'Checked: this is not a duplicate invoice',back:'Back',building:'Checking for duplicates and assembling the PDF',
  totals:'{0} original email(s) and {1} registered output file(s) in total. The table shows the latest 250 events.',thTime:'Time (local)',thMail:'Email digest',thAction:'Action',thInfo:'Details',noRecords:'No records yet.',
  exitTitle:'Exit the local trial',exitBody:'The program will clear this session’s temporary emails and attachments, and keep the trial PDFs and local records. Closing the web page alone does not stop the program right away.',confirmExit:'Exit now',cancel:'Cancel',exited:'Local trial has exited',canClose:'You can close this page.',checking:'Checking the local environment',sep:', ',
  labels:{INVOICE:'Invoice',QUOTE:'Quote','SERVICE ORDER':'Service order',STATEMENT:'Statement',INQUIRY:'Payment inquiry',UNKNOWN:'Unknown',CREDIT:'Credit',NOTICE:'Notice',FLYER:'Flyer',VOICE:'Voice','PRO FORMA':'Pro forma',RECEIPT:'Receipt','PURCHASE ORDER':'Purchase order'}}};
@@ -231,12 +231,12 @@ function edit(index){
  editIndex=index;
  const m=mails[selected],v=m.invoices[index]||{};
  const inputs=fields.map(([k,l])=>'<label class="input">'+esc(t(l))+'<input autocomplete="off" id="f_'+k+'" maxlength="300" value="'+esc(v[k]??'')+'"></label>').join('');
- modal(t('editTitle'),'<p class="subtitle">'+esc(t('editSub'))+'</p><div class="form">'+inputs+'</div><details '+(v.pages&&!v.pages.length?'open':'')+'><summary>'+esc(t('bodyOnly'))+'</summary><p class="muted">'+esc(t('bodyHelp'))+'</p><textarea id="block" style="width:100%" placeholder="'+esc(t('bodyPh'))+'"></textarea><pre>'+esc(m.body)+'</pre></details><label class="setting"><input id="confirm" type="checkbox"><span>'+esc(t('confirmBox'))+'</span></label><div class="notice bad" id="editerr" hidden role="alert"></div><div class="group"><button class="primary" id="build" onclick="build()">'+esc(t('confirmBuild'))+'</button><button onclick="closeBox()">'+esc(t('back'))+'</button></div>')
+ modal(t('editTitle'),'<p class="subtitle">'+esc(t('editSub'))+'</p><div class="form">'+inputs+'</div><details '+(v.pages&&!v.pages.length?'open':'')+'><summary>'+esc(t('bodyOnly'))+'</summary><p class="muted">'+esc(t('bodyHelp'))+'</p><textarea id="block" style="width:100%" placeholder="'+esc(t('bodyPh'))+'"></textarea><pre>'+esc(m.body)+'</pre></details><label class="setting"><input id="confirm" type="checkbox"><span>'+esc(t('confirmBox'))+'</span></label><label class="setting"><input id="allowdup" type="checkbox"><span>'+esc(t('notDuplicate'))+'</span></label><div class="notice bad" id="editerr" hidden role="alert"></div><div class="group"><button class="primary" id="build" onclick="build()">'+esc(t('confirmBuild'))+'</button><button onclick="closeBox()">'+esc(t('back'))+'</button></div>')
 }
 function build(){run(t('building'),async()=>{
  const m=mails[selected],v=Object.fromEntries(fields.map(([k])=>[k,$('f_'+k).value.trim()]));
  for(let k of ['pages','support'])v[k]=v[k]?v[k].split(/[,，、\s]+/).map(Number):[];
- v.body=$('block').value;v.confirm=$('confirm').checked;$('build').disabled=true;
+ v.body=$('block').value;v.confirm=$('confirm').checked;v.allowDuplicate=$('allowdup').checked;$('build').disabled=true;
  try{const r=await call('publish',{mid:m.mid,inv:v});merge(r.report);closeBox();show();msg(r.message,'');window.scrollTo(0,0)}finally{$('build').disabled=false}
 })}
 async function historyPage(){
