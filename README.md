@@ -54,6 +54,19 @@ On Windows 11, double-click `启动只读试用.bat`. Windows has not been teste
 - Each PDF contains the invoice pages, then the quote and service order, then the email body. Attachment pages are rendered as images so active content is not carried over.
 - OCR: Apple Vision on macOS (compiled by the launcher when developer tools exist); `tesseract` on Windows if installed (`AP_OCR_LANG`, default `eng`). Scanned results always need a person to check.
 
+### Expected results for the six samples
+
+| Input | Expected |
+| --- | --- |
+| example.eml | NM-1048: original pages 1 and 2, supporting pages 4 and 5, then the email, 5 pages. NM-1049: original page 3, supporting page 4, then the email, 3 pages |
+| 2-oak.eml | Recognized as both a statement and a payment inquiry; nothing forwarded |
+| 3-coast.eml | Attachment is damaged on purpose; needs review, no PDF |
+| 4-garden.eml | HTML flyer; its external links are not opened |
+| 5-bay.eml | Chinese payment inquiry; no mail sent |
+| 6-office.eml | Chinese notice; no invoice generated |
+
+Running again adds no PDFs. Passing the samples proves only these cases, not accuracy on real vendors.
+
 ### Microsoft 365 (later)
 
 When IT has registered a desktop app, open **Microsoft 365**, enter the tenant ID and client ID, and sign in. The program reads only the latest 50 emails in the signed-in user's own inbox, using the delegated `Mail.Read` permission. No password, secret or token is stored. See [IT-Graph.md](IT-Graph.md) for the registration request. This path has only been tested with simulated responses.
@@ -183,9 +196,37 @@ python3.12 -m venv .venv
 .venv/bin/python -B -m unittest -q
 ```
 
+Windows PowerShell：
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -B -m unittest -q
+```
+
 共 67 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取以及中英文界面。
 
 使用支持硬链接的本地磁盘，如 APFS 或 NTFS。高级选项：`python app.py --out "指定目录"`；`python app.py --sample` 单独运行虚构样本；`python app.py --no-browser` 只显示本机地址；`AP_FONT` 可指定支持正文字符的本地 TrueType 字体。
+
+### 文件
+
+| 文件 | 用途 |
+| --- | --- |
+| `app.py` | 本机网页服务（仅 127.0.0.1）和命令行 |
+| `ui.html` | 网页界面，中英文 |
+| `i18n.py` | 界面和终端的中英文提示 |
+| `documents.py` | 邮件解析、附件、OCR、PDF 装订 |
+| `analyze.py` | 分类、分票、报价和工单匹配 |
+| `store.py`、`ledger.py` | 处理流程、防重和 SQLite 台账 |
+| `graph_reader.py` | 只读 Microsoft Graph 来源 |
+| `worker.py` | 每个进程一个受限转换任务 |
+| `ocr.m` | macOS Vision OCR 助手 |
+| `example.eml`、`examples/` | 六封虚构样本邮件 |
+| `test_*.py` | 测试 |
+
+### 限制
+
+仅在虚构样本上验收。真实供应商版式、Microsoft 365 登录和 Windows 仍需测试。复杂 HTML、Office 附件和加密文件可能需要人工处理。首批真实邮件建议先关闭“生成试用 PDF”，核对建议后再逐张生成。
 
 ### 许可
 
