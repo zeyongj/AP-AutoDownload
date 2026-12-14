@@ -15,6 +15,13 @@ import webbrowser
 
 from store import HERE, Trial, Problem, MAX
 import graph_reader
+import i18n
+
+CLI_LANG=i18n.system_lang()
+
+
+def say(text):
+    print(i18n.tr(text,CLI_LANG),flush=True)
 
 OUT=HERE.parent/'试用PDF'
 def examples():
@@ -142,8 +149,13 @@ class Local(BaseHTTPRequestHandler):
         self.request.settimeout(25)
         super().setup()
 
+    def lang(self):
+        return i18n.pick(self.headers.get('X-Lang','')) or 'zh'
+
     def answer(self,data,code=200):
         markup=isinstance(data,bytes)
+        if not markup:
+            data=i18n.localize(data,self.lang())
         blob=data if markup else json.dumps(data,ensure_ascii=True).encode()
         self.send_response(code)
         self.send_header('Content-Type',('text/html' if markup else 'application/json')+'; charset=utf-8')
@@ -167,7 +179,7 @@ class Local(BaseHTTPRequestHandler):
         if (s.stopping or self.headers.get_all('Host')!=[s.host] or
                 self.headers.get_all('Origin')!=[s.origin] or not key.isascii() or
                 not hmac.compare_digest(key,s.key) or self.headers.get('Transfer-Encoding')):
-            return self.answer({'error':'会话不可用，请通过启动窗口重新打开。'},403)
+            return self.answer({'error':i18n.tr('会话不可用，请通过启动窗口重新打开。',self.lang())},403)
         try:
             size=int(self.headers.get('Content-Length','-1'))
             if not 0<=size<=(MAX if self.path=='/import' else 1_400_000):
@@ -195,8 +207,8 @@ class Local(BaseHTTPRequestHandler):
 def serve(t,launch=True):
     with Server(t) as s:
         link=s.origin+'/#'+s.key
-        print('应付账款 · 本地只读试用。退出请点网页的退出按钮或按 Ctrl+C。',flush=True)
-        print('仅在本机使用，请勿转发此链接。',flush=True)
+        say('应付账款 · 本地只读试用。退出请点网页的退出按钮或按 Ctrl+C。')
+        say('仅在本机使用，请勿转发此链接。')
         print(link,flush=True)
         def expire():
             while not s.stopping:
@@ -216,12 +228,16 @@ def serve(t,launch=True):
 
 
 def main():
-    parser=argparse.ArgumentParser(description='本地应付账款只读试用。默认打开浏览器，邮件数据只在本机处理。')
-    parser.add_argument('--out',type=Path,default=OUT)
-    parser.add_argument('--state',type=Path,default=HERE/'.state')
-    parser.add_argument('--no-browser',action='store_true')
-    parser.add_argument('--sample',action='store_true',help='本地样本验收，不打开网页')
+    global CLI_LANG
+    parser=argparse.ArgumentParser(description='本地应付账款只读试用。默认打开浏览器，邮件数据只在本机处理。 / '
+                                   'Local read-only AP trial. Opens the browser by default; email data stays on this computer.')
+    parser.add_argument('--out',type=Path,default=OUT,help='PDF 输出目录 / PDF output folder')
+    parser.add_argument('--state',type=Path,default=HERE/'.state',help='本机台账目录 / local ledger folder')
+    parser.add_argument('--no-browser',action='store_true',help='只显示本机地址 / only print the local address')
+    parser.add_argument('--sample',action='store_true',help='本地样本验收，不打开网页 / run the fictional samples without the web page')
+    parser.add_argument('--lang',choices=i18n.LANGS,help='控制台语言，默认跟随系统 / console language, defaults to the system locale')
     args=parser.parse_args()
+    CLI_LANG=args.lang or CLI_LANG
     os.umask(0o077)
     with acquire(args.state):
         t=Trial(args.out,args.state)
@@ -229,7 +245,8 @@ def main():
             if args.sample:
                 for sample in examples():
                     r=t.import_mail(sample.read_bytes(),'example',has_ocr(),True)
-                    print(sample.name,','.join(r['labels']),'PDF',len(r['filesMade']),'待核',len(r['warnings'])+len(r['errors']),'重复',r['repeated'])
+                    review,repeat=('待核','重复') if CLI_LANG=='zh' else ('to review','repeated')
+                    print(sample.name,','.join(r['labels']),'PDF',len(r['filesMade']),review,len(r['warnings'])+len(r['errors']),repeat,r['repeated'])
             else:
                 serve(t,not args.no_browser)
         finally:
@@ -240,7 +257,7 @@ if __name__=='__main__':
     try:
         main()
     except Problem as exc:
-        print(str(exc))
+        say(str(exc))
         sys.exit(2)
     except KeyboardInterrupt:
-        print('已退出。')
+        say('已退出。')

@@ -282,7 +282,9 @@ def choose_font(text):
         base=Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts'
         locations=[base/'msyh.ttc',base/'simsun.ttc',base/'arial.ttf']
     else:
-        locations=['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf']
+        locations=['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+                   '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
+                   '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc']
     if os.environ.get('AP_FONT'):
         locations.insert(0,os.environ['AP_FONT'])
     required = set(map(ord,re.sub(r'\s','',text)))

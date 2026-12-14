@@ -41,6 +41,8 @@ for /f "delims=" %%P in ('where.exe python3.12.exe python.exe 2^>nul ^| findstr.
 )
 echo 未找到可用的 Python 3.12 环境。请按 README 准备 Pillow、pypdfium2、pypdf 和 reportlab。
 echo 本程序不会联网安装依赖。
+echo No usable Python 3.12 found. Prepare Pillow, pypdfium2, pypdf and reportlab as described in the README.
+echo This program never installs packages from the internet.
 goto :failure
 :startpy
 py -3.12 -B app.py
@@ -54,14 +56,17 @@ if defined OldCodePage chcp %OldCodePage% >nul
 exit /b 0
 :failedapp
 echo 试用程序未正常结束，请检查上方提示和 README。
+echo The trial program did not end normally. Check the messages above and the README.
 goto :failure
 :missingapp
 echo 找不到 app.py，请将整个压缩包解压后再启动。
+echo app.py not found. Unzip the whole package, then start again.
 :failure
 popd
 goto :pause
 :badfolder
 echo 无法进入试用目录，请先完整解压到本机。
+echo Cannot open the program folder. Unzip the whole package on this computer first.
 :pause
 pause
 if defined OldCodePage chcp %OldCodePage% >nul

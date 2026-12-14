@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>应付账款 · 本地只读试用</title>
+<title>AP AutoDownload</title>
 <link rel="icon" href="data:,">
 <style>
 :root{--ink:#153143;--muted:#587080;--line:#d9e4e7;--green:#00695b;--light:#eaf6f2;--navy:#0c4244;--gold:#8d510b}
@@ -26,94 +26,166 @@ dialog{border:1px solid var(--line);width:min(650px,96vw);max-height:92vh;paddin
 </head>
 <body>
 <header>
-<div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h10l4 4v14H5zM14 3v6h5M9 13h6m-6 4h4"/></svg></span>应付账款</div>
-<nav><button onclick="go('start')">导入邮件</button><button onclick="go('results')">复核工作台</button><button onclick="go('history')">处理记录</button><button onclick="go('graph')">Microsoft 365</button></nav>
-<div class="group"><span class="status">本机运行 · 只读试用</span><button class="subtle" onclick="stopAsk()">退出</button></div></header>
+<div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h10l4 4v14H5zM14 3v6h5M9 13h6m-6 4h4"/></svg></span><span data-i18n="brand"></span></div>
+<nav><button onclick="go('start')" data-i18n="navImport"></button><button onclick="go('results')" data-i18n="navReview"></button><button onclick="go('history')" data-i18n="navHistory"></button><button onclick="go('graph')">Microsoft 365</button></nav>
+<div class="group"><span class="status" data-i18n="statusLocal"></span><button class="subtle" id="langBtn" onclick="toggleLang()" title="切换语言 / Switch language" aria-label="切换语言 / Switch language"></button><button class="subtle" onclick="stopAsk()" data-i18n="exit"></button></div></header>
 <div id="alerts" role="alert" class="banner"></div>
 <main>
 <section id="start">
-<div class="sectionTitle"><h1>从本地邮件开始</h1><p class="subtitle">识别发票、报价与工单，按票拆分并生成试用 PDF。</p></div>
+<div class="sectionTitle"><h1 data-i18n="startTitle"></h1><p class="subtitle" data-i18n="startSub"></p></div>
 <div class="hero">
 <div class="panel padded">
 <div class="drop" id="drop">
 <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="46" height="35" rx="6" fill="#e0f2eb"/><path d="m8 15 20 16 20-16M8 42l14-14"/><circle cx="42" cy="40" r="12" fill="white"/><path d="M42 46V35m-5 5 5-5 5 5"/></svg>
-<h2>将 .eml 邮件拖到这里</h2><p>一次最多 50 封，每封不超过 32 MiB</p>
-<button class="primary" onclick="$('files').click()">选择本地邮件</button><small>可多选。原始文件保持不变。</small>
+<h2 data-i18n="dropTitle"></h2><p data-i18n="dropLimit"></p>
+<button class="primary" onclick="$('files').click()" data-i18n="pickFiles"></button><small data-i18n="pickNote"></small>
 <input type="file" accept=".eml,message/rfc822" id="files" multiple hidden>
 </div>
-<div class="row"><div><h3>先用 6 封虚构邮件试跑</h3><p class="muted">包括一信两票、付款查询和一个损坏的附件。</p></div><button id="sample" onclick="loadFiles(null)">运行样本</button></div>
+<div class="row"><div><h3 data-i18n="sampleTitle"></h3><p class="muted" data-i18n="sampleSub"></p></div><button id="sample" onclick="loadFiles(null)" data-i18n="runSample"></button></div>
 </div>
-<div class="panel padded"><h2>本次处理设置</h2>
-<label class="setting"><input type="checkbox" id="auto" checked><span><b>生成试用 PDF</b><small>只处理信息完整、归属明确的发票。关闭后只分析，逐张确认时仍可生成。</small></span></label>
-<label class="setting"><input type="checkbox" id="ocr" checked><span><b>按需使用本地 OCR</b><small id="ocrtext">检查本机识别组件…</small></span></label>
-<hr><div class="row"><h3>输出目录</h3><button class="subtle" onclick="folder()">打开文件夹 ↗</button></div><code class="path" id="out"></code><p class="muted">一张发票一份文件，完整正文置于最后。已有文件不会被覆盖。</p></div>
+<div class="panel padded"><h2 data-i18n="settingsTitle"></h2>
+<label class="setting"><input type="checkbox" id="auto" checked><span><b data-i18n="autoTitle"></b><small data-i18n="autoSub"></small></span></label>
+<label class="setting"><input type="checkbox" id="ocr" checked><span><b data-i18n="ocrTitle"></b><small id="ocrtext"></small></span></label>
+<hr><div class="row"><h3 data-i18n="outTitle"></h3><button class="subtle" onclick="folder()" data-i18n="openFolder"></button></div><code class="path" id="out"></code><p class="muted" data-i18n="outNote"></p></div>
 </div>
-<div class="policies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 4 5v7c0 5 8 10 8 10s8-5 8-10V5zM8 11l3 3 5-5"/></svg>本地导入不连接邮箱。程序不会转发、标记、移动或删除原邮件。</div>
+<div class="policies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 4 5v7c0 5 8 10 8 10s8-5 8-10V5zM8 11l3 3 5-5"/></svg><span data-i18n="policy"></span></div>
 </section>
 <section id="results" hidden>
-<div class="toolbar"><div><h1>复核工作台</h1><p class="muted" id="counts"></p></div><div class="group"><button onclick="folder()">打开试用 PDF 目录</button><button class="primary" onclick="go('start')">继续导入</button></div></div>
-<div class="work"><div class="list"><div class="listtop"><input type="search" id="q" placeholder="搜索主题、发件人或票号" aria-label="搜索邮件" oninput="pickFilter()"><div class="line"><button id="all" onclick="filter(false)">全部</button><button id="need" onclick="filter(true)">待复核</button></div></div><div class="scroll" id="letters"></div></div><div class="detail" id="detail"></div></div>
+<div class="toolbar"><div><h1 data-i18n="navReview"></h1><p class="muted" id="counts"></p></div><div class="group"><button onclick="folder()" data-i18n="openPdfFolder"></button><button class="primary" onclick="go('start')" data-i18n="importMore"></button></div></div>
+<div class="work"><div class="list"><div class="listtop"><input type="search" id="q" data-i18n-ph="searchPh" data-i18n-aria="searchAria" oninput="pickFilter()"><div class="line"><button id="all" onclick="filter(false)"></button><button id="need" onclick="filter(true)"></button></div></div><div class="scroll" id="letters"></div></div><div class="detail" id="detail"></div></div>
 </section>
-<section id="history" hidden><div class="toolbar"><div><h1>处理记录</h1><p class="subtitle" id="totals"></p></div><button onclick="folder()">打开文件夹 ↗</button></div><div class="panel scroller" id="events"></div></section>
-<section class="connect" id="graph" hidden><div class="sectionTitle"><h1>Microsoft 365 只读接入</h1><p class="subtitle">仅在点击授权按钮后打开 Microsoft 登录页。离线试用无需填写。</p></div>
-<div class="panel padded"><div class="row"><h2>本人收件箱 · 最近 50 封</h2><span class="tag green">仅 Mail.Read</span></div>
-<p>请向 IT 获取专用桌面应用的两个 ID。无需在此处输入邮箱密码或密钥。完成本批读取后不保存令牌。</p>
-<div class="form"><label class="input">目录（租户）ID<input id="tenant" autocomplete="off" placeholder="Tenant ID"></label><label class="input">应用程序（客户端）ID<input id="client" autocomplete="off" placeholder="Client ID"></label></div>
-<div class="notice amber">Mail.Read 授权本身可以读取本人邮箱。应用仅请求本人收件箱最近 50 封的邮件原文。选择正确的工作账户，不会读取子文件夹。</div>
-<label class="setting"><input type="checkbox" id="ok"><span>我已获得组织授权，同意本次读取。<small id="graphout"></small></span></label>
-<button class="primary" onclick="connect()">登录 Microsoft 并读取本批</button><hr>
-<details><summary>IT 注册参数</summary><p class="subtitle">组织内单租户公共桌面客户端。回调 http://localhost，使用授权码 + PKCE，Microsoft Graph 委托权限 Mail.Read。无需密钥、共享邮箱权限、发信或写入权限。</p></details></div></section>
+<section id="history" hidden><div class="toolbar"><div><h1 data-i18n="navHistory"></h1><p class="subtitle" id="totals"></p></div><button onclick="folder()" data-i18n="openFolder"></button></div><div class="panel scroller" id="events"></div></section>
+<section class="connect" id="graph" hidden><div class="sectionTitle"><h1 data-i18n="graphTitle"></h1><p class="subtitle" data-i18n="graphSub"></p></div>
+<div class="panel padded"><div class="row"><h2 data-i18n="graphScope"></h2><span class="tag green" data-i18n="graphTag"></span></div>
+<p data-i18n="graphIds"></p>
+<div class="form"><label class="input"><span data-i18n="tenantLabel"></span><input id="tenant" autocomplete="off" placeholder="Tenant ID"></label><label class="input"><span data-i18n="clientLabel"></span><input id="client" autocomplete="off" placeholder="Client ID"></label></div>
+<div class="notice amber" data-i18n="graphNotice"></div>
+<label class="setting"><input type="checkbox" id="ok"><span><span data-i18n="graphConsent"></span><small id="graphout"></small></span></label>
+<button class="primary" onclick="connect()" data-i18n="graphGo"></button><hr>
+<details><summary data-i18n="itTitle"></summary><p class="subtitle" data-i18n="itBody"></p></details></div></section>
 </main>
 <dialog id="dialog"></dialog><div class="progress" id="pending" hidden role="status"><i class="spinner"></i><span id="progress"></span></div>
 <script>
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const key=location.hash.slice(1)||sessionStorage.getItem('ap-readonly');
 if(key){sessionStorage.setItem('ap-readonly',key);history.replaceState(null,'','/')}
-const labels={INVOICE:'发票',QUOTE:'报价','SERVICE ORDER':'工单',STATEMENT:'对账单',INQUIRY:'付款查询',UNKNOWN:'未识别',CREDIT:'贷项',NOTICE:'通知',FLYER:'宣传单',VOICE:'语音','PRO FORMA':'形式发票',RECEIPT:'收据','PURCHASE ORDER':'采购单'};
+// 界面文字 / UI strings. {0} {1} are filled in by t().
+const I18N={
+zh:{title:'应付账款 · 本地只读试用',brand:'应付账款',navImport:'导入邮件',navReview:'复核工作台',navHistory:'处理记录',statusLocal:'本机运行 · 只读试用',exit:'退出',langSwitch:'EN',
+ startTitle:'从本地邮件开始',startSub:'识别发票、报价与工单，按票拆分并生成试用 PDF。',dropTitle:'将 .eml 邮件拖到这里',dropLimit:'一次最多 50 封，每封不超过 32 MiB',pickFiles:'选择本地邮件',pickNote:'可多选。原始文件保持不变。',
+ sampleTitle:'先用 6 封虚构邮件试跑',sampleSub:'包括一信两票、付款查询和一个损坏的附件。',runSample:'运行样本',settingsTitle:'本次处理设置',autoTitle:'生成试用 PDF',autoSub:'只处理信息完整、归属明确的发票。关闭后只分析，逐张确认时仍可生成。',
+ ocrTitle:'按需使用本地 OCR',ocrChecking:'检查本机识别组件…',ocrOn:'仅在文本不足时识别。扫描结果必须人工复核。',ocrOff:'未找到本地识别组件。扫描件仍可手工核对并分组。',
+ outTitle:'输出目录',openFolder:'打开文件夹 ↗',outNote:'一张发票一份文件，完整正文置于最后。已有文件不会被覆盖。',policy:'本地导入不连接邮箱。程序不会转发、标记、移动或删除原邮件。',
+ openPdfFolder:'打开试用 PDF 目录',importMore:'继续导入',searchPh:'搜索主题、发件人或票号',searchAria:'搜索邮件',
+ graphTitle:'Microsoft 365 只读接入',graphSub:'仅在点击授权按钮后打开 Microsoft 登录页。离线试用无需填写。',graphScope:'本人收件箱 · 最近 50 封',graphTag:'仅 Mail.Read',
+ graphIds:'请向 IT 获取专用桌面应用的两个 ID。无需在此处输入邮箱密码或密钥。完成本批读取后不保存令牌。',tenantLabel:'目录（租户）ID',clientLabel:'应用程序（客户端）ID',
+ graphNotice:'Mail.Read 授权本身可以读取本人邮箱。应用仅请求本人收件箱最近 50 封的邮件原文。选择正确的工作账户，不会读取子文件夹。',graphConsent:'我已获得组织授权，同意本次读取。',graphGo:'登录 Microsoft 并读取本批',
+ itTitle:'IT 注册参数',itBody:'组织内单租户公共桌面客户端。回调 http://localhost，使用授权码 + PKCE，Microsoft Graph 委托权限 Mail.Read。无需密钥、共享邮箱权限、发信或写入权限。',
+ restart:'请重新启动试用程序。',disconnected:'本地进程已断开，请重新启动试用程序。',readingHistory:'正在读取本机记录',graphAuto:'沿用导入页设置，符合条件的发票会写入试用 PDF 目录。',graphManual:'沿用导入页设置，本次只分析，手动确认后才生成 PDF。',
+ openingFolder:'打开本机目录',preparing:'准备本地文件',batchLimit:'每次请选择 1 至 50 封 EML 文件。',processing:'正在本机处理第 {0} / {1} 封邮件',fileLimit:'需使用 32 MiB 以内的 .eml 文件。',nth:'第 {0} 封 · {1}',
+ alreadyDone:'同一批邮件已有记录，未重复生成 PDF。',confirmScope:'请确认本次读取范围。',openingMs:'正在打开 Microsoft 授权页',
+ needReview:'待复核',pdfCount:'{0} 份 PDF',linked:'已关联',registered:'已登记',classified:'已分类',
+ counts:'本次会话　{0} 封邮件　·　{1} 份本机 PDF　·　{2} 封待复核',all:'全部 {0}',need:'待复核 {0}',noSubject:'（无主题）',noMatch:'没有匹配的邮件',
+ noneSelected:'还没有选中的邮件',noneSelectedSub:'选择其他筛选条件，或先导入本地邮件。',goImport:'前往导入',registeredOrig:'已登记原信',reviewFirst:'请先复核',rawNotes:'分析时的原始提示',
+ viewBody:'查看邮件正文与附件清单',to:'收件人　',attachments:'附件　',none:'无',noBody:'（无正文）',pagesTitle:'附件原页 · 点击预览（{0} 页）',numberPending:'票号待确认',
+ invPages:'发票页 {0}',bodyBlock:'正文区块',supportPages:'　→　支持页 {0}',toBody:'　→　邮件正文',checkBuild:'核对与生成',outputs:'本机成品',toVerify:'待核实',pageCount:'{0} 页',
+ manualOne:'手动指定一张发票',reanalyze:'重新分析',hold:'暂缓此信',close:'关闭',closeX:'关闭 ×',rendering:'正在本地渲染原页',pageTitle:'第 {0} 页　{1} / {2}',pageAlt:'原页图像',extracted:'提取文字片段',blank:'空白或未识别',
+ reanalyzing:'只重新分析，不自动生成新文件',reanalyzed:'已重新分析。请核对发票和页序后逐张生成。',holding:'记录暂缓决定',held:'已记录暂缓，不会自动重试。',
+ fNumber:'发票号 *',fDate:'开票日期 · YYYY-MM-DD',fVendor:'供应商 *',fBuyer:'购方法人 *',fAmount:'含税总额',fCurrency:'三位币种代码',fProperty:'物业',fPages:'发票原页编号（如 1,2）',fSupport:'报价与工单页（如 4,5）',
+ editTitle:'核对单张发票',editSub:'填写工作台的全局页号，按装订顺序用逗号分隔。支持页可留空，原信会自动放在末尾。',bodyOnly:'仅当发票写在邮件正文时展开',bodyHelp:'将原文中连续的发票区块复制到下面，同时清空发票原页编号。',bodyPh:'粘贴原文中的连续区块',
+ confirmBox:'我已核实发票、页序和附件归属，确认只生成本地试用 PDF。',confirmBuild:'确认生成',back:'返回',building:'正在核对重复记录并装订 PDF',
+ totals:'累计 {0} 封原信，{1} 份已登记成品。下表显示最近 250 条事件。',thTime:'时间（本机）',thMail:'邮件摘要',thAction:'动作',thInfo:'说明',noRecords:'尚无记录。',
+ exitTitle:'退出本地试用',exitBody:'程序将清理本次会话的临时邮件和附件，保留试用 PDF 和本机处理记录。关闭网页本身不会立即结束程序。',confirmExit:'确认退出',cancel:'取消',exited:'已退出本地试用',canClose:'可以关闭此页面。',checking:'检查本机环境',sep:'、',
+ labels:{INVOICE:'发票',QUOTE:'报价','SERVICE ORDER':'工单',STATEMENT:'对账单',INQUIRY:'付款查询',UNKNOWN:'未识别',CREDIT:'贷项',NOTICE:'通知',FLYER:'宣传单',VOICE:'语音','PRO FORMA':'形式发票',RECEIPT:'收据','PURCHASE ORDER':'采购单'}},
+en:{title:'AP AutoDownload · Local read-only trial',brand:'Accounts Payable',navImport:'Import email',navReview:'Review',navHistory:'History',statusLocal:'Running locally · read-only trial',exit:'Exit',langSwitch:'中文',
+ startTitle:'Start with local email',startSub:'Find invoices, quotes and service orders, split them per invoice and create trial PDFs.',dropTitle:'Drop .eml files here',dropLimit:'Up to 50 emails at a time, 32 MiB each',pickFiles:'Choose local email',pickNote:'You can select several. Original files are not changed.',
+ sampleTitle:'Try 6 fictional emails first',sampleSub:'Includes one email with two invoices, a payment inquiry and a damaged attachment.',runSample:'Run samples',settingsTitle:'Settings for this run',autoTitle:'Create trial PDFs',autoSub:'Only complete invoices with clear attachments are processed. When off, emails are only analyzed; you can still generate invoices one by one.',
+ ocrTitle:'Use local OCR when needed',ocrChecking:'Checking the local OCR component…',ocrOn:'Runs only when a page has too little text. Scanned results must be reviewed by a person.',ocrOff:'No local OCR component found. Scanned pages can still be checked and grouped by hand.',
+ outTitle:'Output folder',openFolder:'Open folder ↗',outNote:'One file per invoice, with the full email body at the end. Existing files are never overwritten.',policy:'Local import does not connect to any mailbox. The program never forwards, flags, moves or deletes the original emails.',
+ openPdfFolder:'Open trial PDF folder',importMore:'Import more',searchPh:'Search subject, sender or invoice number',searchAria:'Search emails',
+ graphTitle:'Microsoft 365 read-only connection',graphSub:'The Microsoft sign-in page opens only after you click the button. Not needed for the offline trial.',graphScope:'My inbox · latest 50 emails',graphTag:'Mail.Read only',
+ graphIds:'Ask IT for the two IDs of the dedicated desktop app. Do not enter your mailbox password or any secret here. No token is kept after the batch is read.',tenantLabel:'Directory (tenant) ID',clientLabel:'Application (client) ID',
+ graphNotice:'Mail.Read consent by itself allows reading your mailbox. This app only requests the raw content of the latest 50 emails in your inbox. Choose the right work account. Subfolders are not read.',graphConsent:'I have my organization’s approval and agree to this read.',graphGo:'Sign in to Microsoft and read this batch',
+ itTitle:'IT registration settings',itBody:'Single-tenant public desktop client in your organization. Redirect URI http://localhost, authorization code + PKCE, Microsoft Graph delegated permission Mail.Read. No secret, shared mailbox, send or write permission is needed.',
+ restart:'Please restart the trial program.',disconnected:'The local process has stopped. Please restart the trial program.',readingHistory:'Reading local records',graphAuto:'Uses the import page settings: eligible invoices are written to the trial PDF folder.',graphManual:'Uses the import page settings: this batch is only analyzed; PDFs are created after manual confirmation.',
+ openingFolder:'Opening local folder',preparing:'Preparing local files',batchLimit:'Please choose 1 to 50 EML files at a time.',processing:'Processing email {0} of {1} on this computer',fileLimit:'Use .eml files of 32 MiB or less.',nth:'Email {0} · {1}',
+ alreadyDone:'These emails were already processed; no PDFs were created again.',confirmScope:'Please confirm the scope of this read.',openingMs:'Opening the Microsoft sign-in page',
+ needReview:'Needs review',pdfCount:'{0} PDF(s)',linked:'Linked',registered:'Registered',classified:'Classified',
+ counts:'This session　{0} email(s)　·　{1} local PDF(s)　·　{2} need review',all:'All {0}',need:'Needs review {0}',noSubject:'(no subject)',noMatch:'No matching emails',
+ noneSelected:'No email selected yet',noneSelectedSub:'Choose another filter, or import local email first.',goImport:'Go to import',registeredOrig:'Already registered',reviewFirst:'Please review first',rawNotes:'Original notes from analysis',
+ viewBody:'Show email body and attachment list',to:'To　',attachments:'Attachments　',none:'none',noBody:'(no body)',pagesTitle:'Original attachment pages · click to preview ({0} pages)',numberPending:'Invoice number to confirm',
+ invPages:'Invoice pages {0}',bodyBlock:'body block',supportPages:'　→　supporting pages {0}',toBody:'　→　email body',checkBuild:'Check and generate',outputs:'Local output files',toVerify:'To verify',pageCount:'{0} pages',
+ manualOne:'Specify one invoice by hand',reanalyze:'Re-analyze',hold:'Hold this email',close:'Close',closeX:'Close ×',rendering:'Rendering the original page locally',pageTitle:'Page {0}　{1} / {2}',pageAlt:'Original page image',extracted:'Extracted text',blank:'Blank or not recognized',
+ reanalyzing:'Re-analyzing only; no new files are generated automatically',reanalyzed:'Re-analyzed. Check the invoices and page order, then generate them one by one.',holding:'Recording the hold decision',held:'Hold recorded. It will not be retried automatically.',
+ fNumber:'Invoice number *',fDate:'Invoice date · YYYY-MM-DD',fVendor:'Vendor *',fBuyer:'Buyer entity *',fAmount:'Total incl. tax',fCurrency:'3-letter currency code',fProperty:'Property',fPages:'Invoice page numbers (e.g. 1,2)',fSupport:'Quote and service order pages (e.g. 4,5)',
+ editTitle:'Check one invoice',editSub:'Use the page numbers shown in the review panel, comma-separated in binding order. Supporting pages can be left blank; the email is added at the end automatically.',bodyOnly:'Open only if the invoice is written in the email body',bodyHelp:'Copy the continuous invoice block from the original text below, and clear the invoice page numbers.',bodyPh:'Paste the continuous block from the original text',
+ confirmBox:'I have checked the invoice, page order and attachments, and confirm creating a local trial PDF only.',confirmBuild:'Generate',back:'Back',building:'Checking for duplicates and assembling the PDF',
+ totals:'{0} original email(s) and {1} registered output file(s) in total. The table shows the latest 250 events.',thTime:'Time (local)',thMail:'Email digest',thAction:'Action',thInfo:'Details',noRecords:'No records yet.',
+ exitTitle:'Exit the local trial',exitBody:'The program will clear this session’s temporary emails and attachments, and keep the trial PDFs and local records. Closing the web page alone does not stop the program right away.',confirmExit:'Exit now',cancel:'Cancel',exited:'Local trial has exited',canClose:'You can close this page.',checking:'Checking the local environment',sep:', ',
+ labels:{INVOICE:'Invoice',QUOTE:'Quote','SERVICE ORDER':'Service order',STATEMENT:'Statement',INQUIRY:'Payment inquiry',UNKNOWN:'Unknown',CREDIT:'Credit',NOTICE:'Notice',FLYER:'Flyer',VOICE:'Voice','PRO FORMA':'Pro forma',RECEIPT:'Receipt','PURCHASE ORDER':'Purchase order'}}};
+const pickLang=v=>/^zh/i.test(v||'')?'zh':/^en/i.test(v||'')?'en':'';
+let lang=pickLang(localStorage.getItem('ap-lang'))||pickLang(navigator.language)||'en';
+const t=(k,...a)=>String(I18N[lang][k]??I18N.zh[k]??k).replace(/\{(\d)\}/g,(_,i)=>a[i]??'');
+const lab=k=>I18N[lang].labels[k]||k;
+function applyLang(){
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=t('title');
+ document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
+ document.querySelectorAll('[data-i18n-ph]').forEach(e=>e.placeholder=t(e.dataset.i18nPh));
+ document.querySelectorAll('[data-i18n-aria]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.i18nAria)));
+ $('langBtn').textContent=t('langSwitch');
+ $('ocrtext').textContent=conf.ocr===undefined?t('ocrChecking'):conf.ocr?t('ocrOn'):t('ocrOff');
+}
+async function toggleLang(){
+ lang=lang==='zh'?'en':'zh';localStorage.setItem('ap-lang',lang);applyLang();msg('');
+ // 重新取回当前会话，使服务端提示也换成新语言 / reload the session so server messages switch too.
+ try{const r=await call('info');mails=r.session||mails}catch(e){}
+ if(current==='results')show();if(current==='history')run(t('readingHistory'),historyPage);if(current==='graph')graphNote();
+}
 const tag=(name,color='')=>'<span class="tag '+color+'">'+esc(name)+'</span>';
 let conf={}, mails=[], selected=0,only=false,loading=false, current='start',editIndex=0;
 const opts=()=>({auto:$('auto').checked,ocr:$('ocr').checked});
 async function call(path,data={},binary=false){
- const resp=await fetch('/'+path,{method:'POST',cache:'no-store',headers:{'X-AP-Key':key||'','Content-Type':binary?'message/rfc822':'application/json','X-Auto':opts().auto?'1':'0','X-OCR':opts().ocr?'1':'0'},body:binary?data:JSON.stringify(data)});
- const obj=await resp.json();if(!resp.ok||obj.error)throw Error(obj.error||'请重新启动试用程序。');return obj
+ const resp=await fetch('/'+path,{method:'POST',cache:'no-store',headers:{'X-AP-Key':key||'','X-Lang':lang,'Content-Type':binary?'message/rfc822':'application/json','X-Auto':opts().auto?'1':'0','X-OCR':opts().ocr?'1':'0'},body:binary?data:JSON.stringify(data)});
+ const obj=await resp.json();if(!resp.ok||obj.error)throw Error(obj.error||t('restart'));return obj
 }
 function msg(text,kind='amber'){ $('alerts').innerHTML=text?'<div class="notice '+kind+'">'+esc(text)+'</div>':''}
-function progress(t){$('progress').textContent=t}
+function progress(text){$('progress').textContent=text}
 async function run(text,fn){
  if(loading)return;
  loading=true;msg('');progress(text);$('pending').hidden=false;document.body.classList.add('busy');
- try{await fn()}catch(e){const message=e.message==='Failed to fetch'?'本地进程已断开，请重新启动试用程序。':e.message;if($('dialog').open&&$('editerr')){$('editerr').textContent=message;$('editerr').hidden=false}else{msg(message,'bad');window.scrollTo(0,0)}}
+ try{await fn()}catch(e){const message=e.message==='Failed to fetch'?t('disconnected'):e.message;if($('dialog').open&&$('editerr')){$('editerr').textContent=message;$('editerr').hidden=false}else{msg(message,'bad');window.scrollTo(0,0)}}
  finally{$('pending').hidden=true;document.body.classList.remove('busy');loading=false}
 }
+function graphNote(){$('graphout').textContent=opts().auto?t('graphAuto'):t('graphManual')}
 function go(page){
  current=page;['start','results','history','graph'].forEach((s,i)=>{$(s).hidden=s!==page;document.querySelectorAll('nav button')[i].classList.toggle('current',s===page)});
  msg('');if(page==='results')show();
- if(page==='history')run('正在读取本机记录',historyPage);
- if(page==='graph')$('graphout').textContent=opts().auto?'沿用导入页设置，符合条件的发票会写入试用 PDF 目录。':'沿用导入页设置，本次只分析，手动确认后才生成 PDF。';
+ if(page==='history')run(t('readingHistory'),historyPage);
+ if(page==='graph')graphNote();
  window.scrollTo(0,0)
 }
-function folder(){run('打开本机目录',()=>call('open'))}
+function folder(){run(t('openingFolder'),()=>call('open'))}
 function merge(r){let n=mails.findIndex(m=>m.mid===r.mid);if(n===-1){mails.push(r);return mails.length-1}mails[n]=r;return n}
 function done(ids,note=[]){
  if(ids.length){selected=ids[0];only=false;$('q').value='';go('results')}
  if(note.length)msg(note.join('　'))
 }
-function loadFiles(files){run('准备本地文件',async()=>{
+function loadFiles(files){run(t('preparing'),async()=>{
  let ids=[],problems=[],total=files?files.length:conf.sampleCount;
- if(!total||total>50)throw Error('每次请选择 1 至 50 封 EML 文件。');
+ if(!total||total>50)throw Error(t('batchLimit'));
  for(let i=0;i<total;i++){
-  progress('正在本机处理第 '+(i+1)+' / '+total+' 封邮件');
+  progress(t('processing',i+1,total));
   try{
-   if(files&&(!/\.eml$/i.test(files[i].name)||files[i].size>32*1024*1024))throw Error('需使用 32 MiB 以内的 .eml 文件。');
+   if(files&&(!/\.eml$/i.test(files[i].name)||files[i].size>32*1024*1024))throw Error(t('fileLimit'));
    const r=files?await call('import',files[i],true):await call('sample',{index:i,...opts()});ids.push(merge(r))
-  }catch(e){problems.push('第 '+(i+1)+' 封 · '+e.message)}
+  }catch(e){problems.push(t('nth',i+1,e.message))}
  }
  done(ids,problems);
- if(ids.length&&!problems.length&&ids.every(id=>mails[id].repeated))msg('同一批邮件已有记录，未重复生成 PDF。','')
+ if(ids.length&&!problems.length&&ids.every(id=>mails[id].repeated))msg(t('alreadyDone'),'')
 })}
 async function connect(){
- if(!$('ok').checked){msg('请确认本次读取范围。');return}
- run('正在打开 Microsoft 授权页',async()=>{
+ if(!$('ok').checked){msg(t('confirmScope'));return}
+ run(t('openingMs'),async()=>{
  const ping=setInterval(()=>call('progress').then(r=>r.text&&progress(r.text)).catch(()=>{}),1500);
  try{const r=await call('graph',{tenant:$('tenant').value.trim(),client:$('client').value.trim(),intent:'READ_PERSONAL_INBOX_50',...opts()});done(r.reports.map(merge),r.notes)}
  finally{clearInterval(ping);$('ok').checked=false}
@@ -125,58 +197,59 @@ function waiting(m){
  const open=m.invoices.some(i=>!i.accepted&&(!i.result&&!m.filesMade.some(v=>JSON.stringify(JSON.parse(v.inv_ids))===JSON.stringify(i.pages))));
  return Boolean((!covered&&m.warnings.length)||m.errors.length||open)
 }
-function status(m){return waiting(m)?tag('待复核','amber'):m.filesMade.length?tag(m.filesMade.length+' 份 PDF','green'):m.invoices.some(i=>i.result)?tag('已关联','blue'):tag(m.repeated?'已登记':'已分类')}
-function matches(m){return (!only||waiting(m))&&[m.headers.Subject,m.headers.From,...m.labels.map(x=>labels[x]||x),...m.invoices.flatMap(i=>[i.number,i.vendor,i.buyer,i.property])].join(' ').toLowerCase().includes($('q').value.trim().toLowerCase())}
+function status(m){return waiting(m)?tag(t('needReview'),'amber'):m.filesMade.length?tag(t('pdfCount',m.filesMade.length),'green'):m.invoices.some(i=>i.result)?tag(t('linked'),'blue'):tag(m.repeated?t('registered'):t('classified'))}
+function matches(m){return (!only||waiting(m))&&[m.headers.Subject,m.headers.From,...m.labels.map(lab),...m.invoices.flatMap(i=>[i.number,i.vendor,i.buyer,i.property])].join(' ').toLowerCase().includes($('q').value.trim().toLowerCase())}
 function filter(value){only=value;pickFilter()}
 function pickFilter(){selected=mails.findIndex(matches);show()}
 function selectMail(i){selected=i;show();if(window.innerWidth>730)window.scrollTo(0,0)}
 function show(){
  let n=mails.filter(waiting).length;
- $('counts').textContent='本次会话　'+mails.length+' 封邮件　·　'+mails.reduce((t,x)=>t+x.filesMade.length,0)+' 份本机 PDF　·　'+n+' 封待复核';
- $('all').textContent='全部 '+mails.length;$('need').textContent='待复核 '+n;
+ $('counts').textContent=t('counts',mails.length,mails.reduce((s,x)=>s+x.filesMade.length,0),n);
+ $('all').textContent=t('all',mails.length);$('need').textContent=t('need',n);
  $('all').className=only?'':'on';$('need').className=only?'on':'';
- $('letters').innerHTML=mails.map((m,i)=>matches(m)?'<button class="letter '+(selected===i?'on':'')+'" onclick="selectMail('+i+')"><b>'+esc(m.headers.Subject||'（无主题）')+'</b><small>'+esc(m.headers.From||m.mid.slice(0,10))+'</small><div class="row">'+status(m)+'<small>'+esc(m.labels.map(k=>labels[k]||k).join(' · '))+'</small></div></button>':'').join('')||'<div class="padded muted">没有匹配的邮件</div>';
- const m=mails[selected];if(!m){$('detail').innerHTML='<h2>还没有选中的邮件</h2><p>选择其他筛选条件，或先导入本地邮件。</p><button class="primary" onclick="go(\'start\')">前往导入</button>';return}
- const warnings=[...m.warnings,...m.errors],notes=[...m.notes];
- const main='<div class="row headline"><h2 class="subject">'+esc(m.headers.Subject||'（无主题）')+'</h2>'+status(m)+'</div><div class="meta">'+esc(m.headers.From)+'　'+esc(m.headers.Date)+'</div><div class="group tags">'+m.labels.map(s=>tag(labels[s]||s,'green')).join('')+(m.repeated?tag('已登记原信'):'')+'</div>';
- const warn=warnings.length?'<div class="notice amber"><b>'+(waiting(m)?'请先复核':'分析时的原始提示')+'</b><br>'+warnings.map(esc).join('<br>')+'</div>':'';
- const orig='<details><summary>查看邮件正文与附件清单</summary><p class="muted">收件人　'+esc(m.headers.To)+'<br>附件　'+esc(m.files.join('、')||'无')+'</p><pre>'+esc(m.body||'（无正文）')+'</pre></details>';
- const pages=m.pages.length?'<details open><summary>附件原页 · 点击预览（'+m.pages.length+' 页）</summary><div class="tiles">'+m.pages.map(p=>'<button class="tile" onclick="preview('+p.id+')"><b>'+p.id+'　'+esc(labels[p.kind]||p.kind)+(p.ocr?' · OCR':'')+'</b><small>'+esc(p.file)+'　P'+p.page+'</small></button>').join('')+'</div></details>':'';
- const candidates=m.invoices.map((v,i)=>'<div class="call"><div class="row"><h3>'+esc(v.number||'票号待确认')+'</h3><span class="amount">'+esc([v.currency,v.amount].join(' '))+'</span></div><p class="muted">'+esc([v.vendor,v.buyer,v.date].filter(Boolean).join('　/　'))+'</p><p>发票页 '+esc(v.pages.join('、')||'正文区块')+(v.support.length?'　→　支持页 '+esc(v.support.join('、')):'')+'　→　邮件正文</p>'+(v.warnings.length?'<div class="notice amber">'+v.warnings.map(esc).join('<br>')+'</div>':'')+'<div class="row"><small>'+esc((v.evidence||[]).join(' · '))+'</small><button onclick="edit('+i+')">核对与生成</button></div>'+(v.result&&(v.result.includes('关联')||v.accepted)?'<p class="muted">'+esc(v.result)+'</p>':'')+'</div>').join('');
- const files=m.filesMade.length?'<div class="reviewbox"><b>本机成品</b>'+m.filesMade.map(f=>'<div class="listitem"><div class="line">'+tag(f.review==='WAIT'?'待核实':f.pages+' 页',f.review==='WAIT'?'amber':'green')+'<code>'+esc(f.name)+'</code></div></div>').join('')+'</div>':'';
- const more='<div class="group gap">'+(!m.prior&&!m.fatal?'<button onclick="edit(-1)">手动指定一张发票</button>':'')+'<button onclick="again()">重新分析</button><button class="subtle" onclick="hold()">暂缓此信</button></div>';
+ $('letters').innerHTML=mails.map((m,i)=>matches(m)?'<button class="letter '+(selected===i?'on':'')+'" onclick="selectMail('+i+')"><b>'+esc(m.headers.Subject||t('noSubject'))+'</b><small>'+esc(m.headers.From||m.mid.slice(0,10))+'</small><div class="row">'+status(m)+'<small>'+esc(m.labels.map(lab).join(' · '))+'</small></div></button>':'').join('')||'<div class="padded muted">'+esc(t('noMatch'))+'</div>';
+ const m=mails[selected];if(!m){$('detail').innerHTML='<h2>'+esc(t('noneSelected'))+'</h2><p>'+esc(t('noneSelectedSub'))+'</p><button class="primary" onclick="go(\'start\')">'+esc(t('goImport'))+'</button>';return}
+ const warnings=[...m.warnings,...m.errors],notes=[...m.notes],sep=t('sep');
+ const main='<div class="row headline"><h2 class="subject">'+esc(m.headers.Subject||t('noSubject'))+'</h2>'+status(m)+'</div><div class="meta">'+esc(m.headers.From)+'　'+esc(m.headers.Date)+'</div><div class="group tags">'+m.labels.map(s=>tag(lab(s),'green')).join('')+(m.repeated?tag(t('registeredOrig')):'')+'</div>';
+ const warn=warnings.length?'<div class="notice amber"><b>'+esc(waiting(m)?t('reviewFirst'):t('rawNotes'))+'</b><br>'+warnings.map(esc).join('<br>')+'</div>':'';
+ const orig='<details><summary>'+esc(t('viewBody'))+'</summary><p class="muted">'+esc(t('to'))+esc(m.headers.To)+'<br>'+esc(t('attachments'))+esc(m.files.join(sep)||t('none'))+'</p><pre>'+esc(m.body||t('noBody'))+'</pre></details>';
+ const pages=m.pages.length?'<details open><summary>'+esc(t('pagesTitle',m.pages.length))+'</summary><div class="tiles">'+m.pages.map(p=>'<button class="tile" onclick="preview('+p.id+')"><b>'+p.id+'　'+esc(lab(p.kind))+(p.ocr?' · OCR':'')+'</b><small>'+esc(p.file)+'　P'+p.page+'</small></button>').join('')+'</div></details>':'';
+ const candidates=m.invoices.map((v,i)=>'<div class="call"><div class="row"><h3>'+esc(v.number||t('numberPending'))+'</h3><span class="amount">'+esc([v.currency,v.amount].join(' '))+'</span></div><p class="muted">'+esc([v.vendor,v.buyer,v.date].filter(Boolean).join('　/　'))+'</p><p>'+esc(t('invPages',v.pages.join(sep)||t('bodyBlock')))+(v.support.length?esc(t('supportPages',v.support.join(sep))):'')+esc(t('toBody'))+'</p>'+(v.warnings.length?'<div class="notice amber">'+v.warnings.map(esc).join('<br>')+'</div>':'')+'<div class="row"><small>'+esc((v.evidence||[]).join(' · '))+'</small><button onclick="edit('+i+')">'+esc(t('checkBuild'))+'</button></div>'+(v.result&&(v.linked||v.accepted)?'<p class="muted">'+esc(v.result)+'</p>':'')+'</div>').join('');
+ const files=m.filesMade.length?'<div class="reviewbox"><b>'+esc(t('outputs'))+'</b>'+m.filesMade.map(f=>'<div class="listitem"><div class="line">'+tag(f.review==='WAIT'?t('toVerify'):t('pageCount',f.pages),f.review==='WAIT'?'amber':'green')+'<code>'+esc(f.name)+'</code></div></div>').join('')+'</div>':'';
+ const more='<div class="group gap">'+(!m.prior&&!m.fatal?'<button onclick="edit(-1)">'+esc(t('manualOne'))+'</button>':'')+'<button onclick="again()">'+esc(t('reanalyze'))+'</button><button class="subtle" onclick="hold()">'+esc(t('hold'))+'</button></div>';
  $('detail').innerHTML=main+warn+(notes.length?'<p class="muted">'+notes.map(esc).join('<br>')+'</p>':'')+(m.prior?'':orig)+pages+candidates+files+more
 }
 function modal(title,body,big=false){
- const d=$('dialog');d.className=big?'big':'';d.innerHTML='<div class="row modalhead"><h2>'+esc(title)+'</h2><button class="subtle" aria-label="关闭" onclick="closeBox()">关闭 ×</button></div><div class="modalbody">'+body+'</div>';d.showModal();d.scrollTop=0
+ const d=$('dialog');d.className=big?'big':'';d.innerHTML='<div class="row modalhead"><h2>'+esc(title)+'</h2><button class="subtle" aria-label="'+esc(t('close'))+'" onclick="closeBox()">'+esc(t('closeX'))+'</button></div><div class="modalbody">'+body+'</div>';d.showModal();d.scrollTop=0
 }
 function closeBox(){$('dialog').close()}
-function preview(id){run('正在本地渲染原页',async()=>{const m=mails[selected],p=m.pages[id-1];const r=await call('page',{mid:m.mid,page:id});modal('第 '+id+' 页　'+p.file+' / '+p.page,'<img alt="原页图像" src="data:image/jpeg;base64,'+r.image+'"><div class="padded"><b>提取文字片段</b><pre>'+esc(p.sample||'空白或未识别')+'</pre></div>',true)})}
-function again(){run('只重新分析，不自动生成新文件',async()=>{const m=await call('reopen',{mid:mails[selected].mid,...opts()});merge(m);show();msg('已重新分析。请核对发票和页序后逐张生成。','')})}
-function hold(){run('记录暂缓决定',async()=>{await call('hold',{mid:mails[selected].mid});let j=mails.findIndex((m,i)=>i>selected&&matches(m));if(j>=0)selectMail(j);msg('已记录暂缓，不会自动重试。','')})}
-const fields=[['number','发票号 *'],['date','开票日期 · YYYY-MM-DD'],['vendor','供应商 *'],['buyer','购方法人 *'],['amount','含税总额'],['currency','三位币种代码'],['property','物业'],['pages','发票原页编号（如 1,2）'],['support','报价与工单页（如 4,5）']];
+function preview(id){run(t('rendering'),async()=>{const m=mails[selected],p=m.pages[id-1];const r=await call('page',{mid:m.mid,page:id});modal(t('pageTitle',id,p.file,p.page),'<img alt="'+esc(t('pageAlt'))+'" src="data:image/jpeg;base64,'+r.image+'"><div class="padded"><b>'+esc(t('extracted'))+'</b><pre>'+esc(p.sample||t('blank'))+'</pre></div>',true)})}
+function again(){run(t('reanalyzing'),async()=>{const m=await call('reopen',{mid:mails[selected].mid,...opts()});merge(m);show();msg(t('reanalyzed'),'')})}
+function hold(){run(t('holding'),async()=>{await call('hold',{mid:mails[selected].mid});let j=mails.findIndex((m,i)=>i>selected&&matches(m));if(j>=0)selectMail(j);msg(t('held'),'')})}
+const fields=[['number','fNumber'],['date','fDate'],['vendor','fVendor'],['buyer','fBuyer'],['amount','fAmount'],['currency','fCurrency'],['property','fProperty'],['pages','fPages'],['support','fSupport']];
 function edit(index){
  editIndex=index;
  const m=mails[selected],v=m.invoices[index]||{};
- const inputs=fields.map(([k,l])=>'<label class="input">'+l+'<input autocomplete="off" id="f_'+k+'" maxlength="300" value="'+esc(v[k]??'')+'"></label>').join('');
- modal('核对单张发票','<p class="subtitle">填写工作台的全局页号，按装订顺序用逗号分隔。支持页可留空，原信会自动放在末尾。</p><div class="form">'+inputs+'</div><details '+(v.pages&&!v.pages.length?'open':'')+'><summary>仅当发票写在邮件正文时展开</summary><p class="muted">将原文中连续的发票区块复制到下面，同时清空发票原页编号。</p><textarea id="block" style="width:100%" placeholder="粘贴原文中的连续区块"></textarea><pre>'+esc(m.body)+'</pre></details><label class="setting"><input id="confirm" type="checkbox"><span>我已核实发票、页序和附件归属，确认只生成本地试用 PDF。</span></label><div class="notice bad" id="editerr" hidden role="alert"></div><div class="group"><button class="primary" id="build" onclick="build()">确认生成</button><button onclick="closeBox()">返回</button></div>')
+ const inputs=fields.map(([k,l])=>'<label class="input">'+esc(t(l))+'<input autocomplete="off" id="f_'+k+'" maxlength="300" value="'+esc(v[k]??'')+'"></label>').join('');
+ modal(t('editTitle'),'<p class="subtitle">'+esc(t('editSub'))+'</p><div class="form">'+inputs+'</div><details '+(v.pages&&!v.pages.length?'open':'')+'><summary>'+esc(t('bodyOnly'))+'</summary><p class="muted">'+esc(t('bodyHelp'))+'</p><textarea id="block" style="width:100%" placeholder="'+esc(t('bodyPh'))+'"></textarea><pre>'+esc(m.body)+'</pre></details><label class="setting"><input id="confirm" type="checkbox"><span>'+esc(t('confirmBox'))+'</span></label><div class="notice bad" id="editerr" hidden role="alert"></div><div class="group"><button class="primary" id="build" onclick="build()">'+esc(t('confirmBuild'))+'</button><button onclick="closeBox()">'+esc(t('back'))+'</button></div>')
 }
-function build(){run('正在核对重复记录并装订 PDF',async()=>{
+function build(){run(t('building'),async()=>{
  const m=mails[selected],v=Object.fromEntries(fields.map(([k])=>[k,$('f_'+k).value.trim()]));
  for(let k of ['pages','support'])v[k]=v[k]?v[k].split(/[,，、\s]+/).map(Number):[];
  v.body=$('block').value;v.confirm=$('confirm').checked;$('build').disabled=true;
  try{const r=await call('publish',{mid:m.mid,inv:v});merge(r.report);closeBox();show();msg(r.message,'');window.scrollTo(0,0)}finally{$('build').disabled=false}
 })}
 async function historyPage(){
- const r=await call('history');$('totals').textContent='累计 '+r.mail+' 封原信，'+r.files+' 份已登记成品。下表显示最近 250 条事件。';
- $('events').innerHTML='<table><thead><tr><th>时间（本机）</th><th>邮件摘要</th><th>动作</th><th>说明</th></tr></thead><tbody>'+r.events.map(e=>'<tr><td>'+esc(new Date(e.created.replace(' ','T')+'Z').toLocaleString())+'</td><td><code>'+esc(e.id)+'</code></td><td>'+esc(e.action)+'</td><td>'+esc(e.info)+'</td></tr>').join('')+'</tbody></table>'+(!r.events.length?'<div class="padded">尚无记录。</div>':'')
+ const r=await call('history');$('totals').textContent=t('totals',r.mail,r.files);
+ $('events').innerHTML='<table><thead><tr><th>'+esc(t('thTime'))+'</th><th>'+esc(t('thMail'))+'</th><th>'+esc(t('thAction'))+'</th><th>'+esc(t('thInfo'))+'</th></tr></thead><tbody>'+r.events.map(e=>'<tr><td>'+esc(new Date(e.created.replace(' ','T')+'Z').toLocaleString(lang==='zh'?'zh-CN':'en-CA'))+'</td><td><code>'+esc(e.id)+'</code></td><td>'+esc(e.action)+'</td><td>'+esc(e.info)+'</td></tr>').join('')+'</tbody></table>'+(!r.events.length?'<div class="padded">'+esc(t('noRecords'))+'</div>':'')
 }
-function stopAsk(){modal('退出本地试用','<p>程序将清理本次会话的临时邮件和附件，保留试用 PDF 和本机处理记录。关闭网页本身不会立即结束程序。</p><div class="group gap"><button class="primary" onclick="stopNow()">确认退出</button><button onclick="closeBox()">取消</button></div>')}
-async function stopNow(){await call('stop');sessionStorage.removeItem('ap-readonly');document.body.innerHTML='<main><h2>已退出本地试用</h2><p>可以关闭此页面。</p></main>'}
+function stopAsk(){modal(t('exitTitle'),'<p>'+esc(t('exitBody'))+'</p><div class="group gap"><button class="primary" onclick="stopNow()">'+esc(t('confirmExit'))+'</button><button onclick="closeBox()">'+esc(t('cancel'))+'</button></div>')}
+async function stopNow(){await call('stop');sessionStorage.removeItem('ap-readonly');document.body.innerHTML='<main><h2>'+esc(t('exited'))+'</h2><p>'+esc(t('canClose'))+'</p></main>'}
 $('files').onchange=e=>{let files=Array.from(e.target.files);e.target.value='';loadFiles(files)};
 $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('active')};
 $('drop').ondragleave=()=>$('drop').classList.remove('active');
 $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('active');loadFiles(Array.from(e.dataTransfer.files))};
+$('auto').onchange=()=>{if(current==='graph')graphNote()};
 window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
-go('start');run('检查本机环境',async()=>{conf=await call('info');$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;$('ocrtext').textContent=conf.ocr?'仅在文本不足时识别。扫描结果必须人工复核。':'未找到本地识别组件。扫描件仍可手工核对并分组。';mails=conf.session||[]})
+applyLang();go('start');run(t('checking'),async()=>{conf=await call('info');$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;applyLang();mails=conf.session||[]})
 </script></body></html>

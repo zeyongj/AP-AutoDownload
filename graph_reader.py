@@ -19,6 +19,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 import webbrowser
+import i18n
 
 _LOGIN = "https://login.microsoftonline.com"
 _GRAPH = "https://graph.microsoft.com"
@@ -76,8 +77,10 @@ def _callback(state, result):
                             ok = True
                 except ValueError:
                     pass
-            body = ("登录回调已接收。请关闭此标签页并返回本地程序。" if ok else
-                    "未完成授权。请返回本地程序。").encode()
+            text = ("登录回调已接收。请关闭此标签页并返回本地程序。" if ok else
+                    "未完成授权。请返回本地程序。")
+            # 浏览器页面中英并列 / bilingual page in the browser.
+            body = (text + "\n" + i18n.tr(text, "en")).encode()
             self.send_response(200 if ok else 400)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
