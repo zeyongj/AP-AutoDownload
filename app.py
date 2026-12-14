@@ -1,0 +1,246 @@
+"""Local-only AP trial. Source files are never opened for writing."""
+import argparse
+import base64
+import hmac
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import sys
+import threading
+import time
+import webbrowser
+
+from store import HERE, Trial, Problem, MAX
+import graph_reader
+
+OUT=HERE.parent/'试用PDF'
+def examples():
+    return [HERE/'example.eml', *sorted((HERE/'examples').glob('*.eml'))]
+
+
+def acquire(state):
+    state.mkdir(mode=0o700,parents=True,exist_ok=True)
+    handle=(state/'run.lock').open('a+b')
+    try:
+        if sys.platform=='win32':
+            import msvcrt
+            handle.write(b'.')
+            handle.flush()
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(),msvcrt.LK_NBLCK,1)
+        else:
+            import fcntl
+            fcntl.flock(handle,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        raise Problem('该目录已有程序运行，请使用原窗口或先退出原实例。') from None
+    return handle
+
+
+def has_ocr():
+    if sys.platform=='darwin':
+        return (HERE/'.runtime'/'ap-ocr').is_file()
+    return bool(shutil.which('tesseract'))
+
+
+def api(server,path,raw,headers):
+    t=server.trial
+    if path=='/import':
+        return t.import_mail(raw,ocr=headers.get('X-OCR')=='1',auto=headers.get('X-Auto')=='1')
+    arg=json.loads(raw)
+    if not isinstance(arg,dict):
+        raise Problem('无效输入。')
+    mid=arg.get('mid','')
+    if path=='/info':
+        return {'out':str(t.out),'ocr':has_ocr(),'sampleCount':len(examples()),
+                'session':[t.get(key) for key in t.live]}
+    if path=='/sample':
+        index=arg.get('index',-1)
+        if not isinstance(index,int) or not 0<=index<len(examples()):
+            raise Problem('无效样本。')
+        result=t.import_mail(examples()[index].read_bytes(),'example',arg.get('ocr') is True,arg.get('auto') is True)
+        if result.get('prior'):
+            return t.reopen(result['mid'],arg.get('ocr') is True)
+        return result
+    if path=='/history':
+        return t.history()
+    if path=='/page':
+        return {'image':base64.b64encode(t.preview(mid,int(arg.get('page',0)))).decode()}
+    if path=='/reopen':
+        return t.reopen(mid,arg.get('ocr') is True)
+    if path=='/publish':
+        message=t.publish(mid,arg.get('inv',{}))
+        return dict(message=message,report=t.get(mid))
+    if path=='/hold':
+        t.get(mid)
+        t.log(mid,'人工暂缓','保留待核，不自动重试')
+        return {'ok':True}
+    if path=='/open':
+        if not t.out.is_dir():
+            raise Problem('试用目录不可用。')
+        if sys.platform=='darwin':
+            import subprocess
+            subprocess.Popen(['/usr/bin/open',str(t.out)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        elif sys.platform=='win32':
+            os.startfile(str(t.out))
+        else:
+            raise Problem('请在文件管理器中打开显示的输出路径。')
+        return {'ok':True}
+    if path=='/graph':
+        if arg.get('intent')!='READ_PERSONAL_INBOX_50':
+            raise Problem('未确认本次登录和读取。')
+        messages=[]
+        reports=[]
+        def progress(text):
+            server.progress=text
+            if '跳过' in text or '没有找到' in text:
+                messages.append(text)
+        try:
+            for eid, data in graph_reader.fetch(arg.get('tenant',''),arg.get('client',''),'',50,progress):
+                try:
+                    reports.append(t.import_mail(data,source='graph:'+eid,ocr=arg.get('ocr') is True,
+                                                 auto=arg.get('auto') is True))
+                except Problem as exc:
+                    messages.append(str(exc))
+        except graph_reader.GraphError as exc:
+            messages.append(str(exc))
+        finally:
+            server.progress=''
+        return dict(reports=reports,notes=messages)
+    if path=='/stop':
+        server.stopping=True
+        threading.Thread(target=server.shutdown,daemon=True).start()
+        return {'ok':True}
+    raise Problem('本机服务没有该操作。')
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads=True
+    def __init__(self,trial):
+        self.trial=trial
+        self.key=secrets.token_urlsafe(40)
+        self.lock=threading.Lock()
+        self.stopping=False
+        self.progress=''
+        self.touched=time.monotonic()
+        super().__init__(('127.0.0.1',0),Local)
+        self.host=f'127.0.0.1:{self.server_port}'
+        self.origin='http://'+self.host
+
+    def handle_error(self,request,client_address):
+        pass
+
+
+class Local(BaseHTTPRequestHandler):
+    def log_message(self,*args):
+        pass
+
+    def setup(self):
+        self.request.settimeout(25)
+        super().setup()
+
+    def answer(self,data,code=200):
+        markup=isinstance(data,bytes)
+        blob=data if markup else json.dumps(data,ensure_ascii=True).encode()
+        self.send_response(code)
+        self.send_header('Content-Type',('text/html' if markup else 'application/json')+'; charset=utf-8')
+        self.send_header('Cache-Control','no-store')
+        self.send_header('Content-Security-Policy',"default-src 'none'; connect-src 'self'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+        self.send_header('X-Content-Type-Options','nosniff')
+        self.send_header('Referrer-Policy','no-referrer')
+        self.send_header('Content-Length',str(len(blob)))
+        self.end_headers()
+        self.wfile.write(blob)
+
+    def do_GET(self):
+        if self.path=='/' and self.headers.get_all('Host')==[self.server.host]:
+            self.answer((HERE/'ui.html').read_bytes())
+        else:
+            self.answer({},404)
+
+    def do_POST(self):
+        s=self.server
+        key=self.headers.get('X-AP-Key','')
+        if (s.stopping or self.headers.get_all('Host')!=[s.host] or
+                self.headers.get_all('Origin')!=[s.origin] or not key.isascii() or
+                not hmac.compare_digest(key,s.key) or self.headers.get('Transfer-Encoding')):
+            return self.answer({'error':'会话不可用，请通过启动窗口重新打开。'},403)
+        try:
+            size=int(self.headers.get('Content-Length','-1'))
+            if not 0<=size<=(MAX if self.path=='/import' else 1_400_000):
+                raise Problem('请求或邮件超出限制。')
+            raw=self.rfile.read(size)
+            if len(raw)!=size:
+                raise Problem('未读完整，已跳过。')
+            s.touched=time.monotonic()
+            if self.path=='/progress':
+                return self.answer(dict(text=s.progress))
+            with s.lock:
+                if s.stopping:
+                    raise Problem('已退出。')
+                result=api(s,self.path,raw,self.headers)
+                s.touched=time.monotonic()
+                self.answer(result)
+        except Problem as exc:
+            self.answer(dict(error=str(exc)),400)
+        except (BrokenPipeError,ConnectionResetError):
+            return
+        except Exception:
+            self.answer(dict(error='操作未完成，请检查文件是否完整、磁盘空间与目录权限。'),400)
+
+
+def serve(t,launch=True):
+    with Server(t) as s:
+        link=s.origin+'/#'+s.key
+        print('应付账款 · 本地只读试用。退出请点网页的退出按钮或按 Ctrl+C。',flush=True)
+        print('仅在本机使用，请勿转发此链接。',flush=True)
+        print(link,flush=True)
+        def expire():
+            while not s.stopping:
+                time.sleep(30)
+                if time.monotonic()-s.touched>3600 and not s.lock.locked():
+                    s.stopping=True
+                    s.shutdown()
+        threading.Thread(target=expire,daemon=True).start()
+        if launch:
+            threading.Timer(.4,lambda:webbrowser.open(link)).start()
+        try:
+            s.serve_forever(poll_interval=.25)
+        finally:
+            s.stopping=True
+            with s.lock:
+                pass
+
+
+def main():
+    parser=argparse.ArgumentParser(description='本地应付账款只读试用。默认打开浏览器，邮件数据只在本机处理。')
+    parser.add_argument('--out',type=Path,default=OUT)
+    parser.add_argument('--state',type=Path,default=HERE/'.state')
+    parser.add_argument('--no-browser',action='store_true')
+    parser.add_argument('--sample',action='store_true',help='本地样本验收，不打开网页')
+    args=parser.parse_args()
+    os.umask(0o077)
+    with acquire(args.state):
+        t=Trial(args.out,args.state)
+        try:
+            if args.sample:
+                for sample in examples():
+                    r=t.import_mail(sample.read_bytes(),'example',has_ocr(),True)
+                    print(sample.name,','.join(r['labels']),'PDF',len(r['filesMade']),'待核',len(r['warnings'])+len(r['errors']),'重复',r['repeated'])
+            else:
+                serve(t,not args.no_browser)
+        finally:
+            t.close()
+
+
+if __name__=='__main__':
+    try:
+        main()
+    except Problem as exc:
+        print(str(exc))
+        sys.exit(2)
+    except KeyboardInterrupt:
+        print('已退出。')

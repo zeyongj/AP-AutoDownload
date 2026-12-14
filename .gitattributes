@@ -1,0 +1,4 @@
+# Sample emails are byte-exact fixtures (duplicate checks hash the raw bytes).
+*.eml binary
+*.bat text eol=crlf
+*.command text eol=lf

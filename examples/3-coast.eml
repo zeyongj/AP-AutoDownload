@@ -1,0 +1,25 @@
+From: Coast <ap@coast.invalid>
+To: ap@example.invalid
+Subject: Invoice attached =?utf-8?q?=C2=B7?= damaged sample
+Message-ID: <3.fixture@example.invalid>
+Date: Fri, 11 Dec 2026 08:03:00 -0800
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="sample-message-3"
+
+--sample-message-3
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Please see the attached invoice.
+
+Fictional example for failure testing.
+
+--sample-message-3
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="billing.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjcKVGhpcyBpcyBhIGRlbGliZXJhdGVseSBpbmNvbXBsZXRlIHNhbXBsZS4=
+
+--sample-message-3--

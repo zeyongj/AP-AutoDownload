@@ -1,0 +1,68 @@
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+for /f "tokens=2 delims=:" %%C in ('chcp') do set "OldCodePage=%%C"
+chcp 65001 >nul
+set "PYTHONUTF8=1"
+set "PYTHONDONTWRITEBYTECODE=1"
+set "PYTHONPATH="
+set "PYTHONHOME="
+set "PYLAUNCHER_ALLOW_INSTALL="
+set "PYLAUNCHER_ALWAYS_INSTALL="
+set "PYTHON_MANAGER_AUTOMATIC_INSTALL=false"
+pushd "%~dp0" || goto :badfolder
+if not exist "app.py" goto :missingapp
+set "TestCode=import sys, PIL, pypdfium2, pypdf, reportlab; sys.exit(sys.version_info[:2] != (3, 12))"
+set "PyExe=%CD%\.venv\Scripts\python.exe"
+if exist "%PyExe%" (
+    "%PyExe%" -B -c "%TestCode%" >nul 2>&1
+    if not errorlevel 1 goto :start
+)
+set "PyExe=%LocalAppData%\Programs\Python\Python312\python.exe"
+if exist "%PyExe%" (
+    "%PyExe%" -B -c "%TestCode%" >nul 2>&1
+    if not errorlevel 1 goto :start
+)
+set "PyExe=%ProgramFiles%\Python312\python.exe"
+if exist "%PyExe%" (
+    "%PyExe%" -B -c "%TestCode%" >nul 2>&1
+    if not errorlevel 1 goto :start
+)
+py -0p 2>nul | "%SystemRoot%\System32\findstr.exe" /L /C:"3.12" >nul
+if not errorlevel 1 (
+    py -3.12 -B -c "%TestCode%" >nul 2>&1
+    if not errorlevel 1 goto :startpy
+)
+for /f "delims=" %%P in ('where.exe python3.12.exe python.exe 2^>nul ^| findstr.exe /I /V /C:"WindowsApps"') do (
+    "%%P" -B -c "%TestCode%" >nul 2>&1
+    if not errorlevel 1 (
+        set "PyExe=%%P"
+        goto :start
+    )
+)
+echo 未找到可用的 Python 3.12 环境。请按 README 准备 Pillow、pypdfium2、pypdf 和 reportlab。
+echo 本程序不会联网安装依赖。
+goto :failure
+:startpy
+py -3.12 -B app.py
+goto :finished
+:start
+"%PyExe%" -B app.py
+:finished
+if errorlevel 1 goto :failedapp
+popd
+if defined OldCodePage chcp %OldCodePage% >nul
+exit /b 0
+:failedapp
+echo 试用程序未正常结束，请检查上方提示和 README。
+goto :failure
+:missingapp
+echo 找不到 app.py，请将整个压缩包解压后再启动。
+:failure
+popd
+goto :pause
+:badfolder
+echo 无法进入试用目录，请先完整解压到本机。
+:pause
+pause
+if defined OldCodePage chcp %OldCodePage% >nul
+exit /b 1

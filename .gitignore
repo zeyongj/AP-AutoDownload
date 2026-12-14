@@ -1,0 +1,8 @@
+# 本机台账、试用 PDF、运行时 / local ledger, trial PDFs, runtime
+.state/
+.runtime/
+试用PDF/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store

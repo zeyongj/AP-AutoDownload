@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>应付账款 · 本地只读试用</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#153143;--muted:#587080;--line:#d9e4e7;--green:#00695b;--light:#eaf6f2;--navy:#0c4244;--gold:#8d510b}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#f3f6f7;font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}button{display:inline-flex;align-items:center;gap:6px;justify-content:center;padding:8px 14px;cursor:pointer;border:1px solid #cad9dd;border-radius:7px;background:#fff;font-size:13px;font-weight:550;transition:.12s}button:hover{background:#f0f7f5;border-color:#7dad9f}
+button.primary{color:#fff;background:var(--green);border-color:var(--green)}button.primary:hover{background:#07584f}button.subtle{border:0;color:var(--green);background:transparent;padding:6px}button.subtle:hover{background:var(--light)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #67b9ac;outline-offset:2px}
+h1,h2,h3,p{margin:0}h1{font-size:27px;letter-spacing:-.6px;line-height:1.4}h2{font-size:18px;line-height:1.4}h3{font-size:15px}h1,h2,h3,b,strong{font-weight:630}p{margin:7px 0}small,.muted{color:var(--muted);font-size:12px}.subtitle{color:var(--muted);font-size:14px}header,.brand,nav,.row,.group,.line,.toolbar{display:flex;align-items:center}header{min-height:68px;padding:0 3.3%;border-bottom:1px solid var(--line);background:white;gap:40px}.brand{font-weight:650;font-size:18px;gap:10px;white-space:nowrap}.logo{width:34px;height:34px;display:grid;place-items:center;background:var(--green);color:#fff;border-radius:10px}.logo svg{width:23px;height:23px}nav{align-self:stretch;gap:8px}nav button{padding:0 13px;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);height:100%;font-size:14px;white-space:nowrap}nav button.current{border-color:var(--green);color:var(--green)}header>.group{margin-left:auto}.group{gap:10px;flex-wrap:wrap}.row{gap:14px;justify-content:space-between;flex-wrap:wrap}.line{gap:9px}.status{display:inline-flex;align-items:center;gap:7px;color:var(--green);font-size:12px}.status:before{content:'';width:7px;height:7px;background:#098e76;border-radius:50%}
+main{max-width:1190px;margin:0 auto;padding:34px 32px 50px}.sectionTitle{margin:0 0 21px}.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(290px,1fr);gap:20px;align-items:stretch}
+.panel,.detail,.list{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 4px #1c405205;min-width:0}.padded{padding:23px 25px}.drop{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;background:#f6fbf9;border:1.5px dashed #8abdb0;border-radius:10px;padding:33px 14px;margin:2px 0 19px}.drop.active{background:#dcf4ec;border-color:#00695b}.drop h2{font-size:19px}.drop p{margin:0;color:var(--muted);font-size:13px}.drop svg{width:54px;height:54px;color:var(--green);margin:3px 0}.drop button{margin-top:10px;padding:9px 24px;font-size:14px}.drop small{font-size:11.5px}.tiny{font-size:11.5px;color:var(--muted)}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}.setting{display:flex;align-items:flex-start;gap:10px;margin:16px 0 14px;cursor:pointer}.setting small,.setting b{display:block}.setting b{font-size:14px}.setting small{margin-top:2px}input[type=checkbox]{accent-color:var(--green);width:16px;height:16px;flex:none;margin:4px 0 0}code,.path{font:12px/1.65 Menlo,Consolas,monospace;color:#345363;overflow-wrap:anywhere}.path{background:#f2f6f7;padding:11px 13px;border-radius:7px;margin:8px 0;display:block}.policies{display:flex;align-items:center;gap:10px;color:#405e65;font-size:13px;margin:18px 1px}.policies svg{width:18px;flex:none}
+.tag{display:inline-block;padding:3px 8px;border-radius:5px;background:#ecf2f5;color:#495f72;font-size:11.5px;white-space:nowrap;font-weight:560}.green{background:#e1f2ec;color:var(--green)}.amber{background:#fff1d9;color:var(--gold)}.tag.blue{background:#e7f1fb;color:#206396}.notice{background:#edf7f3;padding:13px 16px;border-radius:8px;font-size:13px;color:#235b51;overflow-wrap:anywhere;margin:12px 0}.notice.amber{background:#fff6e6;color:#864c09}.notice.bad{background:#fff0ed;color:#932f20}.gap{margin-top:16px}
+.toolbar{justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}.toolbar h1{font-size:22px}.work{display:grid;grid-template-columns:292px minmax(0,1fr);gap:17px;align-items:start}.list{overflow:hidden}.scroll{max-height:calc(100vh - 256px);overflow-y:auto;min-height:132px}.listtop{border-bottom:1px solid var(--line);padding:13px 14px}.listtop input{border:1px solid var(--line);background:#f5f8f9;border-radius:6px;padding:8px 10px;width:100%;font-size:13px}.listtop .line{margin-top:8px}.listtop button{border:0;padding:4px 9px;font-size:12px;color:var(--muted)}.listtop button.on{color:var(--green);background:var(--light)}.letter{display:block;width:100%;text-align:left;padding:15px 16px;border-radius:0;border:0;border-bottom:1px solid #e6edef;background:white}.letter.on{background:#ecf7f4;box-shadow:inset 3px 0 #06806d}.letter b,.letter small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.letter b{font-size:14px}.letter small{margin:4px 0 8px;font-weight:400}.letter .row{gap:5px}.detail{padding:21px 23px;overflow-wrap:anywhere}.detail .subject{font-size:19px}.detail .group.tags{gap:6px;margin:13px 0 9px}.detail .row.headline{gap:9px;align-items:start}.detail .meta{color:var(--muted);font-size:12.5px;margin-top:6px}.detail .call{margin:12px 0;padding:14px 16px;border-radius:9px;border:1px solid var(--line)}.amount{font-size:15px;font-weight:600}
+details{border-top:1px solid var(--line);padding:11px 0}summary{font-weight:580;color:#2a505e;cursor:pointer;font-size:13px}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;padding:13px;background:#f4f7f8;font:13px/1.65 Menlo,Consolas,monospace;border-radius:6px}.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(129px,1fr));gap:8px;margin-top:12px}.tile{display:block;text-align:left;padding:10px 11px;overflow:hidden}.tile b,.tile small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.reviewbox{padding:12px 14px;background:#f5f8f9;margin:13px 0;border-radius:7px}.reviewbox code{font-size:11.4px}.listitem{border-bottom:1px solid #dae5e8;padding:8px 0}.listitem:last-child{border:0}.label{display:block;font-weight:520;margin-bottom:4px;font-size:13px}
+label.input{display:block;min-width:0;font-size:13px;font-weight:560}label.input input,label.input textarea{display:block;width:100%;min-width:0;background:#fff;border:1px solid #ccdce1;border-radius:6px;font-size:14px;font-weight:420;margin:6px 0 0;padding:9px 11px}textarea{resize:vertical;min-height:100px}.form{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:16px 0}.connect{max-width:760px;margin:auto}.scroller{overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:13px;min-width:680px}th,td{padding:12px 16px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;max-width:420px}th{font-size:12px;color:#466070;background:#f5f8f9}td:nth-child(1){white-space:nowrap}tr:last-child td{border:0}
+dialog{border:1px solid var(--line);width:min(650px,96vw);max-height:92vh;padding:0;border-radius:12px;color:var(--ink)}dialog::backdrop{background:#18304070}.modalhead{position:sticky;top:0;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line);z-index:2}.modalbody{padding:18px 22px}.big{width:min(840px,97vw)}.big .modalbody{padding:0}.big img{width:100%;display:block}.banner{max-width:1126px;margin:12px auto 0}.progress{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9;display:flex;gap:10px;align-items:center;width:max-content;max-width:94vw;color:#fff;background:#123e42;padding:12px 18px;border-radius:9px;box-shadow:0 5px 20px #112c4230}.spinner{height:17px;width:17px;border-radius:50%;border:2px solid #ffffff88;border-top-color:white;animation:spin .9s linear infinite;flex:none}@keyframes spin{to{transform:rotate(360deg)}}[hidden]{display:none!important}.busy main,.busy header{pointer-events:none;opacity:.74}
+@media(max-width:960px){header{gap:15px}header>.group .status{display:none}nav{gap:2px}nav button{font-size:13px;padding:0 9px}main{padding:24px 17px 38px}.padded{padding:18px}.hero{gap:12px}.work{grid-template-columns:235px minmax(0,1fr);gap:12px}.detail{padding:17px}.drop h2{font-size:17px}}
+@media(max-width:730px){header{padding:10px 15px 0;display:grid;grid-template-columns:1fr auto;gap:3px}nav{grid-row:2;grid-column:1/-1;justify-content:space-between;height:45px}header>.group{grid-column:2;grid-row:1}.hero,.work,.form{grid-template-columns:1fr}.scroll{max-height:230px}h1{font-size:22px}.padded{padding:17px}.drop{padding:23px 8px}main{padding:18px 13px}.brand{font-size:17px}.modalbody{padding:15px}.banner{margin:10px}.letter{padding:10px 15px}.toolbar{margin-bottom:12px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h10l4 4v14H5zM14 3v6h5M9 13h6m-6 4h4"/></svg></span>应付账款</div>
+<nav><button onclick="go('start')">导入邮件</button><button onclick="go('results')">复核工作台</button><button onclick="go('history')">处理记录</button><button onclick="go('graph')">Microsoft 365</button></nav>
+<div class="group"><span class="status">本机运行 · 只读试用</span><button class="subtle" onclick="stopAsk()">退出</button></div></header>
+<div id="alerts" role="alert" class="banner"></div>
+<main>
+<section id="start">
+<div class="sectionTitle"><h1>从本地邮件开始</h1><p class="subtitle">识别发票、报价与工单，按票拆分并生成试用 PDF。</p></div>
+<div class="hero">
+<div class="panel padded">
+<div class="drop" id="drop">
+<svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="46" height="35" rx="6" fill="#e0f2eb"/><path d="m8 15 20 16 20-16M8 42l14-14"/><circle cx="42" cy="40" r="12" fill="white"/><path d="M42 46V35m-5 5 5-5 5 5"/></svg>
+<h2>将 .eml 邮件拖到这里</h2><p>一次最多 50 封，每封不超过 32 MiB</p>
+<button class="primary" onclick="$('files').click()">选择本地邮件</button><small>可多选。原始文件保持不变。</small>
+<input type="file" accept=".eml,message/rfc822" id="files" multiple hidden>
+</div>
+<div class="row"><div><h3>先用 6 封虚构邮件试跑</h3><p class="muted">包括一信两票、付款查询和一个损坏的附件。</p></div><button id="sample" onclick="loadFiles(null)">运行样本</button></div>
+</div>
+<div class="panel padded"><h2>本次处理设置</h2>
+<label class="setting"><input type="checkbox" id="auto" checked><span><b>生成试用 PDF</b><small>只处理信息完整、归属明确的发票。关闭后只分析，逐张确认时仍可生成。</small></span></label>
+<label class="setting"><input type="checkbox" id="ocr" checked><span><b>按需使用本地 OCR</b><small id="ocrtext">检查本机识别组件…</small></span></label>
+<hr><div class="row"><h3>输出目录</h3><button class="subtle" onclick="folder()">打开文件夹 ↗</button></div><code class="path" id="out"></code><p class="muted">一张发票一份文件，完整正文置于最后。已有文件不会被覆盖。</p></div>
+</div>
+<div class="policies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 4 5v7c0 5 8 10 8 10s8-5 8-10V5zM8 11l3 3 5-5"/></svg>本地导入不连接邮箱。程序不会转发、标记、移动或删除原邮件。</div>
+</section>
+<section id="results" hidden>
+<div class="toolbar"><div><h1>复核工作台</h1><p class="muted" id="counts"></p></div><div class="group"><button onclick="folder()">打开试用 PDF 目录</button><button class="primary" onclick="go('start')">继续导入</button></div></div>
+<div class="work"><div class="list"><div class="listtop"><input type="search" id="q" placeholder="搜索主题、发件人或票号" aria-label="搜索邮件" oninput="pickFilter()"><div class="line"><button id="all" onclick="filter(false)">全部</button><button id="need" onclick="filter(true)">待复核</button></div></div><div class="scroll" id="letters"></div></div><div class="detail" id="detail"></div></div>
+</section>
+<section id="history" hidden><div class="toolbar"><div><h1>处理记录</h1><p class="subtitle" id="totals"></p></div><button onclick="folder()">打开文件夹 ↗</button></div><div class="panel scroller" id="events"></div></section>
+<section class="connect" id="graph" hidden><div class="sectionTitle"><h1>Microsoft 365 只读接入</h1><p class="subtitle">仅在点击授权按钮后打开 Microsoft 登录页。离线试用无需填写。</p></div>
+<div class="panel padded"><div class="row"><h2>本人收件箱 · 最近 50 封</h2><span class="tag green">仅 Mail.Read</span></div>
+<p>请向 IT 获取专用桌面应用的两个 ID。无需在此处输入邮箱密码或密钥。完成本批读取后不保存令牌。</p>
+<div class="form"><label class="input">目录（租户）ID<input id="tenant" autocomplete="off" placeholder="Tenant ID"></label><label class="input">应用程序（客户端）ID<input id="client" autocomplete="off" placeholder="Client ID"></label></div>
+<div class="notice amber">Mail.Read 授权本身可以读取本人邮箱。应用仅请求本人收件箱最近 50 封的邮件原文。选择正确的工作账户，不会读取子文件夹。</div>
+<label class="setting"><input type="checkbox" id="ok"><span>我已获得组织授权，同意本次读取。<small id="graphout"></small></span></label>
+<button class="primary" onclick="connect()">登录 Microsoft 并读取本批</button><hr>
+<details><summary>IT 注册参数</summary><p class="subtitle">组织内单租户公共桌面客户端。回调 http://localhost，使用授权码 + PKCE，Microsoft Graph 委托权限 Mail.Read。无需密钥、共享邮箱权限、发信或写入权限。</p></details></div></section>
+</main>
+<dialog id="dialog"></dialog><div class="progress" id="pending" hidden role="status"><i class="spinner"></i><span id="progress"></span></div>
+<script>
+const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const key=location.hash.slice(1)||sessionStorage.getItem('ap-readonly');
+if(key){sessionStorage.setItem('ap-readonly',key);history.replaceState(null,'','/')}
+const labels={INVOICE:'发票',QUOTE:'报价','SERVICE ORDER':'工单',STATEMENT:'对账单',INQUIRY:'付款查询',UNKNOWN:'未识别',CREDIT:'贷项',NOTICE:'通知',FLYER:'宣传单',VOICE:'语音','PRO FORMA':'形式发票',RECEIPT:'收据','PURCHASE ORDER':'采购单'};
+const tag=(name,color='')=>'<span class="tag '+color+'">'+esc(name)+'</span>';
+let conf={}, mails=[], selected=0,only=false,loading=false, current='start',editIndex=0;
+const opts=()=>({auto:$('auto').checked,ocr:$('ocr').checked});
+async function call(path,data={},binary=false){
+ const resp=await fetch('/'+path,{method:'POST',cache:'no-store',headers:{'X-AP-Key':key||'','Content-Type':binary?'message/rfc822':'application/json','X-Auto':opts().auto?'1':'0','X-OCR':opts().ocr?'1':'0'},body:binary?data:JSON.stringify(data)});
+ const obj=await resp.json();if(!resp.ok||obj.error)throw Error(obj.error||'请重新启动试用程序。');return obj
+}
+function msg(text,kind='amber'){ $('alerts').innerHTML=text?'<div class="notice '+kind+'">'+esc(text)+'</div>':''}
+function progress(t){$('progress').textContent=t}
+async function run(text,fn){
+ if(loading)return;
+ loading=true;msg('');progress(text);$('pending').hidden=false;document.body.classList.add('busy');
+ try{await fn()}catch(e){const message=e.message==='Failed to fetch'?'本地进程已断开，请重新启动试用程序。':e.message;if($('dialog').open&&$('editerr')){$('editerr').textContent=message;$('editerr').hidden=false}else{msg(message,'bad');window.scrollTo(0,0)}}
+ finally{$('pending').hidden=true;document.body.classList.remove('busy');loading=false}
+}
+function go(page){
+ current=page;['start','results','history','graph'].forEach((s,i)=>{$(s).hidden=s!==page;document.querySelectorAll('nav button')[i].classList.toggle('current',s===page)});
+ msg('');if(page==='results')show();
+ if(page==='history')run('正在读取本机记录',historyPage);
+ if(page==='graph')$('graphout').textContent=opts().auto?'沿用导入页设置，符合条件的发票会写入试用 PDF 目录。':'沿用导入页设置，本次只分析，手动确认后才生成 PDF。';
+ window.scrollTo(0,0)
+}
+function folder(){run('打开本机目录',()=>call('open'))}
+function merge(r){let n=mails.findIndex(m=>m.mid===r.mid);if(n===-1){mails.push(r);return mails.length-1}mails[n]=r;return n}
+function done(ids,note=[]){
+ if(ids.length){selected=ids[0];only=false;$('q').value='';go('results')}
+ if(note.length)msg(note.join('　'))
+}
+function loadFiles(files){run('准备本地文件',async()=>{
+ let ids=[],problems=[],total=files?files.length:conf.sampleCount;
+ if(!total||total>50)throw Error('每次请选择 1 至 50 封 EML 文件。');
+ for(let i=0;i<total;i++){
+  progress('正在本机处理第 '+(i+1)+' / '+total+' 封邮件');
+  try{
+   if(files&&(!/\.eml$/i.test(files[i].name)||files[i].size>32*1024*1024))throw Error('需使用 32 MiB 以内的 .eml 文件。');
+   const r=files?await call('import',files[i],true):await call('sample',{index:i,...opts()});ids.push(merge(r))
+  }catch(e){problems.push('第 '+(i+1)+' 封 · '+e.message)}
+ }
+ done(ids,problems);
+ if(ids.length&&!problems.length&&ids.every(id=>mails[id].repeated))msg('同一批邮件已有记录，未重复生成 PDF。','')
+})}
+async function connect(){
+ if(!$('ok').checked){msg('请确认本次读取范围。');return}
+ run('正在打开 Microsoft 授权页',async()=>{
+ const ping=setInterval(()=>call('progress').then(r=>r.text&&progress(r.text)).catch(()=>{}),1500);
+ try{const r=await call('graph',{tenant:$('tenant').value.trim(),client:$('client').value.trim(),intent:'READ_PERSONAL_INBOX_50',...opts()});done(r.reports.map(merge),r.notes)}
+ finally{clearInterval(ping);$('ok').checked=false}
+ })
+}
+function waiting(m){
+ const used=m.filesMade.flatMap(v=>[...JSON.parse(v.inv_ids),...JSON.parse(v.support)]);
+ const covered=m.manual&&m.pages.length>0&&m.pages.every(p=>used.includes(p.id))&&m.files.length===new Set(m.pages.map(p=>p.part)).size;
+ const open=m.invoices.some(i=>!i.accepted&&(!i.result&&!m.filesMade.some(v=>JSON.stringify(JSON.parse(v.inv_ids))===JSON.stringify(i.pages))));
+ return Boolean((!covered&&m.warnings.length)||m.errors.length||open)
+}
+function status(m){return waiting(m)?tag('待复核','amber'):m.filesMade.length?tag(m.filesMade.length+' 份 PDF','green'):m.invoices.some(i=>i.result)?tag('已关联','blue'):tag(m.repeated?'已登记':'已分类')}
+function matches(m){return (!only||waiting(m))&&[m.headers.Subject,m.headers.From,...m.labels.map(x=>labels[x]||x),...m.invoices.flatMap(i=>[i.number,i.vendor,i.buyer,i.property])].join(' ').toLowerCase().includes($('q').value.trim().toLowerCase())}
+function filter(value){only=value;pickFilter()}
+function pickFilter(){selected=mails.findIndex(matches);show()}
+function selectMail(i){selected=i;show();if(window.innerWidth>730)window.scrollTo(0,0)}
+function show(){
+ let n=mails.filter(waiting).length;
+ $('counts').textContent='本次会话　'+mails.length+' 封邮件　·　'+mails.reduce((t,x)=>t+x.filesMade.length,0)+' 份本机 PDF　·　'+n+' 封待复核';
+ $('all').textContent='全部 '+mails.length;$('need').textContent='待复核 '+n;
+ $('all').className=only?'':'on';$('need').className=only?'on':'';
+ $('letters').innerHTML=mails.map((m,i)=>matches(m)?'<button class="letter '+(selected===i?'on':'')+'" onclick="selectMail('+i+')"><b>'+esc(m.headers.Subject||'（无主题）')+'</b><small>'+esc(m.headers.From||m.mid.slice(0,10))+'</small><div class="row">'+status(m)+'<small>'+esc(m.labels.map(k=>labels[k]||k).join(' · '))+'</small></div></button>':'').join('')||'<div class="padded muted">没有匹配的邮件</div>';
+ const m=mails[selected];if(!m){$('detail').innerHTML='<h2>还没有选中的邮件</h2><p>选择其他筛选条件，或先导入本地邮件。</p><button class="primary" onclick="go(\'start\')">前往导入</button>';return}
+ const warnings=[...m.warnings,...m.errors],notes=[...m.notes];
+ const main='<div class="row headline"><h2 class="subject">'+esc(m.headers.Subject||'（无主题）')+'</h2>'+status(m)+'</div><div class="meta">'+esc(m.headers.From)+'　'+esc(m.headers.Date)+'</div><div class="group tags">'+m.labels.map(s=>tag(labels[s]||s,'green')).join('')+(m.repeated?tag('已登记原信'):'')+'</div>';
+ const warn=warnings.length?'<div class="notice amber"><b>'+(waiting(m)?'请先复核':'分析时的原始提示')+'</b><br>'+warnings.map(esc).join('<br>')+'</div>':'';
+ const orig='<details><summary>查看邮件正文与附件清单</summary><p class="muted">收件人　'+esc(m.headers.To)+'<br>附件　'+esc(m.files.join('、')||'无')+'</p><pre>'+esc(m.body||'（无正文）')+'</pre></details>';
+ const pages=m.pages.length?'<details open><summary>附件原页 · 点击预览（'+m.pages.length+' 页）</summary><div class="tiles">'+m.pages.map(p=>'<button class="tile" onclick="preview('+p.id+')"><b>'+p.id+'　'+esc(labels[p.kind]||p.kind)+(p.ocr?' · OCR':'')+'</b><small>'+esc(p.file)+'　P'+p.page+'</small></button>').join('')+'</div></details>':'';
+ const candidates=m.invoices.map((v,i)=>'<div class="call"><div class="row"><h3>'+esc(v.number||'票号待确认')+'</h3><span class="amount">'+esc([v.currency,v.amount].join(' '))+'</span></div><p class="muted">'+esc([v.vendor,v.buyer,v.date].filter(Boolean).join('　/　'))+'</p><p>发票页 '+esc(v.pages.join('、')||'正文区块')+(v.support.length?'　→　支持页 '+esc(v.support.join('、')):'')+'　→　邮件正文</p>'+(v.warnings.length?'<div class="notice amber">'+v.warnings.map(esc).join('<br>')+'</div>':'')+'<div class="row"><small>'+esc((v.evidence||[]).join(' · '))+'</small><button onclick="edit('+i+')">核对与生成</button></div>'+(v.result&&(v.result.includes('关联')||v.accepted)?'<p class="muted">'+esc(v.result)+'</p>':'')+'</div>').join('');
+ const files=m.filesMade.length?'<div class="reviewbox"><b>本机成品</b>'+m.filesMade.map(f=>'<div class="listitem"><div class="line">'+tag(f.review==='WAIT'?'待核实':f.pages+' 页',f.review==='WAIT'?'amber':'green')+'<code>'+esc(f.name)+'</code></div></div>').join('')+'</div>':'';
+ const more='<div class="group gap">'+(!m.prior&&!m.fatal?'<button onclick="edit(-1)">手动指定一张发票</button>':'')+'<button onclick="again()">重新分析</button><button class="subtle" onclick="hold()">暂缓此信</button></div>';
+ $('detail').innerHTML=main+warn+(notes.length?'<p class="muted">'+notes.map(esc).join('<br>')+'</p>':'')+(m.prior?'':orig)+pages+candidates+files+more
+}
+function modal(title,body,big=false){
+ const d=$('dialog');d.className=big?'big':'';d.innerHTML='<div class="row modalhead"><h2>'+esc(title)+'</h2><button class="subtle" aria-label="关闭" onclick="closeBox()">关闭 ×</button></div><div class="modalbody">'+body+'</div>';d.showModal();d.scrollTop=0
+}
+function closeBox(){$('dialog').close()}
+function preview(id){run('正在本地渲染原页',async()=>{const m=mails[selected],p=m.pages[id-1];const r=await call('page',{mid:m.mid,page:id});modal('第 '+id+' 页　'+p.file+' / '+p.page,'<img alt="原页图像" src="data:image/jpeg;base64,'+r.image+'"><div class="padded"><b>提取文字片段</b><pre>'+esc(p.sample||'空白或未识别')+'</pre></div>',true)})}
+function again(){run('只重新分析，不自动生成新文件',async()=>{const m=await call('reopen',{mid:mails[selected].mid,...opts()});merge(m);show();msg('已重新分析。请核对发票和页序后逐张生成。','')})}
+function hold(){run('记录暂缓决定',async()=>{await call('hold',{mid:mails[selected].mid});let j=mails.findIndex((m,i)=>i>selected&&matches(m));if(j>=0)selectMail(j);msg('已记录暂缓，不会自动重试。','')})}
+const fields=[['number','发票号 *'],['date','开票日期 · YYYY-MM-DD'],['vendor','供应商 *'],['buyer','购方法人 *'],['amount','含税总额'],['currency','三位币种代码'],['property','物业'],['pages','发票原页编号（如 1,2）'],['support','报价与工单页（如 4,5）']];
+function edit(index){
+ editIndex=index;
+ const m=mails[selected],v=m.invoices[index]||{};
+ const inputs=fields.map(([k,l])=>'<label class="input">'+l+'<input autocomplete="off" id="f_'+k+'" maxlength="300" value="'+esc(v[k]??'')+'"></label>').join('');
+ modal('核对单张发票','<p class="subtitle">填写工作台的全局页号，按装订顺序用逗号分隔。支持页可留空，原信会自动放在末尾。</p><div class="form">'+inputs+'</div><details '+(v.pages&&!v.pages.length?'open':'')+'><summary>仅当发票写在邮件正文时展开</summary><p class="muted">将原文中连续的发票区块复制到下面，同时清空发票原页编号。</p><textarea id="block" style="width:100%" placeholder="粘贴原文中的连续区块"></textarea><pre>'+esc(m.body)+'</pre></details><label class="setting"><input id="confirm" type="checkbox"><span>我已核实发票、页序和附件归属，确认只生成本地试用 PDF。</span></label><div class="notice bad" id="editerr" hidden role="alert"></div><div class="group"><button class="primary" id="build" onclick="build()">确认生成</button><button onclick="closeBox()">返回</button></div>')
+}
+function build(){run('正在核对重复记录并装订 PDF',async()=>{
+ const m=mails[selected],v=Object.fromEntries(fields.map(([k])=>[k,$('f_'+k).value.trim()]));
+ for(let k of ['pages','support'])v[k]=v[k]?v[k].split(/[,，、\s]+/).map(Number):[];
+ v.body=$('block').value;v.confirm=$('confirm').checked;$('build').disabled=true;
+ try{const r=await call('publish',{mid:m.mid,inv:v});merge(r.report);closeBox();show();msg(r.message,'');window.scrollTo(0,0)}finally{$('build').disabled=false}
+})}
+async function historyPage(){
+ const r=await call('history');$('totals').textContent='累计 '+r.mail+' 封原信，'+r.files+' 份已登记成品。下表显示最近 250 条事件。';
+ $('events').innerHTML='<table><thead><tr><th>时间（本机）</th><th>邮件摘要</th><th>动作</th><th>说明</th></tr></thead><tbody>'+r.events.map(e=>'<tr><td>'+esc(new Date(e.created.replace(' ','T')+'Z').toLocaleString())+'</td><td><code>'+esc(e.id)+'</code></td><td>'+esc(e.action)+'</td><td>'+esc(e.info)+'</td></tr>').join('')+'</tbody></table>'+(!r.events.length?'<div class="padded">尚无记录。</div>':'')
+}
+function stopAsk(){modal('退出本地试用','<p>程序将清理本次会话的临时邮件和附件，保留试用 PDF 和本机处理记录。关闭网页本身不会立即结束程序。</p><div class="group gap"><button class="primary" onclick="stopNow()">确认退出</button><button onclick="closeBox()">取消</button></div>')}
+async function stopNow(){await call('stop');sessionStorage.removeItem('ap-readonly');document.body.innerHTML='<main><h2>已退出本地试用</h2><p>可以关闭此页面。</p></main>'}
+$('files').onchange=e=>{let files=Array.from(e.target.files);e.target.value='';loadFiles(files)};
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('active')};
+$('drop').ondragleave=()=>$('drop').classList.remove('active');
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('active');loadFiles(Array.from(e.dataTransfer.files))};
+window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
+go('start');run('检查本机环境',async()=>{conf=await call('info');$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;$('ocrtext').textContent=conf.ocr?'仅在文本不足时识别。扫描结果必须人工复核。':'未找到本地识别组件。扫描件仍可手工核对并分组。';mails=conf.session||[]})
+</script></body></html>

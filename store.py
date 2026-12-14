@@ -1,0 +1,270 @@
+"""Single-writer local trial. No source or message text stored in SQLite."""
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unicodedata
+from ledger import Ledger
+
+HERE=Path(__file__).resolve().parent
+MAX=32*1024**2
+
+class Problem(Exception):
+    pass
+
+def digest(s):
+    return hashlib.sha256(s if isinstance(s,bytes) else s.encode('utf8')).hexdigest()
+
+def norm(s):
+    return re.sub(r'\s+',' ',unicodedata.normalize('NFC',str(s))).strip().casefold()
+
+def slug(s,n):
+    v=re.sub(r'[^\w.-]+','-',unicodedata.normalize('NFC',str(s))).strip('.-_')
+    v=v.encode()[:n].decode('utf8','ignore').strip('.-_')
+    return v or 'NA'
+
+def invoke(path,op,**task):
+    try:
+        proc=subprocess.run([sys.executable,'-B',str(HERE/'worker.py'),str(path)],
+                 input=json.dumps(dict(task,op=op)).encode(),stdout=subprocess.PIPE,
+                 stderr=subprocess.DEVNULL,timeout=145,check=True)
+        result=json.loads(proc.stdout)
+    except subprocess.TimeoutExpired:
+        raise Problem('转换超时，已暂停该任务。') from None
+    except (OSError,ValueError,subprocess.CalledProcessError):
+        raise Problem('解析进程中断，未发布文件。请核对原件及运行环境。') from None
+    if result.get('error'):
+        raise Problem(result['error'])
+    return result
+
+def info_for_record(report):
+    return dict(labels=report['labels'],warnings=len(report['warnings']),n=len(report['invoices']))
+
+class Trial:
+    def __init__(self,out,state):
+        self.out=Path(out).resolve()
+        self.state=Path(state).resolve()
+        self.state.mkdir(parents=True,exist_ok=True,mode=0o700)
+        self.out.mkdir(parents=True,exist_ok=True,mode=0o700)
+        self.cache=tempfile.TemporaryDirectory(prefix='ap-readonly-')
+        self.live={}
+        self.ledger=Ledger(self.state/'history.sqlite3')
+        self.db=self.ledger.db
+        self.db.executescript("""
+          CREATE TABLE IF NOT EXISTS summaries(mid TEXT PRIMARY KEY, info TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS activity(
+             seq INTEGER PRIMARY KEY, mid TEXT NOT NULL, action TEXT NOT NULL,
+             info TEXT NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
+          CREATE TABLE IF NOT EXISTS outputs(
+             key TEXT PRIMARY KEY, mid TEXT NOT NULL, base TEXT NOT NULL, inv_ids TEXT NOT NULL,
+             support TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0);
+          CREATE TABLE IF NOT EXISTS claimed_pages(
+             fingerprint TEXT PRIMARY KEY, business_key TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS seen_sources(
+             source TEXT, mid TEXT, PRIMARY KEY(source,mid));
+        """)
+        self.ledger.recover()
+
+    def close(self):
+        self.ledger.close()
+        self.cache.cleanup()
+
+    def log(self,mid,action,info=''):
+        with self.db:
+            self.db.execute('INSERT INTO activity(mid,action,info) VALUES (?,?,?)',(mid,action,info[:400]))
+
+    def history(self):
+        events=[dict(r) for r in self.db.execute('SELECT substr(mid,1,10) id,action,info,created FROM activity ORDER BY seq DESC LIMIT 250')]
+        return dict(events=events,mail=self.db.execute('SELECT count(*) FROM mail').fetchone()[0],
+                    files=self.db.execute("SELECT count(*) FROM jobs WHERE phase='DONE'").fetchone()[0])
+
+    def path(self,mid):
+        if not re.fullmatch(r'[a-f0-9]{64}',mid):
+            raise Problem('无效记录。')
+        return Path(self.cache.name)/mid
+
+    def generated(self,mid):
+        return [dict(r) for r in self.db.execute("""
+            SELECT base name,inv_ids,support,n pages,j.phase,
+               coalesce(d.status,'') review
+              FROM outputs o JOIN jobs j ON j.business_key=o.key
+              LEFT JOIN decisions d ON d.business_key=o.key AND d.mail_id=o.mid
+              WHERE o.mid=? AND j.phase='DONE'
+              ORDER BY o.rowid""",(mid,))]
+
+    def get(self,mid):
+        if mid not in self.live:
+            raise Problem('该记录已退出本次会话，请重新导入原邮件。')
+        r=self.live[mid]
+        r['filesMade']=self.generated(mid)
+        if any(v['review']=='WAIT' for v in r['filesMade']):
+            msg='成品已丢失或被外部修改，请核实原归档件。'
+            if msg not in r['errors']:
+                r['errors'].append(msg)
+        return r
+
+    def preview(self,mid,page):
+        self.get(mid)
+        path=self.path(mid)
+        invoke(path,'preview',page=page)
+        return (path/'preview.jpg').read_bytes()
+
+    def import_mail(self,raw,source='eml',ocr=True,auto=True,force=False):
+        if not raw or len(raw)>MAX:
+            raise Problem('文件为空或超过 32 MiB，已跳过。')
+        mid,fresh=self.ledger.ingest(raw)
+        with self.db:
+            self.db.execute('INSERT OR IGNORE INTO seen_sources VALUES (?,?)',(digest(source),mid))
+        if mid in self.live and not force:
+            r=self.get(mid)
+            return dict(r,repeated=True)
+        path=self.path(mid)
+        path.mkdir(exist_ok=True,mode=0o700)
+        if force:
+            self.log(mid,'人工重新分析','保留现有文件，仅重新分析原信')
+        if not fresh and not force:
+            old=self.db.execute('SELECT info FROM summaries WHERE mid=?',(mid,)).fetchone()
+            if old:
+                stored=json.loads(old[0])
+                (path/'mail.eml').write_bytes(raw)
+                r=dict(mid=mid,headers={'Subject':'已登记的原信 · '+mid[:10]},body='',files=[],notes=['按原信摘要跳过重复分析。如需核对原页，可点“重新分析”。'],pages=[],
+                       warnings=['先前有待核项，请重新分析后人工处理。'] if stored['warnings'] else [],
+                       labels=stored['labels'],invoices=[],repeated=True,prior=True,errors=[])
+                self.live[mid]=r
+                return self.get(mid)
+        (path/'mail.eml').write_bytes(raw)
+        try:
+            invoke(path,'read',ocr=ocr)
+            r=json.loads((path/'report.json').read_text('utf-8'))
+        except Problem as exc:
+            r=dict(headers={'Subject':'未能解析 · '+mid[:10]},body='',files=[],notes=[],pages=[],
+                   warnings=[str(exc)],labels=['UNKNOWN'],invoices=[],fatal=True)
+        r.update(mid=mid,repeated=not fresh,errors=[],prior=False)
+        self.live[mid]=r
+        for v in r['invoices']:
+            if not v.get('buyer'):
+                v['warnings'].append('未确认购方法人，请核实后填写。')
+        if 'UNKNOWN' in r['labels'] and not r['warnings']:
+            r['warnings'].append('文种未确认，请核对内容。')
+        self.log(mid,'已分析','、'.join(r['labels'])+' · '+str(len(r['invoices']))+' 张发票候选')
+        if auto and not force and not r.get('fatal'):
+            for inv in r['invoices']:
+                if r['warnings'] or inv['warnings'] or not inv['pages']:
+                    continue
+                try:
+                    inv['result']=self.publish(mid,inv,False)
+                except Problem as exc:
+                    r['errors'].append(str(exc))
+        status=info_for_record(r)
+        status['warnings']+=len(r['errors'])+sum(bool(i['warnings']) for i in r['invoices'])
+        with self.db:
+            self.db.execute('INSERT OR REPLACE INTO summaries VALUES (?,?)',(mid,json.dumps(status)))
+        if status['warnings']:
+            self.log(mid,'等待复核',f"{status['warnings']} 项提示，未自动重试")
+        return self.get(mid)
+
+    def reopen(self,mid,ocr=True):
+        self.get(mid)
+        return self.import_mail((self.path(mid)/'mail.eml').read_bytes(),source='review',ocr=ocr,auto=False,force=True)
+
+    def publish(self,mid,d,manual=True):
+        r=self.get(mid)
+        if not isinstance(d,dict) or r.get('fatal') or r.get('prior'):
+            raise Problem('请先完成原件分析。')
+        keys=('number','vendor','buyer','date','amount','currency','property')
+        if not all(isinstance(d.get(k,''),str) for k in keys):
+            raise Problem('票据字段格式无效。')
+        fields={k:d.get(k,'').strip() for k in keys}
+        if not all(any(ch.isalnum() for ch in fields[k]) for k in ('number','vendor','buyer')):
+            raise Problem('请核实购方、供应商和票号。')
+        if any(len(v)>150 for v in fields.values()) or any(not fields[k] for k in ('number','vendor','buyer')):
+            raise Problem('请核实并填写购方、供应商及票号，单项最长 150 字。')
+        if fields['date']:
+            try:
+                fields['date']=date.fromisoformat(fields['date']).strftime('%Y%m%d')
+            except ValueError:
+                raise Problem('日期格式应为 YYYY-MM-DD。') from None
+        if fields['amount']:
+            if not re.fullmatch(r'-?\d{1,15}(?:\.\d{1,2})?',fields['amount']):
+                raise Problem('金额应为数字，最多两位小数。')
+            fields['amount']=f"{Decimal(fields['amount']):.2f}"
+        fields['currency']=fields['currency'].upper()
+        if fields['currency'] and not re.fullmatch('[A-Z]{3}',fields['currency']):
+            raise Problem('币种请填三位字母代码，无法判断时留空。')
+        inv,support,body=d.get('pages',[]),d.get('support',[]),str(d.get('body','')).strip()
+        if not isinstance(inv,list) or not isinstance(support,list) or len(inv+support)>80:
+            raise Problem('页码无效。')
+        if not all(type(k) is int and 0<k<=len(r['pages']) for k in inv+support):
+            raise Problem('页码必须来自此邮件的附件页。')
+        if len(set(inv+support))!=len(inv+support) or bool(inv)==bool(body):
+            raise Problem('发票页与正文发票须二选一，页码不得重复。')
+        if any(r['pages'][k-1]['kind']=='INVOICE' for k in support):
+            raise Problem('支持文件中含发票页，请核对后分开处理。')
+        if manual and d.get('confirm') is not True:
+            raise Problem('请确认票据字段和附件归属。')
+        logical=[norm(fields[k]) for k in ('buyer','vendor','number')]
+        key=digest(json.dumps(logical,ensure_ascii=False))
+        evidence=digest(json.dumps([[(r['pages'][k-1]['sha'],r['pages'][k-1]['page']) for k in group]
+                                  for group in (inv,support)]+[body,fields['amount'],fields['currency'],fields['date']]))
+        fingerprints=[digest(r['pages'][v-1]['sha']+'|'+str(r['pages'][v-1]['page'])) for v in inv]
+        if body:
+            fingerprints.append(digest('body|'+norm(body)))
+        for fp in fingerprints:
+            prior=self.db.execute('SELECT business_key FROM claimed_pages WHERE fingerprint=?',(fp,)).fetchone()
+            if prior and prior[0]!=key:
+                raise Problem('原始发票页或正文片段已有归档记录，不能更改票号重复发布。')
+        for rec in self.db.execute("""SELECT o.key,o.inv_ids,o.support FROM outputs o JOIN jobs j
+                       ON o.key=j.business_key WHERE o.mid=?""",(mid,)):
+            other=set(json.loads(rec['inv_ids']))
+            other_support=set(json.loads(rec['support']))
+            if (set(inv)&(other|other_support) or set(support)&other) and rec['key']!=key:
+                raise Problem('所选发票页已参与其他归档任务，禁止重复使用。')
+        name='_'.join([fields['date'] or 'NO-DATE',slug(fields['property'] or fields['buyer'],20),
+              slug(fields['vendor'],26),slug(fields['number'],30),fields['currency'] or 'XXX',
+              fields['amount'] or 'NA',key[:8],'R01.pdf'])
+        target=self.out/name
+        if manual and self.ledger._hold(mid,key)=='WAIT':
+            self.ledger.resume(mid,key)
+        status=self.ledger.reserve(mid,key,evidence,target)
+        if status=='DONE' or status=='DUPLICATE':
+            job=self.ledger._job(key)
+            if job['phase']!='DONE' or self.ledger._hold(job['mail_id'],key)=='WAIT':
+                raise Problem('原成品仍在等待核实，无法确认已归档。')
+            original=Path(job['target']).name
+            self.log(mid,'关联已有文件',original)
+            return '已关联现有文件 · '+original
+        if status!='READY':
+            cause='同票号的证据有变化，已保留原版，请核对修订。' if status=='CONFLICT' else '路径冲突、成品缺失或暂存件存疑，请核实后单独重试。'
+            self.log(mid,'暂停',cause)
+            raise Problem(cause)
+        path=self.path(mid)
+        try:
+            result=invoke(path,'build',invoice=inv,support=support,body=body)
+            with self.db:
+                self.db.executemany('INSERT OR IGNORE INTO claimed_pages VALUES (?,?)',
+                                    [(fp,key) for fp in fingerprints])
+                self.db.execute('INSERT OR REPLACE INTO outputs VALUES (?,?,?,?,?,?)',
+                             (key,mid,name,json.dumps(inv),json.dumps(support),result['count']))
+            self.ledger.publish(key,(path/'file.tmp').read_bytes())
+            self.log(mid,'人工确认生成' if manual else '自动生成试用件',name)
+            if manual:
+                # Preserve original warnings alongside the operator's resolution.
+                for original in r['invoices']:
+                    if original['pages']==inv and (inv or norm(original['number'])==norm(fields['number'])):
+                        original['accepted']=True
+                        original['result']='人工确认生成 · '+name
+                r['manual']=True
+            return '已生成 · '+name
+        except Exception as exc:
+            reason=str(exc) if isinstance(exc,Problem) else '本机发布失败，请检查目录权限、空间和命名冲突。'
+            self.ledger.pause(mid,key,reason)
+            self.log(mid,'暂停',reason)
+            raise Problem(reason) from None
+        finally:
+            (path/'file.tmp').unlink(missing_ok=True)
