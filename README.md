@@ -100,6 +100,10 @@ Other options: `python app.py --out "<folder>"`, `python app.py --sample` (run t
 
 Accepted only on fictional samples. Real vendor layouts, Microsoft 365 sign-in and Windows still need testing. Complex HTML, Office attachments and encrypted files may need manual handling. For the first real batch, turn off **Create trial PDFs**, review the suggestions, then generate invoices one by one.
 
+### License
+
+MIT License. See [LICENSE](LICENSE). The sample emails and PDFs are fictional demo data.
+
 ---
 
 ## 中文
@@ -182,3 +186,7 @@ python3.12 -m venv .venv
 共 67 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取以及中英文界面。
 
 使用支持硬链接的本地磁盘，如 APFS 或 NTFS。高级选项：`python app.py --out "指定目录"`；`python app.py --sample` 单独运行虚构样本；`python app.py --no-browser` 只显示本机地址；`AP_FONT` 可指定支持正文字符的本地 TrueType 字体。
+
+### 许可
+
+采用 MIT 许可证，详见 [LICENSE](LICENSE)。样本邮件和 PDF 均为虚构演示数据。
