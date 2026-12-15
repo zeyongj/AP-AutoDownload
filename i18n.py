@@ -14,6 +14,8 @@ LANGS = ('zh', 'en')
 
 # Exact message -> English.
 EN = {
+    '正文与附件中的同号发票信息不一致，请核对原件': 'The same invoice number has conflicting details in the email and attachment. Compare the originals.',
+    '发票合计与待付余额不同，请核实已付款项及抵扣': 'Invoice total and balance due differ. Verify any prior payments or credits.',
     '定时读取': 'Timed reads',
     '未确认开启定时读取。': 'Timed reads were not confirmed.',
     '定时读取已开启。': 'Timed reads are already on.',

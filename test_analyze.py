@@ -73,6 +73,60 @@ class SplitTests(unittest.TestCase):
     def test_total_preferred_over_balance(self):
         x,=shipment(inv('009','Balance due CAD 10\nSubtotal CAD 100'))['invoices']
         self.assertEqual(x['amount'],'120.00')
+        self.assertTrue(any('待付余额' in w for w in x['warnings']))
+
+    def test_credit_notation_never_becomes_a_positive_invoice(self):
+        for amount in ('(CAD 120.00)', 'CAD (120.00)', '($120.00) CAD',
+                       'CAD 120.00-', 'CAD 120.00 CR', '120.00 CR CAD',
+                       'CAD −120.00', 'CAD $-120.00'):
+            with self.subTest(amount=amount):
+                x,=shipment(inv('CM-121',total=amount))['invoices']
+                self.assertEqual((x['amount'],x['currency']),('-120.00','CAD'))
+                self.assertTrue(any('贷项' in w for w in x['warnings']))
+        x,=shipment(inv('A-100',total='(CAD) $120.00'))['invoices']
+        self.assertEqual((x['amount'],x['currency'],x['warnings']),('120.00','CAD',[]))
+
+    def test_currency_or_amount_conflict_requires_review(self):
+        for amount in ('CAD 120.00 EUR', '(USD) CAD 120.00', 'CAD 120.00\nTotal CAD 999.99',
+                       'CAD (120.00'):
+            with self.subTest(amount=amount):
+                x,=shipment(inv('A-100',total=amount))['invoices']
+                self.assertEqual(x['amount'],'')
+                self.assertTrue(x['warnings'])
+        # A currency token on a separate line is not part of this total.
+        x,=shipment(inv('A-101',total='CAD 120.00\nUSD 90.00'))['invoices']
+        self.assertEqual((x['amount'],x['currency'],x['warnings']),('120.00','CAD',[]))
+
+    def test_space_thousands_separator_never_truncates_the_amount(self):
+        for separator in (' ', '\u00a0', '\u202f'):
+            x,=shipment(inv('A-010',total=f'CAD 1{separator}260.00'))['invoices']
+            self.assertEqual((x['amount'],x['currency'],x['warnings']),('1260.00','CAD',[]))
+        for ambiguous in ('1 260,00 CAD', 'CAD 1 26.00', 'CAD 165.00 $120.99', "CHF 1'125.00"):
+            x,=shipment(inv('A-010',total=ambiguous))['invoices']
+            self.assertEqual(x['amount'],'',ambiguous)
+            self.assertTrue(x['warnings'])
+
+    def test_paid_or_adjusted_balance_does_not_replace_face_amount(self):
+        for extra in ('Balance due CAD 0.00', 'Amount due USD 120.00', 'Total due CAD 90.00',
+                      'Total payable CAD 180.00', '应付金额 加元 42.00'):
+            with self.subTest(extra=extra):
+                x,=shipment(inv('A-001',extra))['invoices']
+                self.assertEqual((x['amount'],x['currency']),('120.00','CAD'))
+                self.assertTrue(any('待付余额' in w for w in x['warnings']))
+        x,=shipment(inv('A-001','Balance due CAD 120'))['invoices']
+        self.assertFalse(x['warnings'])
+
+    def test_conflicting_body_copy_only_holds_the_matching_invoice(self):
+        original=inv('A-001','Bill to: Orchard')
+        for other in (inv('A-001',total='CAD 999.99'), inv('A-001',total='USD 120.00'),
+                      inv('A-001','Bill to: Coast'), inv('A-001',company='Other Plumbing')):
+            with self.subTest(body=other):
+                x,y=shipment(original,inv('A-002'),body=other)['invoices']
+                self.assertEqual((x['pages'],x['amount']),([1],'120.00'))
+                self.assertTrue(any('同号发票' in w for w in x['warnings']))
+                self.assertFalse(y['warnings'])
+        x,=shipment(original,body=original)['invoices']
+        self.assertFalse(x['warnings'])
 
     def test_body_invoice_and_cover_letter(self):
         r=shipment(body=inv('1120'))
@@ -113,6 +167,16 @@ class SplitTests(unittest.TestCase):
                    'Quote Q-44\nProperty: Blue House\nApplies to Invoice A-100')
         self.assertTrue(any('物业' in w for w in r['warnings']))
         self.assertEqual(r['invoices'][0]['support'],[])
+
+    def test_support_continuation_must_also_match_the_invoice(self):
+        first=inv('A-100','Property: North\nQuote Q-44\nBill to: Orchard')
+        quote='Quote Q-44\nProperty: North\nPage 1 of 2'
+        r=shipment(first,quote,'Property: South\nBill to: Coast\nPage 2 of 2',same_file=True)
+        self.assertEqual(r['invoices'][0]['support'],[])
+        self.assertTrue(any('购方' in w and '物业' in w for w in r['warnings']))
+        r=shipment(first,quote,'Property: North\nBill to: Orchard\nPage 2 of 2',same_file=True)
+        self.assertEqual(r['invoices'][0]['support'],[2,3])
+        self.assertFalse(r['warnings'])
 
     def test_duplicate_same_no_and_multiple_numbers(self):
         r=shipment(inv('201'),inv('201'),inv('202','Invoice No: 203'))
@@ -168,6 +232,15 @@ class SplitTests(unittest.TestCase):
     def test_duplicate_page_id(self):
         with self.assertRaises(ValueError):
             analyze('','',[dict(id=1),dict(id=1)])
+
+    def test_reply_context_does_not_hide_bank_changes(self):
+        for subject, body in (('Re: New bank details', 'Attached.'),
+                              ('FW: Direct deposit form', 'Attached.'),
+                              ('Re: Invoice', 'Thanks.\n> Please use our new bank details.')):
+            with self.subTest(subject=subject):
+                r=shipment(inv('B-34'),subject=subject,body=body)
+                self.assertTrue(any('收款资料' in w for w in r['warnings']))
+                self.assertTrue(any('收款资料' in w for w in r['invoices'][0]['warnings']))
 
 
 if __name__=='__main__':

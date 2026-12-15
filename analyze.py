@@ -33,8 +33,20 @@ COMPANY = re.compile(r'(?:\b(?:corp(?:oration)?|co\.?|ltd|limited|inc(?:orporate
 NUM_DATE = r'(?:\d{4}[-./年]\d{1,2}[-./月]\d{1,2}日?|\d{1,2}[-./]\d{1,2}[-./]\d{4}|[A-Za-z]{3,9}\.?[- ]\d{1,2},?[- ]\d{4}|\d{1,2}[- ][A-Za-z]{3,9}\.?[- ,]+\d{4})'
 DATE_LABEL = re.compile(r'(?i)(?:^|\s)(?:(?:invoice |issue |billing |issued )date|date of issue|date issued|开票日期|发票日期|^date|^日期|(?<!due )(?<!service )(?<!work )(?<!delivery )(?<!order )(?<!payment )date:)\s*:?\s*(' + NUM_DATE + r')\b')
 CCY = r'(?i:CAD|USD|AUD|NZD|CNY|RMB|EUR|GBP|JPY|HKD|CHF|CDN|US\$|C\$|CA\$|人民币|加元|美元|\$|¥|€|£)'
-VALUE = r'(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?'
-AMOUNT = re.compile(r'(?i)\b(?<!sub )(?<!sub-)(invoice total|total invoice(?: amount)?|grand total|total incl(?:uding)?\.? (?:gst|tax)|total amount due|total due|balance due|amount due|total payable|total amount|total|价税合计(?:\(小写\))?|应付金额|应付合计|总计|合计金额)\s*:?\s*\(?(' + CCY + r')?\)?\s*:?\s*\$?\s*(-?' + VALUE + r')(?![\d,.])\s*(' + CCY + r')?(?![A-Za-z])')
+# NFKC converts nonbreaking thousands separators to a space.
+VALUE = r'(?:\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+|\d+)(?:\.\d{1,2})?'
+# Currency headers such as "(CAD)" are units, unlike "(CAD 20.00)".
+# Never take a trailing currency or sign from the next line in a table.
+AMOUNT = re.compile(
+    r'\b(?<!sub )(?<!sub-)(?P<label>invoice total|total invoice(?: amount)?|grand total|'
+    r'total incl(?:uding)?\.? (?:gst|tax)|total amount due|total due|balance due|amount due|'
+    r'total payable|total amount|total|价税合计(?:\(小写\))?|应付金额|应付合计|总计|合计金额)\s*:?\s*'
+    rf'(?:\((?P<unit>{CCY})\)\s*:?\s*)?'
+    rf'(?P<before>[-−(])?\s*(?P<prefix>{CCY})?\s*:?\s*'
+    rf'(?P<after>[-−(])?\s*\$?\s*(?P<value>[-−]?{VALUE})(?![\d,.])'
+    r'(?:[ \t]*(?P<end1>[-−)]|CR\b))?'
+    rf'(?:[ \t]*(?P<suffix>{CCY})(?![A-Za-z]))?'
+    r'(?:[ \t]*(?P<end2>[-−)]|CR\b))?(?![A-Za-z])', re.I)
 CCY_MAP = {'加元':'CAD','美元':'USD','人民币':'CNY','CDN':'CAD','RMB':'CNY','C$':'CAD','CA$':'CAD','US$':'USD','€':'EUR','£':'GBP'}
 HISTORY = re.compile(r'(?im)^ *(?:>|[- ]*original message[- ]*|on .{1,180} wrote:|from:\s*[^\n]*<[^>\n]+>|发件人:|[- ]*原始邮件[- ]*)')
 # Wording that announces new or changed payee bank details. Used on the email and on every
@@ -55,6 +67,15 @@ ASK = re.compile(
     r'\b(?:payment(?: status| date| timeline| details)|remittance (?:advice|details)|outstanding (?:balance|invoice))\b|'
     r'\b(?:follow(?:ing)? up (?:on|regarding) (?:your |our |the )?payment|payment (?:inquiry|enquiry|status|reminder)|status of (?:the |our )?payment|overdue (?:payment|invoice)|past due notice)\b|'
     r'(?:请问|请确认|请提供|烦请|何时|什么时候|能否).{0,20}(?:支付|结清|付款|到账|汇款凭证)|催款|付款进度|付款状态', re.I)
+
+
+BANK_NOTICE = '可能涉及收款资料变更，请通过独立渠道核实'
+
+
+def bank_alert(text, *, include_forms=True):
+    """Changes to payment instructions can span lines or appear in a reply subject."""
+    flat = ' '.join(clean(text).split())
+    return bool(BANK_CHANGE.search(flat) or (include_forms and BANK_FORM.search(flat)))
 
 
 def clean(s):
@@ -121,28 +142,49 @@ def get_date(lines):
 
 def get_money(text):
     candidates = defaultdict(list)
+    conflict = '识别到多个互相冲突的合计金额或币种'
+    page_codes = set(re.findall(r'\b(?:CAD|USD|AUD|NZD|CNY|EUR|GBP|JPY|HKD|CHF)\b', text.upper()))
     for m in AMOUNT.finditer(text):
-        label = m[1].casefold()
-        if 'from page' in m[0].lower() or len(m[3]) > 24:
-            continue
-        ccy = (m[2] or m[4] or '').upper()
-        ccy = CCY_MAP.get(ccy, ccy)
-        if ccy in ('$', '¥', ''):
-            codes = set(re.findall(r'\b(?:CAD|USD|AUD|NZD|CNY|EUR|GBP|JPY|HKD|CHF)\b', text.upper()))
-            ccy = codes.pop() if len(codes) == 1 else ''
+        label = m['label'].casefold()
+        # Never accept only the first digit group or the first amount in
+        # an ambiguous row. In particular "1 260,00" must not become "1".
+        tail = text[m.end():m.end()+24]
+        if len(m['value']) > 24 or re.match(rf"(?:[ \t]+(?:{CCY}[ \t]*)?|['’])?\d", tail):
+            return '', '', conflict
+        codes = {(m[k] or '').upper() for k in ('unit', 'prefix', 'suffix')}
+        codes = {CCY_MAP.get(c,c) for c in codes if c not in ('$', '¥', '')}
+        if len(codes) > 1:
+            return '', '', conflict
+        ccy = next(iter(codes), '') or (next(iter(page_codes)) if len(page_codes)==1 else '')
         try:
-            val = Decimal(m[3].replace(',',''))
+            val = Decimal(m['value'].replace(',','').replace(' ','').replace('−','-'))
         except InvalidOperation:
             continue
-        rank = 0 if label.startswith(('invoice total','total invoice','grand total','价税','total incl')) else 2 if label in ('balance due','amount due') else 1
+        signs = ''.join(m[k] or '' for k in ('before', 'after', 'end1', 'end2'))
+        if signs.count('(') != signs.count(')'):
+            return '', '', conflict
+        if signs:
+            val = -abs(val)
+        if label.startswith(('invoice total','total invoice','grand total','价税','total incl')):
+            rank = 0
+        elif label.endswith(' due') or label in ('total payable','应付金额','应付合计'):
+            rank = 2
+        else:
+            rank = 1
         candidates[rank].append((f'{val:.2f}',ccy))
     if not candidates:
         return '', '', ''
     choices = set(candidates[min(candidates)])
     if len(choices)>1:
-        return '', '', '识别到多个互相冲突的合计金额或币种'
+        return '', '', conflict
     money, currency = choices.pop()
-    return money, currency, ('负数金额，须确认是否为贷项' if money.startswith('-') else '')
+    if any(v != money or (c and c != currency) for v,c in candidates.get(1, ())):
+        return '', '', conflict
+    if money.startswith('-'):
+        return money, currency, '负数金额，须确认是否为贷项'
+    if any(v != money or (c and c != currency) for v,c in candidates.get(2, ())):
+        return money, currency, '发票合计与待付余额不同，请核实已付款项及抵扣'
+    return money, currency, ''
 
 
 def get_vendor(lines, headline):
@@ -230,6 +272,9 @@ def page_info(page):
         warning.append('页码范围无效')
     if kind==INV:
         warning += [w for w in (dtwarning,balance_warning) if w]
+    elif kind==UNKNOWN and balance_warning:
+        # May become an invoice continuation during grouping.
+        warning.append(balance_warning)
     why = [f'主标题 {kind}'] if markers else []
     if statement and not markers:
         why.append('含期初和期末余额')
@@ -338,7 +383,10 @@ def associate(batches, invs, src, body, notices):
         if any(not invs[i]['number'] or numbers[canonical(invs[i]['number'])] > 1 for i in links):
             reasons.append('发票号缺失或重复')
         for field, title in [('vendor','供应商'), ('buyer','购方'), ('property','物业')]:
-            if any(b[0][field] and invs[i][field] and canonical(b[0][field]) != canonical(invs[i][field]) for i in links):
+            # Check continuation pages even when the first page omits the party.
+            values = {canonical(p[field]) for p in b if p[field]}
+            if len(values)>1 or any(values and invs[i][field] and
+                                     canonical(invs[i][field]) not in values for i in links):
                 reasons.append(title+'不一致')
         if len(links)>1 and (re.search(r'(?i)\bonly\b|仅限|仅适用|仅供',txt+'\n'+'\n'.join(body_phrases)) or
                 any(known and known != links for known in (reverse,stated))):
@@ -355,7 +403,8 @@ def associate(batches, invs, src, body, notices):
             invs[i]['evidence'].append(f'{label} {ident}（{why}）')
 
 
-def analyze(subject: str, body: str, pages: list[dict], sender: str='') -> dict:
+def analyze(subject: str, body: str, pages: list[dict], sender: str='', *,
+            alternate_bank_alert: bool=False) -> dict:
     """Classify local page texts. IDs refer to original attachment pages, not output pages."""
     if len({p['id'] for p in pages})!=len(pages):
         raise ValueError('页 ID 必须唯一')
@@ -375,9 +424,16 @@ def analyze(subject: str, body: str, pages: list[dict], sender: str='') -> dict:
                 for warning in p['warnings'] or (['无法识别文种或续页归属'] if p['kind']==UNKNOWN else []):
                     notices.append(f"{p['file']} 第{p['page']}页：{warning}")
     mail_doc = page_info(dict(id=0,file='',page=1,text=current))
-    if mail_doc['kind']==INV and mail_doc['amount'] and mail_doc['number']:
+    if mail_doc['kind']==INV and mail_doc['number'] and (mail_doc['amount'] or mail_doc['warnings']):
         labels.add(INV)
-        if not any(canonical(a['number'])==canonical(mail_doc['number']) for a in invs):
+        matches = [a for a in invs if canonical(a['number'])==canonical(mail_doc['number'])]
+        for a in matches:
+            # The email can be a correction, or refer to another entity's invoice.
+            a['warnings'] = unique(a['warnings'] + mail_doc['warnings'])
+            if any(a[key] and mail_doc[key] and canonical(a[key]) != canonical(mail_doc[key])
+                   for key in ('amount','currency','vendor','buyer','property','date')):
+                a['warnings'].append('正文与附件中的同号发票信息不一致，请核对原件')
+        if not matches:
             one = invoice([mail_doc],sender)
             one['pages']=[]
             one['warnings'].append('正文可能是发票，请核实发票范围及第一页')
@@ -402,18 +458,19 @@ def analyze(subject: str, body: str, pages: list[dict], sender: str='') -> dict:
         labels.add('FLYER')
     if re.search(r'(?i)\b(?:notification|notice|maintenance reminder|payment received)\b|维护通知|通知|已收到付款',context):
         labels.add('NOTICE')
-    bank_notice = '可能涉及收款资料变更，请通过独立渠道核实'
-    if BANK_CHANGE.search(context) or BANK_FORM.search(context):
-        notices.append(bank_notice)
+    # Historical text must not trigger a new inquiry, but is still part of the
+    # archived package. Do not discard bank-change alerts with the quoted text.
+    if alternate_bank_alert or bank_alert(subject) or bank_alert(body):
+        notices.append(BANK_NOTICE)
         for i in invs:
-            i['warnings'].append(bank_notice)
+            i['warnings'].append(BANK_NOTICE)
     for p in infos:
-        if BANK_CHANGE.search(p['text']):
-            notices.append(f"{p['file']} 第{p['page']}页：{bank_notice}")
+        if bank_alert(p['text'], include_forms=False):
+            notices.append(f"{p['file']} 第{p['page']}页：{BANK_NOTICE}")
             owners=[i for i in invs if p['id'] in i['pages'] or p['id'] in i['support']]
             for i in owners or invs:  # an unassigned page speaks for the whole email
-                if bank_notice not in i['warnings']:
-                    i['warnings'].append(bank_notice)
+                if BANK_NOTICE not in i['warnings']:
+                    i['warnings'].append(BANK_NOTICE)
     if re.fullmatch(r'(?i)statement(?:s)?',subject):
         labels.add(STMT)
     if not labels:
