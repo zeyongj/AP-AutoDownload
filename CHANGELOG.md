@@ -2,6 +2,14 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.9.1] - 2026-12-15
+
+### English startup and Windows handoff / 英文启动与 Windows 交接
+
+- [#18](https://github.com/zeyongj/AP-AutoDownload/issues/18) Start local, team, demo and external Scanner pages in English on each load. Keep the language switch for the open page. 本机版、团队版、演示及外网版打开或刷新时均显示英文，可手动切换中文。
+- Use `Start-Auto-Download.bat` on Windows and `Start-Auto-Download.command` on macOS. Update shortcuts after upgrading the local app. 本机版启动文件统一采用英文名，请更新原有快捷方式。
+- Document Windows browser access, local-only reporting and manual refresh for private teams. The existing Scanner file and browser archive still work. 说明外网版的跨设备限制及内网共享台账的刷新方式，沿用原访问文件和浏览器档案。
+
 ## [0.9.0] - 2026-12-15
 
 ### Management pilot and Express merge / 管理层评估与极速合并

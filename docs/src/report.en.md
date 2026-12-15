@@ -38,12 +38,12 @@ Separate unverified Express copies from reviewed files. Reconcile liabilities by
 | --- | --- |
 | Public demo | /demo/ replays fictional messages only. |
 | Local application | Each computer has its own SQLite ledger and files. Keep one owner per submission. |
-| Private team | Use an approved identity gateway and a private host. The **scanner** and **supervisor** roles share active mail, attachments, history and PDFs. Only a supervisor can edit the list, release holds or file manually. |
-| Single Scanner | In Chrome or Edge, the browser processes .eml and PDF files locally. Its encrypted IndexedDB ledger and PDFs stay on one device and browser profile. There is no cloud sharing or sync. |
+| Private team | Use an approved identity gateway and a private host. A **scanner** and a **supervisor** can refresh the shared dashboard and view active mail, attachments, history and PDFs. Only supervisors can edit the list, release holds or file manually. |
+| Single Scanner | Use a regular Chrome or Edge profile on one approved computer. Emails stay in the browser. The encrypted ledger and PDFs stay in that profile. A supervisor on another device cannot watch the dashboard live. |
 
 **https://zeyongj.github.io/AP-AutoDownload/pilot/**
 
-The Scanner loading page is public. A portable private **.scanner** file grants access to anyone holding it. It does not verify corporate identity. No operator was assigned at release. The optional payroll snapshot covers readable text only. There is no OCR or supervisor access. Refer holds separately. The management CSV contains aggregate counts without email details.
+The public Scanner page needs no app installation. Issue the private **.scanner** file to one operator. Anyone holding a copy can unlock the page. The optional payroll snapshot checks readable text only. There is no OCR. Refer holds separately. Share only the latest cumulative CSV with the supervisor. It omits email details.
 
 ## Three controls in regular review
 

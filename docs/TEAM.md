@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | Local | One operator drops exported EML files into a browser on the same computer. | That installation's ledger and PDFs. |
 | Private team pilot | Approved staff use a private HTTPS site backed by one host. Each EML travels to that host for processing. | One shared SQLite ledger, review list and PDF archive. |
+| [External Scanner](../pilot/README.md) | One scanner uses a private access file in Chrome or Edge. | Counts and PDFs stay in that browser profile. |
 | Public demo | A standalone page replays fictional examples. | No shared database or real-file uploads. |
 
 The release includes code for a private pilot. It does not deploy a live service or provide employee sign-in. Team mode needs an **approved identity proxy** and private storage. It needs no Graph registration. Each operator still needs authorization to export and process the source mail. Management sponsorship and IT controls have separate purposes.
@@ -18,6 +19,8 @@ The release includes code for a private pilot. It does not deploy a live service
 | --- | --- |
 | `scanner` | Import EML, review pages, check receipts, place holds, reanalyze, view shared totals and history, preview and download archived PDFs. |
 | `supervisor` | All operations available to a scanner, plus access to and editing of the payroll review list, release of holds and manual PDF publication. |
+
+To see another operator’s latest imports into the same team service, open **Dashboard** and click **Refresh shared workspace**. Totals cover the whole workspace. Updates are manual. External Scanner history remains in its own browser.
 
 No team role can connect a mailbox, run samples, open folders on the server or stop the server through the UI. A hold release or PDF is never authorization to pay or post.
 
@@ -71,6 +74,8 @@ The process listens only on `127.0.0.1`. Port 8765 is the default. Do not expose
 | --- | --- |
 | `scanner` 扫描员 | 导入 EML、查看原页、核对收据、暂缓、重新分析、查阅仪表盘及历史记录、预览和下载已归档 PDF。 |
 | `supervisor` 主管 | 包含扫描员权限，另可管理薪资复核名单、解除暂缓及手动生成 PDF。 |
+
+主管在仪表盘点击 **Refresh shared workspace** 可查看同一团队服务的最新导入结果。数据按工作区汇总，需要手动刷新。[外网 Scanner](../pilot/README.md#zh) 的历史只保存在各自浏览器中。
 
 团队模式下无法接入邮箱、运行样本、打开服务器文件夹或通过网页关停服务。解除暂缓和生成 PDF 均不构成入账或付款授权。
 

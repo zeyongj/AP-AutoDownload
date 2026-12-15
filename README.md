@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.9.0][version-shield]][version-url]
+[![Version 0.9.1][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
@@ -42,7 +42,7 @@
 
 **[Open the external Scanner pilot](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Pilot instructions](pilot/README.md)**
 
-**[Download v0.9.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.0/Auto-Download-v0.9.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
+**[Download v0.9.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.1/Auto-Download-v0.9.1.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
 
 ![Auto Download dashboard with synthetic data](docs/dashboard.png)
 
@@ -163,6 +163,8 @@ Auto Download classifies accounts payable emails, splits invoices and checks req
 
 ### Single-Scanner evaluation
 
+On Windows 11, give the designated scanner the [pilot URL](https://zeyongj.github.io/AP-AutoDownload/pilot/) and privately deliver the original `.scanner` file through an approved channel. Chrome or Edge can run it directly. No desktop installation or Graph sign-in is needed. A supervisor on another device cannot see these counts live, even with the same file. Share the latest summary CSV or use the [private team service](docs/TEAM.md) and select **Refresh shared workspace**.
+
 The [external Scanner pilot](https://zeyongj.github.io/AP-AutoDownload/pilot/) accepts authorized real .eml exports. Use the private `.scanner` file from the pilot owner and one regular Chrome or Edge profile. Drop the files, choose **Download PDF**, then **Export summary CSV** for management. The scanner handles the files in the browser. Encrypted history and PDFs stay in that browser profile. Clearing site data erases them. Keep the access file private. There is no central identity service or cross-device reporting. See [setup, limits and IT handoff](pilot/README.md).
 
 **Express merge** is optional for imported Petty Cash, Employee Reimbursement and Cheque Request emails in local, team and external modes. Include at least one PDF. It combines attachment pages in source order, then the email text. It skips OCR, receipt matching and total checks. Files are marked **EXPRESS – UNVERIFIED** and counted separately within PDF totals. Existing holds, detected bank changes and unreadable attachments can block creation. Names on scans may be missed. A copy never approves payment or clears a review. The sample demo below uses recorded results only.
@@ -170,7 +172,7 @@ The [external Scanner pilot](https://zeyongj.github.io/AP-AutoDownload/pilot/) a
 <a id="en-demo"></a>
 ## Demo
 
-[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
+[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.1/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
 
 1. Select **Run 26 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
 2. In **PDF library**, search for `000817`. Different suppliers used the same number, one in EUR and one in CAD. Select either file and use the arrow keys or page controls to inspect the invoice and the email at the end.
@@ -202,7 +204,7 @@ The sources are in `docs/src/`. After changing them or the version, rebuild with
 <a id="en-usage"></a>
 ## Usage
 
-1. **Start it.** On a Mac, open the program folder in Finder and double-click `启动只读试用.command` ("start read-only trial"). On Windows 11, double-click `启动只读试用.bat`. Keep the Terminal window open. If the browser does not open, paste the full local link shown in Terminal into a browser on this computer. Do not share that link: it carries a temporary session key.
+1. **Start it.** On a Mac, open the program folder in Finder and double-click `Start-Auto-Download.command`. On Windows 11, double-click `Start-Auto-Download.bat`. Keep the Terminal window open. If the browser does not open, paste the full local link shown in Terminal into a browser on this computer. Do not share that link: it carries a temporary session key.
 2. **Run the samples.** In **Import email** click **Run samples**. Compare the batch with the [26 expected results](#en-samples). Running the same batch again reuses existing files.
 3. **Load your own email.** Click **Choose local email** or drag in `.eml` files: 1 to 50 per batch, up to 32 MiB each. Run one instance on one computer at a time. Save `.msg` and other formats as original EML first with an approved app on this computer.
 4. **Generate PDFs.** **Create trial PDFs** is on by default. Automatic generation requires complete fields, clear evidence and no unresolved warnings or holds. Requests also need to pass the [three receipt checks](#en-claims). Turn it off to review first. Changing the setting does not re-run processed emails.
@@ -242,8 +244,8 @@ Local import works directly with authorized `.eml` exports. For a shared dashboa
 <a id="en-language"></a>
 ### Interface language (中文 / English)
 
-* The web page opens in English by default.
-* Click **EN** / **中文** in the navigation area to switch. The choice is remembered on this computer.
+* Every page opens and reloads in English, including the Scanner pilot and demo. Browser language and previous choices do not change the default.
+* Select **中文** to use Chinese until you reload. You can switch back to English at any time.
 * Program messages (warnings, review notes, history) switch too. Email content, file names and invoice data are never translated.
 * The console is in English by default. Switch it with `python app.py --lang zh`, or set `AP_LANG=zh`.
 
@@ -318,13 +320,13 @@ Run `python docs/count_lines.py` in a Git checkout to count the current sources.
 | Kind | Files | Lines | Non-blank |
 | --- | ---: | ---: | ---: |
 | Program (Python) | 14 | 4,893 | 4,466 |
-| Interface (HTML, CSS, JavaScript) | 11 | 2,292 | 2,263 |
+| Interface (HTML, CSS, JavaScript) | 11 | 2,293 | 2,264 |
 | macOS text recognition (Objective-C) | 1 | 21 | 21 |
 | Launchers (macOS, Windows) | 2 | 115 | 113 |
-| Automatic tests (Python) | 20 | 3,568 | 3,153 |
+| Automatic tests (Python) | 20 | 3,592 | 3,175 |
 | PDF, demo and sample builders (Python) | 6 | 959 | 844 |
-| Documentation (Markdown) | 13 | 1,991 | 1,422 |
-| **Program total** | **28** | **7,321** | **6,863** |
+| Documentation (Markdown) | 13 | 2,022 | 1,439 |
+| **Program total** | **28** | **7,322** | **6,864** |
 
 ---
 
@@ -374,7 +376,7 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 | `graph_reader.py` | Read-only Microsoft Graph source |
 | `worker.py` | One limited conversion job per process |
 | `ocr.m` | macOS Vision OCR helper |
-| `启动只读试用.command`, `启动只读试用.bat` | Launchers for macOS and Windows |
+| `Start-Auto-Download.command`, `Start-Auto-Download.bat` | Launchers for macOS and Windows |
 | `IT-Graph.md`, `IT-Graph.zh-CN.md` | Microsoft 365 app registration request for IT (English, Chinese) |
 | `docs/` | Documentation, user manual and management report as PDFs; sources in `docs/src/`, built by `docs/build_pdfs.py` |
 | `README.md`, `README.zh-CN.md` | This guide in English and Chinese |
@@ -434,8 +436,8 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.9.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.9.0
+[version-shield]: https://img.shields.io/badge/version-0.9.1-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.9.1
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

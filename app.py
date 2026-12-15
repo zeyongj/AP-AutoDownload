@@ -19,7 +19,7 @@ from store import HERE, Trial, Problem, MAX, needs_review
 import graph_reader
 import i18n
 
-VERSION='0.9.0'
+VERSION='0.9.1'
 CLI_LANG=i18n.system_lang()
 
 

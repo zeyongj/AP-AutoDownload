@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.9.0][version-shield]][version-url]
+[![Version 0.9.1][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
@@ -40,9 +40,11 @@
 
 ---
 
-**[进入外网 Scanner 评估版](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [使用与交接说明](pilot/README.md#zh)**
+**使用 Windows 11 的指定扫描员只需要[外网网址](https://zeyongj.github.io/AP-AutoDownload/pilot/)和经认可渠道私下交付的原始 `.scanner` 文件。可用 Chrome 或 Edge 直接打开，无需安装本机版或登录 Graph。即使使用相同文件，主管在另一台电脑上也看不到实时统计。请传递最新一期汇总 CSV。若需共享数据，请由 IT 部署[内网团队服务](docs/TEAM.md#zh)，主管点击 **Refresh shared workspace** 更新。
 
-**[下载 v0.9.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.0/Auto-Download-v0.9.0.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
+[进入外网 Scanner 评估版](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [使用与交接说明](pilot/README.md#zh)**
+
+**[下载 v0.9.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.1/Auto-Download-v0.9.1.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
 
 ![使用虚构样本的 Auto Download 仪表盘](docs/dashboard.zh-CN.png)
 
@@ -163,6 +165,8 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 
 ### 单扫描员外网评估
 
+使用 Windows 11 的指定扫描员只需要[外网网址](https://zeyongj.github.io/AP-AutoDownload/pilot/)和经认可渠道私下交付的原始 `.scanner` 文件。可用 Chrome 或 Edge 直接打开，无需安装本机版或登录 Graph。即使使用相同文件，主管在另一台电脑上也看不到实时统计。请传递最新一期汇总 CSV。若需共享数据，请由 IT 部署[内网团队服务](docs/TEAM.md#zh)，主管点击 **Refresh shared workspace** 更新。
+
 [进入外网 Scanner 评估版](https://zeyongj.github.io/AP-AutoDownload/pilot/)，使用项目负责人单独提供的 `.scanner` 文件解锁。请固定使用同一台设备上的 Chrome 或 Edge 普通用户配置。拖入获准的真实 .eml，点击“下载 PDF”，用“导出汇总 CSV”向管理层提供数字。邮件在浏览器内处理，加密归档和台账保存在该浏览器。清理站点数据会删除记录。请保管好访问文件。该模式无集中身份认证和跨设备汇总。详见[操作限制及 IT 交接](pilot/README.md#zh)。
 
 **极速合并**可在本机版、内网团队版及外网评估版中选用。仅适用于导入的零用金、员工报销和支票申请，须至少有一份 PDF。按原顺序合并附件页，最后附邮件正文。跳过 OCR、收据匹配及金额核算。成品注明 **EXPRESS – UNVERIFIED**，单列统计并计入 PDF 总数。已有暂缓、检测到收款变更或附件无法完整读取时可能被拦截。图片内姓名可能漏检。生成副本不代表批准付款或解除复核。下方演示仅回放虚构样本。
@@ -170,7 +174,7 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 <a id="zh-demo"></a>
 ## 演示
 
-[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.0/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
+[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.1/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
 
 1. 运行 26 封样本，比较左侧复核数和仪表盘。累计邮件和 PDF 来自完整台账。本次待核仅统计当前会话。分类标签可重叠。
 2. 在 **PDF 文件库** 搜索 `000817`。两家不同供应商用了同一票号，一张欧元，一张加元。点开后用左右键或翻页按钮查看原件和最后的邮件正文。
@@ -202,7 +206,7 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 <a id="zh-usage"></a>
 ## 使用方法
 
-1. **启动。** Mac 上在 Finder 中打开程序文件夹，双击“启动只读试用.command”；Windows 11 上双击“启动只读试用.bat”。保留终端窗口。若浏览器没有自动打开，把终端显示的完整本地链接粘贴到本机浏览器。不要转发这个带有临时会话凭证的链接。
+1. **启动。** Mac 上在 Finder 中打开程序文件夹，双击“Start-Auto-Download.command”；Windows 11 上双击“Start-Auto-Download.bat”。保留终端窗口。若浏览器没有自动打开，把终端显示的完整本地链接粘贴到本机浏览器。不要转发这个带有临时会话凭证的链接。
 2. **运行样本。** 在“导入邮件”点“运行样本”。对照[26 封样本的验收结果](#zh-samples)检查每封邮件。重复运行同一批会沿用已有文件。
 3. **导入自己的邮件。** 点“选择本地邮件”或拖入 .eml 文件。每批 1 至 50 封，单封最大 32 MiB。一次只在一台电脑、一个实例运行。请将 .msg 等格式先在获准的本机应用中另存为原始 EML。
 4. **生成 PDF。** “生成试用 PDF”默认开启。仅当资料完整、归属明确且无未解决的警告或暂缓时才会自动生成。申请类邮件还需通过[三项收据核对](#zh-claims)。关闭后可先复核再生成。切换设置不会重跑已处理的邮件。
@@ -242,8 +246,8 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 <a id="zh-language"></a>
 ### 界面语言（中文 / English）
 
-* 网页默认显示英文。
-* 点导航栏的 **EN** / **中文** 切换，本机会记住选择。
+* 每次打开或刷新页面均先显示英文，包括外网 Scanner 和演示。浏览器语言及以前的选择不会改变默认值。
+* 点 **中文** 可在本次使用中切换为中文，也可随时切回英文。
 * 程序提示（警告、复核说明、处理记录）一起切换。邮件内容、文件名和票据数据不会被翻译。
 * 终端提示默认英文，可用 `python app.py --lang zh` 改成中文，也可设置 `AP_LANG=zh`。
 
@@ -318,13 +322,13 @@ Windows PowerShell：
 | 类别 | 文件 | 行数 | 不含空行 |
 | --- | ---: | ---: | ---: |
 | 程序（Python） | 14 | 4,893 | 4,466 |
-| 界面（HTML、CSS、JavaScript） | 11 | 2,292 | 2,263 |
+| 界面（HTML、CSS、JavaScript） | 11 | 2,293 | 2,264 |
 | macOS 文字识别（Objective-C） | 1 | 21 | 21 |
 | 启动器（macOS、Windows） | 2 | 115 | 113 |
-| 自动测试（Python） | 20 | 3,568 | 3,153 |
+| 自动测试（Python） | 20 | 3,592 | 3,175 |
 | PDF、演示和样本生成（Python） | 6 | 959 | 844 |
-| 文档（Markdown） | 13 | 1,991 | 1,422 |
-| **程序合计** | **28** | **7,321** | **6,863** |
+| 文档（Markdown） | 13 | 2,022 | 1,439 |
+| **程序合计** | **28** | **7,322** | **6,864** |
 
 ---
 
@@ -374,7 +378,7 @@ Windows PowerShell：
 | `graph_reader.py` | 只读 Microsoft Graph 来源 |
 | `worker.py` | 每个进程一个受限转换任务 |
 | `ocr.m` | macOS Vision OCR 助手 |
-| `启动只读试用.command`、`启动只读试用.bat` | macOS 和 Windows 启动器 |
+| `Start-Auto-Download.command`、`Start-Auto-Download.bat` | macOS 和 Windows 启动器 |
 | `IT-Graph.zh-CN.md`、`IT-Graph.md` | 给 IT 的 Microsoft 365 应用注册说明（中文、英文） |
 | `docs/` | 说明文档、操作手册和管理层报告的 PDF；源文件在 `docs/src/`，由 `docs/build_pdfs.py` 生成 |
 | `README.zh-CN.md`、`README.md` | 本说明的中文版和英文版 |
@@ -434,8 +438,8 @@ Windows PowerShell：
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.9.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.9.0
+[version-shield]: https://img.shields.io/badge/version-0.9.1-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.9.1
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge
