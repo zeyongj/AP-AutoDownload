@@ -1,6 +1,22 @@
 # Changelog
 
-All notable changes to AP AutoDownload. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
+All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
+
+## [0.7.0] - 2026-12-15
+
+### Auto Download
+
+- [#1](https://github.com/zeyongj/AP-AutoDownload/issues/1) Preserve signed totals, flag conflicting currencies, prior payments, mixed evidence and changes to remittance instructions. 核对负数、币种、余额、正文与附件的差异，提示收款变更。
+- [#2](https://github.com/zeyongj/AP-AutoDownload/issues/2) Give unseen mail priority in overlapping reads, isolate mailbox history and resume capped weekly scans. 优先读取未处理的邮件，分邮箱对账，超限周回扫可接续。
+- [#3](https://github.com/zeyongj/AP-AutoDownload/issues/3) Verify files before linking and preview. Recover the duplicate index after interrupted publication. 关联与预览前验证成品，发布中断后保留防重记录。
+- [#4](https://github.com/zeyongj/AP-AutoDownload/issues/4) Add a bilingual dashboard, session review count, searchable PDF library and local page viewer. 新增双语仪表盘、本次待核数、可搜索的 PDF 文件库和本机翻页预览。
+- [#5](https://github.com/zeyongj/AP-AutoDownload/issues/5) Expand the offline mailbox from 6 to 20 fictional messages. Refresh the manuals, management report and demo. 样本由 6 封增至 20 封，更新手册、管理报告和演示。
+
+### Upgrade / 升级
+
+The new default is `test/` alongside `app.py`. Existing paths in the ledger and explicit `--out` arguments remain in effect. Nothing is moved. Pre-upgrade Graph batches have no mailbox scope. Overlap may download an email once more, with raw message digests still preventing duplicate publication.
+
+默认输出改为项目内 `test/`。不搬动旧文件，沿用台账内的历史路径及显式指定的 `--out`。旧 Graph 批次没有邮箱归属，重叠时间段可能再次下载，仍按原信摘要防重。详见[审查与验收](docs/REVIEW-v0.6.md)。
 
 ## [0.6.0] - 2026-12-15
 

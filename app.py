@@ -13,18 +13,19 @@ import threading
 import time
 import webbrowser
 
-from store import HERE, Trial, Problem, MAX
+from store import HERE, Trial, Problem, MAX, needs_review
 import graph_reader
 import i18n
 
-VERSION='0.6.0'
+VERSION='0.7.0'
 CLI_LANG=i18n.system_lang()
 
 
 def say(text):
     print(i18n.tr(text,CLI_LANG),flush=True)
 
-OUT=HERE.parent/'试用PDF'
+OUT=HERE/'test'
+
 def examples():
     # Do not accidentally process other mail copied into examples/ or include it in a public demo.
     return [
@@ -95,6 +96,13 @@ def api(server,path,raw,headers):
         if result.get('prior'):
             return t.reopen(result['mid'],arg.get('ocr') is True)
         return result
+    if path=='/dashboard':
+        return t.dashboard()
+    if path=='/outputs':
+        return t.outputs(arg.get('search',''),arg.get('offset',0))
+    if path=='/pdf-page':
+        image=t.pdf_page(arg.get('id'),arg.get('page'))
+        return {'image':base64.b64encode(image).decode()}
     if path=='/history':
         return t.history()
     if path=='/page':
@@ -351,7 +359,7 @@ class Auto:
         rec=result.get('reconcile')
         fresh=[r for r in reports if not r.get('repeated')]
         self.last=dict(at=time.strftime('%H:%M'),imported=len(fresh),
-                       review=sum(1 for r in fresh if r.get('warnings') or r.get('errors')),
+                       review=sum(1 for r in fresh if needs_review(r)),
                        ok=bool(rec and rec.get('ok')) and not result.get('signin'),notes=list(result['notes']))
         self.next=time.time()+self.every*60
 
@@ -502,7 +510,7 @@ def serve(t,launch=True):
         link=s.origin+'/#'+s.key
         say('应付账款 · 本地只读试用。退出请点网页的退出按钮或按 Ctrl+C。')
         say('仅在本机使用，请勿转发此链接。')
-        print('AP AutoDownload v'+VERSION,flush=True)
+        print('Auto Download v'+VERSION,flush=True)
         print(link,flush=True)
         def expire():
             while not s.stopping:
@@ -540,7 +548,7 @@ def main():
     parser.add_argument('--state',type=Path,default=HERE/'.state',help='本机台账目录 / local ledger folder')
     parser.add_argument('--no-browser',action='store_true',help='只显示本机地址 / only print the local address')
     parser.add_argument('--sample',action='store_true',help='本地样本验收，不打开网页 / run the fictional samples without the web page')
-    parser.add_argument('--version',action='version',version='AP AutoDownload '+VERSION)
+    parser.add_argument('--version',action='version',version='Auto Download '+VERSION)
     parser.add_argument('--lang',choices=i18n.LANGS,help='控制台语言，默认英文 / console language, defaults to English')
     args=parser.parse_args()
     CLI_LANG=args.lang or CLI_LANG
@@ -552,7 +560,7 @@ def main():
                 for sample in examples():
                     r=t.import_mail(sample.read_bytes(),'example',has_ocr(),True)
                     review,repeat=('待核','重复') if CLI_LANG=='zh' else ('to review','repeated')
-                    print(sample.name,','.join(r['labels']),'PDF',len(r['filesMade']),review,len(r['warnings'])+len(r['errors']),repeat,r['repeated'])
+                    print(sample.name,','.join(r['labels']),'PDF',len(r['filesMade']),review,int(r['needsReview']),repeat,r['repeated'])
             else:
                 serve(t,not args.no_browser)
         finally:

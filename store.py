@@ -95,7 +95,7 @@ class Trial:
         self.state=Path(state).resolve()
         self.state.mkdir(parents=True,exist_ok=True,mode=0o700)
         self.out.mkdir(parents=True,exist_ok=True,mode=0o700)
-        self.cache=tempfile.TemporaryDirectory(prefix='ap-readonly-')
+        self.cache=tempfile.TemporaryDirectory(prefix='auto-download-')
         self.live={}
         self.ledger=Ledger(self.state/'history.sqlite3')
         self.db=self.ledger.db
@@ -323,6 +323,65 @@ class Trial:
         return dict(events=events,mail=self.db.execute('SELECT count(*) FROM mail').fetchone()[0],
                     files=self.db.execute("SELECT count(*) FROM jobs WHERE phase='DONE'").fetchone()[0])
 
+    _FINISHED = """
+        FROM outputs o JOIN jobs j ON j.business_key=o.key AND j.mail_id=o.mid
+        LEFT JOIN decisions d ON d.business_key=o.key AND d.mail_id=o.mid
+        WHERE j.phase='DONE'"""
+
+    def dashboard(self):
+        """Ledger totals count distinct source bytes and completed packages, never payment approvals."""
+        counts=self.db.execute("""
+            SELECT count(*) files,coalesce(sum(o.n),0) pages,
+                   count(CASE WHEN d.status='WAIT' THEN 1 END) held
+        """+self._FINISHED).fetchone()
+        mail=self.db.execute('SELECT count(*) FROM mail').fetchone()[0]
+        # A message can have several labels. Count each once per message.
+        labels=self.db.execute("""
+            SELECT l.value label,count(DISTINCT s.mid) n
+            FROM summaries s,json_each(s.info,'$.labels') l
+            GROUP BY l.value ORDER BY n DESC,label""")
+        return dict(counts,mail=mail,labels=[dict(r) for r in labels],
+                    recent=self.outputs(limit=5)['items'])
+
+    def outputs(self,search='',offset=0,limit=24):
+        if not isinstance(search,str) or len(search)>200 or type(offset) is not int or not 0<=offset<=10**9:
+            raise Problem('无效输入。')
+        clause=self._FINISHED+" AND instr(lower(o.base),lower(?))>0"
+        total=self.db.execute("SELECT count(*) "+clause,(search.strip(),)).fetchone()[0]
+        rows=self.db.execute("""
+            SELECT o.key id,o.base name,o.n pages,substr(o.mid,1,10) source,
+                   coalesce(d.status,'') review
+            """+clause+" ORDER BY o.rowid DESC LIMIT ? OFFSET ?",(search.strip(),limit,offset))
+        return dict(total=total,items=[dict(r) for r in rows],offset=offset)
+
+    def pdf_page(self,key,page):
+        """Render a bounded, verified snapshot. The web client cannot supply a path."""
+        if not isinstance(key,str) or not re.fullmatch(r'[a-f0-9]{64}',key):
+            raise Problem('无效记录。')
+        row=self.db.execute("SELECT o.mid,o.n,j.digest,j.target,d.status "+self._FINISHED+
+                            " AND o.key=?",(key,)).fetchone()
+        if not row or row['status']=='WAIT':
+            raise Problem('成品不可用，请核实原归档件。')
+        if type(page) is not int or not 1<=page<=row['n']:
+            raise Problem('预览页码无效。')
+        target=Path(row['target'])
+        with tempfile.TemporaryDirectory(dir=self.cache.name) as temp:
+            folder=Path(temp)
+            try:
+                if target.is_symlink() or not target.is_file():
+                    raise OSError
+                with target.open('rb') as source:
+                    data=source.read(128*1024**2+1)
+                if len(data)>128*1024**2 or digest(data)!=row['digest']:
+                    raise OSError
+            except OSError:
+                self.ledger.pause(row['mid'],key,'成品核验失败')
+                self.log(row['mid'],'成品核验失败',target.name)
+                raise Problem('成品不可用，请核实原归档件。') from None
+            (folder/'verified.pdf').write_bytes(data)
+            invoke(folder,'output',page=page)
+            return (folder/'preview.jpg').read_bytes()
+
     def path(self,mid):
         if not re.fullmatch(r'[a-f0-9]{64}',mid):
             raise Problem('无效记录。')
@@ -330,7 +389,7 @@ class Trial:
 
     def generated(self,mid):
         return [dict(r) for r in self.db.execute("""
-            SELECT base name,inv_ids,support,n pages,j.phase,
+            SELECT o.key id,base name,inv_ids,support,n pages,j.phase,
                coalesce(d.status,'') review
               FROM outputs o JOIN jobs j ON j.business_key=o.key
               LEFT JOIN decisions d ON d.business_key=o.key AND d.mail_id=o.mid
@@ -393,6 +452,8 @@ class Trial:
         if 'UNKNOWN' in r['labels'] and not r['warnings']:
             r['warnings'].append('文种未确认，请核对内容。')
         self.log(mid,'已分析','、'.join(r['labels'])+' · '+str(len(r['invoices']))+' 张发票候选')
+        if force:
+            self._restore_links(r)
         if auto and not force and not r.get('fatal'):
             for inv in r['invoices']:
                 if r['warnings'] or inv['warnings'] or not inv['pages']:
@@ -412,6 +473,37 @@ class Trial:
     def reopen(self,mid,ocr=True):
         self.get(mid)
         return self.import_mail((self.path(mid)/'mail.eml').read_bytes(),source='review',ocr=ocr,auto=False,force=True)
+
+    @staticmethod
+    def _identity(r,fields,inv,support,body):
+        logical=[norm(fields[k]) for k in ('buyer','vendor','number')]
+        key=digest(json.dumps(logical,ensure_ascii=False))
+        evidence=digest(json.dumps([[(r['pages'][k-1]['sha'],r['pages'][k-1]['page']) for k in group]
+                                  for group in (inv,support)]+[body,fields['amount'],fields['currency'],fields['date']]))
+        return key,evidence
+
+    def _restore_links(self,r):
+        """Reanalysis can restore a confirmed duplicate, but cannot create or replace any file."""
+        links={row['business_key']:row for row in self.db.execute("""
+            SELECT j.* FROM jobs j JOIN decisions d USING(business_key)
+            WHERE d.mail_id=? AND d.status='DUPLICATE' AND j.phase='DONE'""",(r['mid'],))}
+        if not links:
+            return
+        for inv in r['invoices']:
+            if not inv['pages']:
+                continue
+            fields=dict(inv)
+            try:
+                if fields['date']:
+                    fields['date']=date.fromisoformat(fields['date']).strftime('%Y%m%d')
+                if fields['amount']:
+                    fields['amount']=f"{Decimal(fields['amount']):.2f}"
+            except (ValueError,ArithmeticError):
+                continue
+            key,proof=self._identity(r,fields,inv['pages'],inv['support'],'')
+            job=links.get(key)
+            if job and job['evidence_hash']==proof and self.ledger.verify(job):
+                inv['result']='已关联现有文件 · '+Path(job['target']).name
 
     def publish(self,mid,d,manual=True):
         r=self.get(mid)
@@ -448,10 +540,7 @@ class Trial:
             raise Problem('支持文件中含发票页，请核对后分开处理。')
         if manual and d.get('confirm') is not True:
             raise Problem('请确认票据字段和附件归属。')
-        logical=[norm(fields[k]) for k in ('buyer','vendor','number')]
-        key=digest(json.dumps(logical,ensure_ascii=False))
-        evidence=digest(json.dumps([[(r['pages'][k-1]['sha'],r['pages'][k-1]['page']) for k in group]
-                                  for group in (inv,support)]+[body,fields['amount'],fields['currency'],fields['date']]))
+        key,evidence=self._identity(r,fields,inv,support,body)
         fingerprints=[digest(r['pages'][v-1]['sha']+'|'+str(r['pages'][v-1]['page'])) for v in inv]
         if body:
             fingerprints.append(digest('body|'+norm(body)))
@@ -504,10 +593,12 @@ class Trial:
                                     [(fp,key) for fp in fingerprints])
                 self.db.execute('INSERT OR REPLACE INTO outputs VALUES (?,?,?,?,?,?)',
                              (key,mid,name,json.dumps(inv),json.dumps(support),result['count']))
-            self.ledger.publish(key,(path/'file.tmp').read_bytes())
-            with self.db:
-                self.db.executemany('INSERT OR IGNORE INTO dup_index VALUES (?,?,?,?)',
+                # Index before staging. Recovery may finish a STAGED job after a process crash.
+                # Readers join DONE jobs only. Replace stale values on an explicit retry.
+                self.db.execute('DELETE FROM dup_index WHERE business_key=?',(key,))
+                self.db.executemany('INSERT INTO dup_index VALUES (?,?,?,?)',
                                     [(key,kind,value,name) for kind,value in dups])
+            self.ledger.publish(key,(path/'file.tmp').read_bytes())
             self.log(mid,'人工确认生成' if manual else '自动生成试用件',name)
             if manual:
                 # Preserve original warnings alongside the operator's resolution.

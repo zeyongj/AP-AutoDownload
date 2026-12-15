@@ -18,6 +18,12 @@ def main():
             result=analyze_mail((path/'mail.eml').read_bytes(),path,task['ocr'])
             (path/'report.json').write_text(json.dumps(result,ensure_ascii=False),'utf-8')
             return {}
+        if op=='output':
+            from documents import pdfium, render
+            with pdfium.PdfDocument(str(path/'verified.pdf')) as pdf:
+                im=render(pdf,task['page']-1,width=1500)
+                im.save(path/'preview.jpg','JPEG',quality=90)
+            return {}
         report=json.loads((path/'report.json').read_text('utf-8'))
         if op=='build':
             data,count=make_package(report,path,task['invoice'],task['support'],task['body'])
