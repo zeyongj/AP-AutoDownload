@@ -258,9 +258,9 @@ def read_inbox(server,tenant,client,ocr,pdf,session=None,mailbox=''):
             messages.append(text)
     def on_listed(ids,info):
         state['listed'],state['info']=ids,info
-        state['batch']=t.begin_batch(ids)
+        state['batch']=t.begin_batch(ids,mailbox=mailbox)
         # 读取窗口有重叠（15 分钟，或每周回扫的 7 天）：之前已导入的邮件直接记为已导入，不再下载。
-        state['known']=t.known_imports(ids)
+        state['known']=t.known_imports(ids,mailbox=mailbox)
         for eid,mid in state['known'].items():
             t.record_item(state['batch'],eid,'imported','此前已导入，未重复下载',mid=mid)
     def on_skip(eid,reason,outcome='skipped'):
@@ -272,7 +272,8 @@ def read_inbox(server,tenant,client,ocr,pdf,session=None,mailbox=''):
     signin=False
     mails=graph_reader.fetch(tenant,client,mailbox,50,progress,since=since,cap=cap,
                              on_listed=on_listed,on_skip=on_skip,on_retry=on_retry,session=session,
-                             already=lambda eid:eid in state['known'],subfolders=True)
+                             already=lambda eid:eid in state['known'],
+                             attempted=lambda ids:t.attempted_sources(ids,mailbox=mailbox),subfolders=True)
     try:
         for eid, data in mails:
             if server.stopping:

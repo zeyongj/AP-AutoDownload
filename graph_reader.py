@@ -12,6 +12,7 @@ import hashlib
 import hmac
 from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from itertools import islice
 import json
 import re
 import secrets
@@ -545,6 +546,7 @@ def fetch(tenant: str, client: str, mailbox: str, limit: int,
           on_retry: Callable[[int, int, str], None] | None = None,
           session: Session | None = None,
           already: Callable[[str], bool] | None = None,
+          attempted: Callable[[list[str]], dict[str, str]] | None = None,
           subfolders: bool = False) -> Iterator[tuple[str, bytes]]:
     """逐封产出 (Graph ImmutableId, 原始 MIME)。
 
@@ -558,6 +560,8 @@ def fetch(tenant: str, client: str, mailbox: str, limit: int,
     progress 仅接收不含邮件和账户数据的简短状态。网络中断、限流和服务暂不可用会自动重试。
     session 为已登录的 Session 时复用它（定时读取），不再打开浏览器；为空时本次单独登录一次。
     already(标识) 为真时不再下载该邮件（调用方已在 on_listed 中为它记录了结果，例如之前已导入）。
+    attempted(标识列表) 仅在增量读取时查询本邮箱的历史结果。先为未处理邮件保留配额，再重试此前失败或
+    跳过的邮件，最后才计入已导入邮件。complete 只表示未处理邮件已全部列出，未获重试的数量另报 deferred。
     """
     if session is None:
         check_ids(tenant, client)
@@ -586,32 +590,54 @@ def fetch(tenant: str, client: str, mailbox: str, limit: int,
         folders = _folders(session, root, retry)
     progress(f"正在获取邮件列表（{len(folders)} 个文件夹）。")
     # 先取完整列表再下载，调用方据此知道本批应有多少封，任何一封都不会无记录地遗漏。
-    # 每个文件夹最多取 quota+1 封，合并后按收件时间统一排序再截取，所以多文件夹时同样不会跳过较早的邮件。
+    # 不能在扣除重叠窗口的旧记录之前截断：同一秒内可能收到超过 cap 封，单靠时间无法翻到下一批。
     quota = limit if since is None else cap
     found, seen = [], set()
+    unseen = retries = 0
     for folder in folders:
         path = f"{root}/mailFolders/{folder if folder == 'inbox' else _id(folder)}/messages"
-        taken = 0
-        for row in _items(session, path, limit if since is None else _MAX_MESSAGES, since, retry):
-            mid = row.get("id")
-            _id(mid)
-            stamp = _stamp(row)
-            if since is not None and stamp is None:
-                raise GraphError("邮件列表缺少收件时间，已停止读取。")
-            if mid in seen:
-                continue  # 同一封邮件在读取过程中被移动到另一个文件夹
-            if taken == quota + (since is not None):
-                break
-            seen.add(mid)
-            taken += 1
-            found.append((stamp or "", mid))
-    found.sort(key=lambda x: x[0], reverse=since is None)
-    complete = since is None or len(found) <= quota
-    listed = [mid for _, mid in found[:quota]]
-    stamps = [stamp for stamp, _ in found[:quota] if stamp]
+        top = limit if since is None else _MAX_MESSAGES
+        rows = iter(_items(session, path, top, since, retry))
+        remaining = quota + (since is not None)
+        while remaining and (chunk := list(islice(rows, min(top, remaining)))):
+            candidates = []
+            for row in chunk:
+                mid = row.get("id")
+                _id(mid)
+                stamp = _stamp(row)
+                if since is not None and stamp is None:
+                    raise GraphError("邮件列表缺少收件时间，已停止读取。")
+                if mid in seen:
+                    continue  # 同一封邮件在读取过程中被移动到另一个文件夹
+                seen.add(mid)
+                candidates.append((stamp or "", mid))
+            previous = (attempted([mid for _, mid in candidates])
+                        if since is not None and attempted and candidates else {})
+            for stamp, mid in candidates:
+                outcome = previous.get(mid)
+                if outcome == "imported":
+                    priority = 2
+                elif outcome in ("skipped", "failed"):
+                    priority = 1
+                    retries += 1
+                else:
+                    priority = 0
+                    remaining -= 1
+                    unseen += 1
+                found.append((priority, stamp, mid))
+    # 每个文件夹已按时间排序，取各自最早的 quota + 1 封新邮件足够确定全局最早的一批。
+    found.sort(key=lambda item: item[1], reverse=since is None)
+    selected = sorted(found, key=lambda item: item[0])[:quota]
+    selected.sort(key=lambda item: item[1], reverse=since is None)
+    listed = [mid for _, _, mid in selected]
+    stamps = [stamp for _, stamp, _ in selected if stamp]
     newest = max(stamps) if stamps else None
     if on_listed:
-        on_listed(list(listed), dict(complete=complete, newest=newest, folders=len(folders)))
+        info = dict(complete=since is None or unseen <= quota, newest=newest, folders=len(folders))
+        deferred = retries - sum(priority == 1 for priority, _, _ in selected)
+        if deferred:
+            info["deferred"] = deferred
+        on_listed(list(listed), info)
     for number, mid in enumerate(listed, 1):
         if already and already(mid):
             continue

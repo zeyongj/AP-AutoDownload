@@ -14,6 +14,7 @@ LANGS = ('zh', 'en')
 
 # Exact message -> English.
 EN = {
+    '过去 7 天的邮件超过回扫上限，下次将继续回扫未处理的邮件。': 'The seven-day scan reached its limit. The next read will continue with unprocessed email.',
     '正文与附件中的同号发票信息不一致，请核对原件': 'The same invoice number has conflicting details in the email and attachment. Compare the originals.',
     '发票合计与待付余额不同，请核实已付款项及抵扣': 'Invoice total and balance due differ. Verify any prior payments or credits.',
     '定时读取': 'Timed reads',
@@ -361,6 +362,8 @@ RULES = [
                f'(imported {m[3]}, skipped {m[4]}, failed {m[5]}, not read {m[6]}).'),
     (r'有 (\d+) 封未能处理，请在 Outlook 中人工核对。',
      lambda m: f'{m[1]} email(s) could not be processed. Please check them in Outlook.'),
+    (r'另有 (\d+) 封此前失败或跳过的邮件未在本批重试，请在 Outlook 中核对。',
+     lambda m: f'{m[1]} previously failed or skipped emails were not retried in this batch. Check them in Outlook.'),
     (r'本批未读完：(\d+) 封未取得原信，请稍后重新读取。',
      lambda m: f'This batch did not finish: {m[1]} email(s) were not downloaded. Please read again later.'),
     (r'疑似重复：同一供应商已有同票号的成品 (.+)。如已核对不是重复，请勾选“已核对：这不是重复发票”后再生成。',

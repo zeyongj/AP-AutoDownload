@@ -105,14 +105,19 @@ class Trial:
                 CHECK(outcome IN ('imported','skipped','failed','not_read')),
              reason TEXT NOT NULL DEFAULT '', mid TEXT NOT NULL DEFAULT '',
              PRIMARY KEY(batch,source));
+          CREATE INDEX IF NOT EXISTS graph_source_batch ON graph_items(source,batch);
+          CREATE TABLE IF NOT EXISTS graph_batch_scope(
+             batch INTEGER PRIMARY KEY REFERENCES graph_batches(batch), scope TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS mailbox_state(key TEXT PRIMARY KEY, value TEXT NOT NULL);
         """)
         self.ledger.recover()
 
     # Mailbox batches: every message the mail service lists gets exactly one recorded outcome.
-    def begin_batch(self,listed):
+    def begin_batch(self,listed,mailbox=''):
         with self.db:
             cur=self.db.execute('INSERT INTO graph_batches(listed) VALUES (?)',(len(listed),))
+            self.db.execute('INSERT INTO graph_batch_scope VALUES (?,?)',
+                            (cur.lastrowid,self._key('coverage',mailbox)))
         return cur.lastrowid
 
     def record_item(self,batch,source,outcome,reason='',mid=''):
@@ -122,16 +127,32 @@ class Trial:
 
     OVERLAP=timedelta(minutes=15)
 
-    def known_imports(self,listed):
-        """Graph IDs already imported in an earlier batch whose analysis is still on record: {id: mid}."""
-        known={}
-        for source in listed:
-            row=self.db.execute("""SELECT g.mid FROM graph_items g JOIN summaries s ON s.mid=g.mid
-                                   WHERE g.source=? AND g.outcome='imported' ORDER BY g.batch DESC LIMIT 1""",
-                                (digest('graph:'+source),)).fetchone()
-            if row:
-                known[source]=row[0]
-        return known
+    def _prior_attempts(self,listed,mailbox):
+        """Latest attempted outcome in this mailbox. Never infer the scope of pre-upgrade batches."""
+        ids={digest('graph:'+source):source for source in listed}
+        keys=list(ids)
+        for start in range(0,len(keys),400):  # stay within SQLite's variable limit even on a large scan
+            part=keys[start:start+400]
+            placeholders=','.join('?' for _ in part)
+            rows=self.db.execute(f"""
+                SELECT i.source,i.outcome,i.mid FROM graph_items i JOIN (
+                    SELECT g.source,max(g.batch) batch FROM graph_items g
+                    JOIN graph_batch_scope b ON b.batch=g.batch
+                    WHERE b.scope=? AND g.source IN ({placeholders}) AND g.outcome!='not_read'
+                    GROUP BY g.source
+                ) latest ON latest.source=i.source AND latest.batch=i.batch
+                WHERE i.outcome!='imported' OR EXISTS (SELECT 1 FROM summaries s WHERE s.mid=i.mid)
+            """,(self._key('coverage',mailbox),*part))
+            for source,outcome,mid in rows:
+                yield ids[source],outcome,mid
+
+    def attempted_sources(self,listed,mailbox=''):
+        """Unfinished reads and imports without a ledger summary must still get a new-mail slot."""
+        return {src:outcome for src,outcome,_ in self._prior_attempts(listed,mailbox)}
+
+    def known_imports(self,listed,mailbox=''):
+        """Graph IDs with a valid import in the same mailbox: {id: mid}."""
+        return {src:mid for src,outcome,mid in self._prior_attempts(listed,mailbox) if outcome=='imported'}
 
     RESCAN=timedelta(days=7)
 
@@ -166,6 +187,9 @@ class Trial:
         into the inbox after it arrived is still found."""
         if not self.watermark(mailbox):
             return None
+        pending=self._state(self._key('rescan_pending',mailbox))
+        if pending:
+            return pending  # Keep the original lower bound until the entire look-back is accounted for.
         now=now or datetime.now(timezone.utc).replace(tzinfo=None)
         last=self._state(self._key('rescan',mailbox))
         if last and now-datetime.strptime(last,'%Y-%m-%dT%H:%M:%SZ')<self.RESCAN:
@@ -201,19 +225,30 @@ class Trial:
         unrecorded=sum(1 for r in rows if r['outcome']=='imported' and not self.db.execute(
             'SELECT 1 FROM summaries WHERE mid=?',(r['mid'],)).fetchone())
         sources={digest('graph:'+x) for x in listed}
-        earlier=self.db.execute('SELECT count(*) FROM graph_batches WHERE batch<?',(batch,)).fetchone()[0]
-        overlap=sum(1 for x in sources if self.db.execute(
-            'SELECT 1 FROM graph_items WHERE source=? AND batch<?',(x,batch)).fetchone())
+        scope=self._key('coverage',mailbox)
+        matched=self.db.execute("""SELECT 1 FROM graph_batches b JOIN graph_batch_scope s USING(batch)
+                                   WHERE b.batch=? AND b.listed=? AND s.scope=?""",
+                                (batch,len(listed),scope)).fetchone()
+        consistent=bool(matched and len(rows)==len(listed) and sources=={r['source'] for r in rows})
         full=len(listed)>=limit
         window=since is not None
+        earlier=not window and full and self.db.execute(
+            'SELECT 1 FROM graph_batch_scope WHERE scope=? AND batch<? LIMIT 1',(scope,batch)).fetchone()
+        overlap=earlier and self.db.execute("""
+            SELECT 1 FROM graph_items i JOIN graph_items old ON old.source=i.source
+            JOIN graph_batch_scope b ON b.batch=old.batch
+            WHERE i.batch=? AND old.batch<? AND b.scope=? LIMIT 1
+        """,(batch,batch,scope)).fetchone()
         result=dict(listed=len(listed),recorded=len(rows),**counts,unrecorded=unrecorded,
+                    deferred=info.get('deferred',0),
                     stopped=bool(stopped),capped=bool(window and not info['complete']),
                     gap=bool(not window and full and earlier and not overlap),
                     older=bool(not window and full and not earlier))
-        complete_record=(result['recorded']==result['listed'] and not unrecorded and not stopped
-                         and not counts['not_read'])
+        complete_record=(consistent and not unrecorded and not stopped and not counts['not_read'])
+        # An explicit exception is accounted for but not a clean reconciliation. Do not let one
+        # permanently unreadable message hold every later invoice behind the same watermark.
         result['ok']=(complete_record and not result['gap'] and not result['capped']
-                      and not counts['failed'])
+                      and not counts['failed'] and not counts['skipped'] and not result['deferred'])
         result['advanced']=False
         mark=self.watermark(mailbox)
         if complete_record and info.get('newest') and (not mark or info['newest']>mark):
@@ -222,25 +257,31 @@ class Trial:
         result['watermark']=self.watermark(mailbox)
         # 每周回扫：本批完整记录后才算回扫完成，否则下次再回扫一次。
         result['rescan']=bool(rescan_at)
-        if complete_record and (rescan_at or self._state(self._key('rescan',mailbox)) is None):
+        if rescan_at and since and (not complete_record or result['capped']):
+            self._set_state(self._key('rescan_pending',mailbox),since)
+        elif complete_record and (rescan_at or self._state(self._key('rescan',mailbox)) is None):
             # 第一次完整读取后开始计算一周；之后每完成一次回扫重新计算。
             self._set_state(self._key('rescan',mailbox),rescan_at or
                             datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'))
+            if rescan_at:
+                self._set_state(self._key('rescan_pending',mailbox),'')
         notes=[f"对账：邮箱列出 {result['listed']} 封，已记录 {result['recorded']} 封"
                f"（导入 {counts['imported']}，跳过 {counts['skipped']}，失败 {counts['failed']}，未读完 {counts['not_read']}）。"]
-        if result['recorded']!=result['listed'] or unrecorded:
+        if not consistent or unrecorded:
             notes.append('对账不一致：有邮件没有对应的处理记录，请重新读取本批并核对。')
         if counts['skipped'] or counts['failed']:
             notes.append(f"有 {counts['skipped']+counts['failed']} 封未能处理，请在 Outlook 中人工核对。")
+        if result['deferred']:
+            notes.append(f"另有 {result['deferred']} 封此前失败或跳过的邮件未在本批重试，请在 Outlook 中核对。")
         if stopped:
             notes.append(f"本批未读完：{counts['not_read']} 封未取得原信，请稍后重新读取。")
         if rescan_at:
             notes.append('本轮另外回扫了过去 7 天的邮件（含子文件夹），已导入过的不会重复处理。')
         if result['capped'] and rescan_at:
-            notes.append('过去 7 天的邮件超过回扫上限，只回扫了较早的部分，请在 Outlook 中核对子文件夹里较新的邮件。')
+            notes.append('过去 7 天的邮件超过回扫上限，下次将继续回扫未处理的邮件。')
         elif result['capped']:
             notes.append('上次之后的新邮件超过单次上限，本次已从最早的开始读到上限，请再读一次以继续读取其余邮件。')
-        if stopped or result['recorded']!=result['listed'] or counts['not_read']:
+        if not complete_record:
             if self.watermark(mailbox):
                 notes.append('“已读到”的位置没有前移，下次会重新读取这一段。')
         if result['gap']:
