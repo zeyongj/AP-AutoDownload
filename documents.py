@@ -19,6 +19,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from analyze import BANK_NOTICE, analyze, bank_alert
+from claims import analyze_claim
 
 HERE = Path(__file__).resolve().parent
 MAX_MAIL = 32 * 1024**2
@@ -277,6 +278,21 @@ def analyze_mail(raw, cache, use_ocr=True):
         warnings.append('未确定发票页，请指定页码或检查外链。')
     if re.search(r'https?://',body) and not pages and re.search(r'\binvoice|发票',body+' '+headers['Subject'],re.I):
         warnings.append('可能是外链发票，未访问任何链接。')
+    # Keep full text for local name matching, even on pages with more than 650 characters.
+    screen_text=[p['text'] for p in pages]
+    claim=analyze_claim(headers['Subject'],body,pages)
+    if claim:
+        labels.difference_update({'UNKNOWN','INVOICE','RECEIPT'})
+        labels.add(claim['kind'])
+        # A claim is a single package. Never auto-file receipt pages as separate invoices.
+        result['invoices']=[]
+        # Several explicitly labelled receipt references are normal on the form.
+        row_markers={f"{p['file']} 第{p['page']}页：同一页出现多个主编号，须人工核实或拆页"
+                     for p in pages if p['id'] in claim['formPages'] and len(claim['lines'])>1}
+        result['warnings']=[w for w in result['warnings'] if w not in row_markers and not
+                            w.endswith(('无法识别文种或续页归属','缺少可读文本，需 OCR 或人工查看'))]
+        for p in pages:
+            result['kinds'][p['id']]=claim['kind'] if p['id'] in claim['formPages'] else 'RECEIPT'
     for p in pages:
         p['kind']=result['kinds'].get(p['id'],'UNKNOWN')
         p['sample']=p.pop('text')[:650]
@@ -284,6 +300,7 @@ def analyze_mail(raw, cache, use_ocr=True):
     if report_note:
         notes.append(report_note)
     return dict(headers=headers,body=body,files=names,pages=pages,notes=notes,
+                claim=claim,screenText=screen_text,
                 warnings=list(dict.fromkeys(warnings+result['warnings'])),labels=sorted(labels),
                 invoices=result['invoices'], fatal=any('正文无法解码' in w for w in warnings))
 
