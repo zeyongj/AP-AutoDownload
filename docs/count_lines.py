@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ORDER = ['Program (Python)', 'Interface (HTML, CSS, JavaScript)', 'macOS text recognition (Objective-C)',
-         'Launchers (macOS, Windows)', 'Automatic tests (Python)', 'PDF and demo builders (Python)',
+         'Launchers (macOS, Windows)', 'Automatic tests (Python)', 'PDF, demo and sample builders (Python)',
          'Documentation (Markdown)']
 
 
@@ -18,7 +18,7 @@ def kind(name):
         return None  # generated from ui.html by docs/build_demo.py
     if p.name.startswith('test_') and p.suffix == '.py':
         return ORDER[4]
-    if name.startswith('docs/') and p.suffix == '.py':
+    if name.startswith(('docs/', 'tools/')) and p.suffix == '.py':
         return ORDER[5]
     return {'.py': ORDER[0], '.html': ORDER[1], '.m': ORDER[2], '.bat': ORDER[3],
             '.command': ORDER[3], '.md': ORDER[6]}.get(p.suffix)
@@ -38,7 +38,7 @@ def counts():
 
 
 ZH = {ORDER[0]: '程序（Python）', ORDER[1]: '界面（HTML、CSS、JavaScript）', ORDER[2]: 'macOS 文字识别（Objective-C）',
-      ORDER[3]: '启动器（macOS、Windows）', ORDER[4]: '自动测试（Python）', ORDER[5]: 'PDF 和演示生成（Python）',
+      ORDER[3]: '启动器（macOS、Windows）', ORDER[4]: '自动测试（Python）', ORDER[5]: 'PDF、演示和样本生成（Python）',
       ORDER[6]: '文档（Markdown）'}
 
 

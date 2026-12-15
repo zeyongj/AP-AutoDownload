@@ -44,6 +44,9 @@ class Docs(unittest.TestCase):
             with self.subTest(pdf=name):
                 self.assertIn(app.VERSION, pdf_text(name), 'run: python docs/build_pdfs.py')
 
+    def test_language_switch_in_english_manual(self):
+        self.assertIn('中文', pdf_text('AP-AutoDownload_User-Manual_EN.pdf'))
+
     def test_pdfs_have_no_real_email_addresses(self):
         for name in PDFS:
             with self.subTest(pdf=name):
@@ -61,6 +64,12 @@ class Docs(unittest.TestCase):
         self.assertIn(f'"version": "{app.VERSION}"', page, 'run: python docs/build_demo.py')
         self.assertIn('window.fetch=', page)
         self.assertNotIn('/tmp', page)
+        self.assertIn('AP-AutoDownload/test', page)
+        self.assertIn('connect-src \'none\'', page)
+        self.assertIn('case \'pdf-page\'', page)
+        self.assertIn('"sampleCount": 20', page)
+        self.assertIn('"files": 8, "pages": 21', page)
+        self.assertNotIn('/Users/', page)
 
     def test_sources_exist_for_every_pdf(self):
         build = (ROOT / 'docs' / 'build_pdfs.py').read_text(encoding='utf-8')
