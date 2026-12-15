@@ -1,5 +1,5 @@
 """Single-writer local trial. No source or message text stored in SQLite."""
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 import hashlib
@@ -133,19 +133,58 @@ class Trial:
                 known[source]=row[0]
         return known
 
-    def watermark(self):
-        row=self.db.execute("SELECT value FROM mailbox_state WHERE key='watermark'").fetchone()
+    RESCAN=timedelta(days=7)
+
+    @staticmethod
+    def _key(name,mailbox=''):
+        # 每个邮箱各有自己的“已读到”位置。共享邮箱的地址只以摘要形式出现在本机台账里。
+        return name if not mailbox else f'{name}:{digest(mailbox.lower())[:24]}'
+
+    def _state(self,key):
+        row=self.db.execute('SELECT value FROM mailbox_state WHERE key=?',(key,)).fetchone()
         return row[0] if row else None
 
-    def read_from(self):
+    def _set_state(self,key,value):
+        with self.db:
+            self.db.execute('INSERT OR REPLACE INTO mailbox_state VALUES (?,?)',(key,value))
+
+    def watermark(self,mailbox=''):
+        return self._state(self._key('watermark',mailbox))
+
+    def read_from(self,mailbox=''):
         """Lower bound for the next read: the watermark minus a small overlap, or None on the first read."""
-        mark=self.watermark()
+        mark=self.watermark(mailbox)
         if not mark:
             return None
         start=datetime.strptime(mark,'%Y-%m-%dT%H:%M:%SZ')-self.OVERLAP
         return start.strftime('%Y-%m-%dT%H:%M:%SZ')
 
-    def finish_batch(self,batch,listed,stopped='',limit=50,info=None,since=None):
+    def rescan_from(self,mailbox='',now=None):
+        """Start of the weekly 7-day look-back, or None when it is not due.
+
+        It is due once a week after the first read, so mail moved into a subfolder or dragged back
+        into the inbox after it arrived is still found."""
+        if not self.watermark(mailbox):
+            return None
+        now=now or datetime.now(timezone.utc).replace(tzinfo=None)
+        last=self._state(self._key('rescan',mailbox))
+        if last and now-datetime.strptime(last,'%Y-%m-%dT%H:%M:%SZ')<self.RESCAN:
+            return None
+        return (now-self.RESCAN).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+    def settings(self):
+        """Settings kept only on this computer: tenant ID, client ID and the shared mailbox address."""
+        try:
+            value=json.loads(self._state('settings') or '{}')
+        except ValueError:
+            value={}
+        return {k:value.get(k,'') if isinstance(value.get(k,''),str) else '' for k in ('tenant','client','mailbox')}
+
+    def save_settings(self,**values):
+        merged={**self.settings(),**{k:v for k,v in values.items() if k in ('tenant','client','mailbox')}}
+        self._set_state('settings',json.dumps(merged))
+
+    def finish_batch(self,batch,listed,stopped='',limit=50,info=None,since=None,mailbox='',rescan_at=None):
         """Fill in any listed message without an outcome, then reconcile counts and coverage.
 
         The watermark moves forward only when every listed email has a recorded outcome and
@@ -176,11 +215,17 @@ class Trial:
         result['ok']=(complete_record and not result['gap'] and not result['capped']
                       and not counts['failed'])
         result['advanced']=False
-        if complete_record and info.get('newest') and (not self.watermark() or info['newest']>self.watermark()):
-            with self.db:
-                self.db.execute("INSERT OR REPLACE INTO mailbox_state VALUES ('watermark',?)",(info['newest'],))
+        mark=self.watermark(mailbox)
+        if complete_record and info.get('newest') and (not mark or info['newest']>mark):
+            self._set_state(self._key('watermark',mailbox),info['newest'])
             result['advanced']=True
-        result['watermark']=self.watermark()
+        result['watermark']=self.watermark(mailbox)
+        # 每周回扫：本批完整记录后才算回扫完成，否则下次再回扫一次。
+        result['rescan']=bool(rescan_at)
+        if complete_record and (rescan_at or self._state(self._key('rescan',mailbox)) is None):
+            # 第一次完整读取后开始计算一周；之后每完成一次回扫重新计算。
+            self._set_state(self._key('rescan',mailbox),rescan_at or
+                            datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'))
         notes=[f"对账：邮箱列出 {result['listed']} 封，已记录 {result['recorded']} 封"
                f"（导入 {counts['imported']}，跳过 {counts['skipped']}，失败 {counts['failed']}，未读完 {counts['not_read']}）。"]
         if result['recorded']!=result['listed'] or unrecorded:
@@ -189,10 +234,14 @@ class Trial:
             notes.append(f"有 {counts['skipped']+counts['failed']} 封未能处理，请在 Outlook 中人工核对。")
         if stopped:
             notes.append(f"本批未读完：{counts['not_read']} 封未取得原信，请稍后重新读取。")
-        if result['capped']:
+        if rescan_at:
+            notes.append('本轮另外回扫了过去 7 天的邮件（含子文件夹），已导入过的不会重复处理。')
+        if result['capped'] and rescan_at:
+            notes.append('过去 7 天的邮件超过回扫上限，只回扫了较早的部分，请在 Outlook 中核对子文件夹里较新的邮件。')
+        elif result['capped']:
             notes.append('上次之后的新邮件超过单次上限，本次已从最早的开始读到上限，请再读一次以继续读取其余邮件。')
         if stopped or result['recorded']!=result['listed'] or counts['not_read']:
-            if self.watermark():
+            if self.watermark(mailbox):
                 notes.append('“已读到”的位置没有前移，下次会重新读取这一段。')
         if result['gap']:
             notes.append('本批 50 封都是上次之后的新邮件，两次读取之间可能还有更多邮件没有读到，请在 Outlook 中核对。')

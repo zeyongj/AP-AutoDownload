@@ -15,17 +15,18 @@
 | 应用类型 | 原生公共桌面客户端，Mobile and desktop applications |
 | 回调 URI | http://localhost ，运行时使用回环临时端口 |
 | 登录 | 由系统浏览器执行 OAuth 2.0 授权码流及 PKCE S256，遵循组织 MFA 与条件访问 |
-| Microsoft Graph | 委托权限 Mail.Read。按组织策略审批并限定试用用户 |
+| Microsoft Graph | 读取共享 AP 邮箱用委托权限 **Mail.Read.Shared**（只读本人邮箱的用户用 Mail.Read）。按组织策略审批并限定试用用户 |
+| Exchange Online | 给每位使用者的账户该共享 AP 邮箱的 **完全访问（Full Access）** 读取权限，例如 `Add-MailboxPermission -Identity ap@example.com -User <用户> -AccessRights FullAccess -AutoMapping $false`。无需“代理发送”或“代表发送” |
 | 可选：定时读取 | 委托权限 `offline_access`，仅在用户希望程序开着时定时读取时需要（见下文）。手动读取从不申请 |
-| 无需授予 | 应用程序权限、Mail.Send、Mail.ReadWrite、Mail.Read.Shared 或客户端密钥 |
+| 无需授予 | 应用程序权限、Mail.Send、Mail.ReadWrite、Mail.ReadWrite.Shared 或客户端密钥 |
 
 请保留现有安全策略。如果租户策略不允许本地公共客户端或本地发票文件存储，请保持 EML 试用并告知限制。无需发送密码、证书、验证码、令牌或原始邮件。
 
 ## 数据与限制
 
-- 当前版本只读取本人收件箱：先取邮件 ID 和 receivedDateTime，再取所列每封邮件的原始 MIME。首次读取最近 50 封；之后用 `$filter=receivedDateTime ge <上次读到的时间减 15 分钟>`，从最早的开始，按 `@odata.nextLink` 翻页，单次最多 1000 封，超出部分下次继续读取。这些上限由客户端实施，Mail.Read 委托权限本身范围更宽。应用不会列出其他邮箱或文件夹。
+- 应用只读取一个邮箱：使用者填写的共享 AP 邮箱（`/users/<地址>`），留空时读取本人邮箱（`/me`）。地址只保存在使用者的电脑上。先列出收件箱及其子文件夹（`$select=id,childFolderCount`，最多 300 个文件夹、10 层），再取每个文件夹里的邮件 ID 和 receivedDateTime，最后取所列每封邮件的原始 MIME（`/messages/<id>/$value`）。首次读取最近 50 封；之后用 `$filter=receivedDateTime ge <上次读到的时间减 15 分钟>`，从最早的开始，按 `@odata.nextLink` 翻页，单次最多 1000 封，超出部分下次继续读取。每周有一轮读取改用 7 天的时间窗（最多 5000 封），补上之后才被移进子文件夹或拖回收件箱的邮件；已导入的邮件不会再下载。这些上限由客户端实施，委托权限本身范围更宽。应用不会读取垃圾邮件、存档、已删除邮件、已发送邮件或收件箱以外的文件夹，也不会列出其他邮箱。
 - 遇到限流（429）或服务、网络暂时故障时自动重试，最多 3 次；有 `Retry-After` 时按其等待（最长 120 秒），否则等待 2、4、8 秒。
-- 邮箱接口只使用 GET。令牌交换只向 Microsoft 登录服务提交 OAuth 参数。程序从不把任何令牌写入磁盘。手动读取只申请 Mail.Read，不取刷新令牌。浏览器及组织的登录会话由现有身份策略管理。
+- 邮箱接口只使用 GET。令牌交换只向 Microsoft 登录服务提交 OAuth 参数。程序从不把任何令牌写入磁盘。手动读取只申请 Mail.Read.Shared（或 Mail.Read），不取刷新令牌。只有当令牌的权限范围不超过 Mail.Read、Mail.Read.Shared、offline_access 和基本登录范围时才会使用；出现任何写入或发信权限即停止。浏览器及组织的登录会话由现有身份策略管理。
 - **开着时定时读取（可选）。** 用户登录并完成一次 MFA，程序额外申请 `offline_access`。刷新令牌只保存在程序内存中，在访问令牌快到期时换新。之后程序开着期间按用户所选每 5、10、15、30 或 60 分钟读取一次，最长 12 小时，到时自动清除登录，需要重新登录。停止定时读取或退出程序会立即清除令牌。续期被拒时（例如条件访问的登录频率要求重新做 MFA），定时读取暂停并提示用户重新登录。每次开启、停止和暂停都写入本机处理记录。如果贵司策略不允许该应用使用 `offline_access`，手动读取照常可用。
 - 应用联系 login.microsoftonline.com 和 graph.microsoft.com。企业认证页面可能转入组织管理的登录域。交互界面只监听 127.0.0.1 的临时端口，认证回调另开本地临时侦听器。
 - 解析、OCR、分类和 PDF 生成在客户端进行。完整邮件副本与附件在运行期暂存于操作系统临时目录。正常退出时清理。处理台账与试用 PDF 留在本机，含财务信息，请核实目录访问控制、磁盘加密、同步和保留政策。

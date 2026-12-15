@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.5.0][version-shield]][version-url]
+[![Version 0.6.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
@@ -101,7 +101,7 @@ AP AutoDownload 是一款在本机运行的应付账款邮件只读试用程序�
 * [![Python][python-badge]][python-url]
 * [![SQLite][sqlite-badge]][sqlite-url]
 * [![pypdf][pypdf-badge]][pypdf-url] [![pypdfium2][pypdfium2-badge]][pypdfium2-url] [![ReportLab][reportlab-badge]][reportlab-url] [![Pillow][pillow-badge]][pillow-url]
-* [![Microsoft Graph][graph-badge]][graph-url]（只读，委托权限 `Mail.Read`）
+* [![Microsoft Graph][graph-badge]][graph-url]（只读，委托权限 `Mail.Read.Shared` 或 `Mail.Read`）
 * [![Apple Vision][vision-badge]][vision-url]（macOS 文字识别）· Tesseract（Windows 可选文字识别）
 
 <p align="right">(<a href="#readme-top">回到顶部</a>)</p>
@@ -176,17 +176,21 @@ AP AutoDownload 是一款在本机运行的应付账款邮件只读试用程序�
 <a id="zh-m365"></a>
 ### 稍后接入 Microsoft 365
 
-等公司 IT 完成桌面应用注册后，打开“Microsoft 365”，在本机填租户 ID 和客户端 ID。确认后再点“登录 Microsoft 并读取本批”，在 Microsoft 页面完成组织登录和 MFA。每次仅针对当前登录者的收件箱。首次读取最近 50 封；之后每次读取上次之后收到的全部新邮件，从最早的开始，单次最多 1000 封，超出部分下次接着读。按收件时间和处理台账挑选邮件，不看已读/未读，所以在 Outlook 里已点开的邮件照样会被处理；本程序也不会把邮件标为已读或移动邮件。不会读取共享邮箱和子文件夹。从不把密码、密钥或令牌写入磁盘。
+等公司 IT 完成桌面应用注册后，打开“Microsoft 365”，在本机填租户 ID、客户端 ID 和共享 AP 邮箱地址（例如 `ap@example.com`；留空则读取本人邮箱）。这三项设置只保存在本机的 `.state` 文件夹里，不会上传。确认后再点“登录 Microsoft 并读取本批”，在 Microsoft 页面完成组织登录和 MFA。每次读取该邮箱的收件箱及其全部子文件夹。首次读取最近 50 封；之后每次读取上次之后收到的全部新邮件，从最早的开始，单次最多 1000 封，超出部分下次接着读。按收件时间和处理台账挑选邮件，不看已读/未读，所以在 Outlook 里已点开的邮件照样会被处理；本程序也不会把邮件标为已读或移动邮件。从不把密码、密钥或令牌写入磁盘。
+
+**读取在后台进行。** 点按钮后页面仍可使用：读取期间可以继续核对其他邮件，进度显示在页面底部。月初一次 1000 封也不会让页面卡住。同一时间只进行一轮读取；定时读取遇到正在进行的读取时，会等一分钟再读。
+
+**每周回扫。** 每周有一轮读取会另外回看收件箱及全部子文件夹里过去 7 天的邮件，补上程序读过之后才被人移进子文件夹、或拖回收件箱的邮件。已经导入过的邮件会被认出来，不会重复处理。
 
 **开着时定时读取（可选）。** 在同一页选好间隔（5、10、15、30 或 60 分钟），点“登录并开启定时读取”。登录并做一次 MFA 后，程序立即读一轮，之后程序开着期间按间隔自动读取，最长 12 小时。登录只保存在内存中，点“停止定时读取”或“退出”即清除。组织要求重新验证时，定时读取会暂停，页面变红，等你重新登录。开启后主按钮变为“立即读取一轮”，关掉浏览器标签页不会停止程序，请用“退出”。此功能需要 IT 批准 `offline_access` 权限（见 [IT-Graph.zh-CN.md](IT-Graph.zh-CN.md)）。不开定时读取时，后台不会自动运行，每次读取都由你点按钮开始。
 
-只读能力由当前程序和组织应用注册共同限定。`Mail.Read` 授权范围比应用实际读取的更宽，只读收件箱和单次上限由应用代码执行。这条路径只用模拟响应测试过，未连接真实租户。注册说明见 [IT-Graph.zh-CN.md](IT-Graph.zh-CN.md)。无需把密码、验证码、密钥、访问令牌或邮件内容交给开发者。
+只读能力由当前程序和组织应用注册共同限定。`Mail.Read.Shared` 和 `Mail.Read` 授权范围比应用实际读取的更宽，只读收件箱及其子文件夹、单次上限都由应用代码执行。读取共享邮箱还需要 Exchange 管理员给你的账户该邮箱的读取（完全访问）权限。这条路径只用模拟响应测试过，未连接真实租户。注册说明见 [IT-Graph.zh-CN.md](IT-Graph.zh-CN.md)。无需把密码、验证码、密钥、访问令牌或邮件内容交给开发者。
 
 **邮箱对账。** 每次读取先拿到整批邮件列表，再逐封下载。列表里的每封邮件都会留下一条结果：已导入、已跳过（例如超过 32 MiB 或已被移走）、失败，或因读取中断而未读完。读完后页面会显示邮箱列出了几封、已记录几封。数量对不上、读取中途停止，或者新邮件超过单次上限时，提示条会变成红色。结果也会写进“处理记录”。
 
 程序会记住读到了哪里，只有本批列出的每封邮件都有记录后，才把这个位置往后移。读取中途停止时，下次会重新读这一段（前后多读 15 分钟），已处理过的邮件会被识别，不会重复生成。遇到限流或网络、服务暂时故障时自动重试，最多 3 次，按 Microsoft 要求的时间等待，每次重试都写进“处理记录”。重试后仍下载不到的邮件记为失败待核，其余邮件继续读取。
 
-无法保证的部分：程序只读收件箱本身，被规则移到子文件夹、垃圾邮件、存档或共享邮箱里的邮件不会被看到。首次读取之前就已在收件箱、又早于最近 50 封的邮件不会被读取。读到哪里是按程序文件夹记录的，所以一个程序文件夹请只用一个 Microsoft 账户。
+无法保证的部分：程序只读收件箱及其子文件夹，垃圾邮件、存档、已删除邮件或收件箱以外文件夹里的邮件不会被看到。收到超过 7 天后才被移进收件箱或子文件夹的邮件，每周回扫也找不到。首次读取之前就已在收件箱、又早于最近 50 封的邮件不会被读取。读到哪里是按每个程序文件夹里的每个邮箱分别记录的，所以一个程序文件夹请只用一个 Microsoft 账户。
 
 <a id="zh-options"></a>
 ### 高级选项
@@ -213,7 +217,7 @@ Windows PowerShell：
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-共 100 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取以及中英文界面。每次推送都会在 macOS、Windows 和 Ubuntu 上自动运行。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
+共 113 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取以及中英文界面。每次推送都会在 macOS、Windows 和 Ubuntu 上自动运行。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
@@ -303,7 +307,7 @@ Zeyong Jin · [@zeyongj](https://github.com/zeyongj)
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.5.0-informational.svg?style=for-the-badge
+[version-shield]: https://img.shields.io/badge/version-0.6.0-informational.svg?style=for-the-badge
 [version-url]: CHANGELOG.md
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml

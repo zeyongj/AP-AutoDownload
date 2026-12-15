@@ -2,6 +2,20 @@
 
 All notable changes to AP AutoDownload. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.6.0] - 2026-12-15
+
+### Added
+- Shared mailbox: enter the shared AP mailbox address once on the Microsoft 365 page. It is saved only on this computer (in the local `.state` folder, never in the code or the repository). Uses the delegated `Mail.Read.Shared` permission; your account also needs read (Full Access) permission on that mailbox. Leave the field blank to read your own mailbox.
+- The inbox and all its subfolders are read, merged into one list in received-time order.
+- Weekly look-back: once a week one read also covers the last 7 days, to catch emails moved into a subfolder or dragged back into the inbox later. Emails already imported are not processed again.
+- Plain-language documentation, user manual (English and Chinese) and a summary report for management, as PDFs in `docs/`.
+
+### Changed
+- Reads run in the background. The page stays usable during a read, including a 1000-email start-of-month batch and while waiting for the Microsoft sign-in. Only one read runs at a time; a timed read that falls due during another read waits a minute.
+- Closing the app during a read records the unread emails as not read, so the next read covers them again.
+- The tenant ID and client ID are remembered on this computer.
+- The read position and the weekly look-back are kept separately for each mailbox.
+
 ## [0.5.0] - 2026-12-15
 
 ### Added

@@ -59,6 +59,7 @@ dialog{border:1px solid var(--line);width:min(650px,96vw);max-height:92vh;paddin
 <div class="panel padded"><div class="row"><h2 data-i18n="graphScope"></h2><span class="tag green" data-i18n="graphTag"></span></div>
 <p data-i18n="graphIds"></p>
 <div class="form"><label class="input"><span data-i18n="tenantLabel"></span><input id="tenant" autocomplete="off" placeholder="Tenant ID"></label><label class="input"><span data-i18n="clientLabel"></span><input id="client" autocomplete="off" placeholder="Client ID"></label></div>
+<div class="form" style="margin-top:10px"><label class="input"><span data-i18n="mailboxLabel"></span><input id="mailbox" type="email" autocomplete="off" spellcheck="false" placeholder="ap@example.com"></label></div>
 <div class="notice amber" data-i18n="graphNotice"></div>
 <label class="setting"><input type="checkbox" id="ok"><span><span data-i18n="graphConsent"></span><small id="graphout"></small></span></label>
 <button class="primary" id="graphGo" onclick="connect()" data-i18n="graphGo"></button><hr>
@@ -81,13 +82,13 @@ zh:{title:'应付账款 · 本地只读试用',brand:'应付账款',navImport:'�
  ocrTitle:'按需使用本地 OCR',ocrChecking:'检查本机识别组件…',ocrOn:'仅在文本不足时识别。扫描结果必须人工复核。',ocrOff:'未找到本地识别组件。扫描件仍可手工核对并分组。',
  outTitle:'输出目录',openFolder:'打开文件夹 ↗',outNote:'一张发票一份文件，完整正文置于最后。已有文件不会被覆盖。',policy:'本地导入不连接邮箱。程序不会转发、标记、移动或删除原邮件。',
  openPdfFolder:'打开试用 PDF 目录',importMore:'继续导入',searchPh:'搜索主题、发件人或票号',searchAria:'搜索邮件',
- graphTitle:'Microsoft 365 只读接入',graphSub:'仅在点击授权按钮后打开 Microsoft 登录页。离线试用无需填写。',graphScope:'本人收件箱 · 上次之后的全部新邮件',graphTag:'仅 Mail.Read',
- graphIds:'请向 IT 获取专用桌面应用的两个 ID。无需在此处输入邮箱密码或密钥。完成本批读取后不保存令牌。',tenantLabel:'目录（租户）ID',clientLabel:'应用程序（客户端）ID',
- graphNotice:'Mail.Read 授权本身可以读取本人邮箱。应用只读取本人收件箱的邮件原文：首次读取最近 50 封，之后每次读取上次之后收到的全部新邮件（单次最多 1000 封，超出部分下次接着读）。选择正确的工作账户，不会读取子文件夹。',graphConsent:'我已获得组织授权，同意本次读取。',graphGo:'登录 Microsoft 并读取本批',graphNow:'立即读取一轮',
+ graphTitle:'Microsoft 365 只读接入',graphSub:'仅在点击授权按钮后打开 Microsoft 登录页。离线试用无需填写。',graphScope:'收件箱及全部子文件夹 · 上次之后的全部新邮件',graphTag:'只读',
+ graphIds:'请向 IT 获取专用桌面应用的两个 ID。无需在此处输入邮箱密码或密钥。这两个 ID 和共享邮箱地址只保存在本机，登录令牌不写入磁盘。',mailboxLabel:'共享 AP 邮箱地址（留空则读取本人邮箱）',tenantLabel:'目录（租户）ID',clientLabel:'应用程序（客户端）ID',
+ graphNotice:'应用只读取邮件原文，不会标记已读、移动或删除邮件。读取范围是收件箱及其全部子文件夹：首次读取最近 50 封，之后每次读取上次之后收到的全部新邮件（单次最多 1000 封，超出部分下次接着读）。每周还会自动回扫一次过去 7 天的邮件，补上后来才移入子文件夹或拖回收件箱的邮件。读取共享邮箱需要 IT 批准 Mail.Read.Shared，且你的账户对该邮箱有读取权限。读取在后台进行，期间可以继续核对其他邮件。',graphConsent:'我已获得组织授权，同意本次读取。',graphGo:'登录 Microsoft 并读取本批',graphNow:'立即读取一轮',
  autoReadTitle:'开着时定时读取',autoReadSub:'登录一次后，程序开着时按所选间隔自动读取上次之后的新邮件，最长 12 小时。登录只保存在内存中，点“停止定时读取”或退出程序即清除。需要 IT 批准 offline_access。',
  autoEvery:'间隔（分钟）',autoStart:'登录并开启定时读取',autoStop:'停止定时读取',autoOn:'定时读取已开启：每 {0} 分钟一次，约 {1} 分钟后读下一轮。',autoOff:'定时读取未开启。',
  autoLast:'上一轮 {0}：导入 {1} 封，{2} 封待核。',headerAuto:'定时读取中',autoStopped:'定时读取已停止，内存中的登录已清除。',
- itTitle:'IT 注册参数',itBody:'组织内单租户公共桌面客户端。回调 http://localhost，使用授权码 + PKCE，Microsoft Graph 委托权限 Mail.Read；如需开着时定时读取，另加 offline_access。无需密钥、共享邮箱权限、发信或写入权限。',
+ itTitle:'IT 注册参数',itBody:'组织内单租户公共桌面客户端。回调 http://localhost，使用授权码 + PKCE。Microsoft Graph 委托权限：读取共享邮箱用 Mail.Read.Shared，读取本人邮箱用 Mail.Read；如需开着时定时读取，另加 offline_access。另需 Exchange 管理员给使用者的账户该共享邮箱的“完全访问”（Full Access）权限。无需密钥、发信或写入权限。',readingBg:'正在后台读取邮件，可以继续使用页面。',
  restart:'请重新启动试用程序。',disconnected:'本地进程已断开，请重新启动试用程序。',readingHistory:'正在读取本机记录',graphAuto:'沿用导入页设置，符合条件的发票会写入试用 PDF 目录。',graphManual:'沿用导入页设置，本次只分析，手动确认后才生成 PDF。',
  openingFolder:'打开本机目录',preparing:'准备本地文件',batchLimit:'每次请选择 1 至 50 封 EML 文件。',processing:'正在本机处理第 {0} / {1} 封邮件',fileLimit:'需使用 32 MiB 以内的 .eml 文件。',nth:'第 {0} 封 · {1}',
  alreadyDone:'同一批邮件已有记录，未重复生成 PDF。',confirmScope:'请确认本次读取范围。',openingMs:'正在打开 Microsoft 授权页',
@@ -110,13 +111,13 @@ en:{title:'AP AutoDownload · Local read-only trial',brand:'Accounts Payable',na
  ocrTitle:'Use local OCR when needed',ocrChecking:'Checking the local OCR component…',ocrOn:'Runs only when a page has too little text. Scanned results must be reviewed by a person.',ocrOff:'No local OCR component found. Scanned pages can still be checked and grouped by hand.',
  outTitle:'Output folder',openFolder:'Open folder ↗',outNote:'One file per invoice, with the full email body at the end. Existing files are never overwritten.',policy:'Local import does not connect to any mailbox. The program never forwards, flags, moves or deletes the original emails.',
  openPdfFolder:'Open trial PDF folder',importMore:'Import more',searchPh:'Search subject, sender or invoice number',searchAria:'Search emails',
- graphTitle:'Microsoft 365 read-only connection',graphSub:'The Microsoft sign-in page opens only after you click the button. Not needed for the offline trial.',graphScope:'My inbox · everything new since the last read',graphTag:'Mail.Read only',
- graphIds:'Ask IT for the two IDs of the dedicated desktop app. Do not enter your mailbox password or any secret here. No token is kept after the batch is read.',tenantLabel:'Directory (tenant) ID',clientLabel:'Application (client) ID',
- graphNotice:'Mail.Read consent by itself allows reading your mailbox. This app only requests the raw content of emails in your inbox: the latest 50 on the first read, then everything received since the last read (up to 1000 per read; the rest continues next time). Choose the right work account. Subfolders are not read.',graphConsent:'I have my organization’s approval and agree to this read.',graphGo:'Sign in to Microsoft and read this batch',graphNow:'Read now',
+ graphTitle:'Microsoft 365 read-only connection',graphSub:'The Microsoft sign-in page opens only after you click the button. Not needed for the offline trial.',graphScope:'Inbox and all subfolders · everything new since the last read',graphTag:'Read-only',
+ graphIds:'Ask IT for the two IDs of the dedicated desktop app. Do not enter your mailbox password or any secret here. The two IDs and the shared mailbox address are kept only on this computer, and sign-in tokens are never written to disk.',mailboxLabel:'Shared AP mailbox address (leave blank to read your own mailbox)',tenantLabel:'Directory (tenant) ID',clientLabel:'Application (client) ID',
+ graphNotice:'The app only reads the raw emails. It never marks them as read, moves or deletes them. It reads the inbox and all its subfolders: the latest 50 on the first read, then everything received since the last read (up to 1000 per read; the rest continues next time). Once a week it also looks back over the last 7 days to catch emails that were moved into a subfolder or dragged back into the inbox later. Reading a shared mailbox needs IT to approve Mail.Read.Shared and your account to have read access to that mailbox. Reading runs in the background, so you can keep reviewing other emails.',graphConsent:'I have my organization’s approval and agree to this read.',graphGo:'Sign in to Microsoft and read this batch',graphNow:'Read now',
  autoReadTitle:'Timed reads while open',autoReadSub:'Sign in once, and while the app stays open it reads everything new since the last read at the interval you choose, for up to 12 hours. The sign-in is kept only in memory and is cleared when you click Stop timed reads or exit. IT must approve offline_access.',
  autoEvery:'Every (minutes)',autoStart:'Sign in and turn on timed reads',autoStop:'Stop timed reads',autoOn:'Timed reads are on: every {0} minutes, next read in about {1} min.',autoOff:'Timed reads are off.',
  autoLast:'Last read at {0}: {1} imported, {2} to review.',headerAuto:'Timed reads on',autoStopped:'Timed reads stopped. The in-memory sign-in was cleared.',
- itTitle:'IT registration settings',itBody:'Single-tenant public desktop client in your organization. Redirect URI http://localhost, authorization code + PKCE, Microsoft Graph delegated permission Mail.Read, plus offline_access only for timed reads while open. No secret, shared mailbox, send or write permission is needed.',
+ itTitle:'IT registration settings',itBody:'Single-tenant public desktop client in your organization. Redirect URI http://localhost, authorization code + PKCE. Microsoft Graph delegated permissions: Mail.Read.Shared to read the shared mailbox, Mail.Read to read your own mailbox, plus offline_access only for timed reads while open. An Exchange admin must also give the user’s account Full Access to the shared mailbox. No secret, send or write permission is needed.',readingBg:'Reading mail in the background. You can keep using the page.',
  restart:'Please restart the trial program.',disconnected:'The local process has stopped. Please restart the trial program.',readingHistory:'Reading local records',graphAuto:'Uses the import page settings: eligible invoices are written to the trial PDF folder.',graphManual:'Uses the import page settings: this batch is only analyzed; PDFs are created after manual confirmation.',
  openingFolder:'Opening local folder',preparing:'Preparing local files',batchLimit:'Please choose 1 to 50 EML files at a time.',processing:'Processing email {0} of {1} on this computer',fileLimit:'Use .eml files of 32 MiB or less.',nth:'Email {0} · {1}',
  alreadyDone:'These emails were already processed; no PDFs were created again.',confirmScope:'Please confirm the scope of this read.',openingMs:'Opening the Microsoft sign-in page',
@@ -164,7 +165,7 @@ async function run(text,fn){
  if(loading)return;
  loading=true;msg('');progress(text);$('pending').hidden=false;document.body.classList.add('busy');
  try{await fn()}catch(e){const message=e.message==='Failed to fetch'?t('disconnected'):e.message;if($('dialog').open&&$('editerr')){$('editerr').textContent=message;$('editerr').hidden=false}else{msg(message,'bad');window.scrollTo(0,0)}}
- finally{$('pending').hidden=true;document.body.classList.remove('busy');loading=false}
+ finally{$('pending').hidden=!reading;if(reading)progress(t('readingBg'));document.body.classList.remove('busy');loading=false}
 }
 function graphNote(){$('graphout').textContent=opts().auto?t('graphAuto'):t('graphManual')}
 function go(page){
@@ -193,13 +194,39 @@ function loadFiles(files){run(t('preparing'),async()=>{
  done(ids,problems);
  if(ids.length&&!problems.length&&ids.every(id=>mails[id].repeated))msg(t('alreadyDone'),'')
 })}
+// 读取在本机后台进行：页面不被锁住，进度显示在底部 / reads run in the background; the page stays usable.
+let reading=false;
+const ids=()=>({tenant:$('tenant').value.trim(),client:$('client').value.trim(),mailbox:$('mailbox').value.trim()});
+function readingView(on){reading=on;$('graphGo').disabled=on;$('autoStartBtn').disabled=on;$('pending').hidden=!on&&!loading;if(on)progress(t('readingBg'))}
+async function background(path,data){
+ if(reading||loading)return null;
+ msg('');
+ const started=await call(path,data);
+ readingView(true);
+ try{
+  for(;;){
+   await new Promise(r=>setTimeout(r,1500));
+   let s;
+   try{s=await call('read-status')}catch(e){if(e.message==='Failed to fetch')throw Error(t('disconnected'));continue}
+   if(s.seq!==started.seq)return null;
+   if(!s.running){if(s.message)throw Error(s.message);return s}
+   if(!loading)progress(s.text||t('readingBg'))
+  }
+ }finally{readingView(false)}
+}
+function finishRead(r){
+ if(!r){call('info').then(x=>{mails=x.session||mails;if(current==='results'&&!loading)show()}).catch(()=>{});return}
+ const got=r.reports.map(merge);
+ // 用户已离开接入页时不打断当前核对 / do not pull the user away from the email they are reviewing.
+ if(current==='graph')done(got,r.notes,r.reconcile);
+ else{if(current==='results'&&!loading)show();if(r.notes.length)msg(r.notes.join('　'),r.reconcile?(r.reconcile.ok?'green':'bad'):'amber')}
+}
+function readFailed(e){msg(e.message==='Failed to fetch'?t('disconnected'):e.message,'bad');window.scrollTo(0,0)}
 async function connect(){
  if(!autoInfo.on&&!$('ok').checked){msg(t('confirmScope'));return}
- run(t('openingMs'),async()=>{
- const ping=setInterval(()=>call('progress').then(r=>r.text&&progress(r.text)).catch(()=>{}),1500);
- try{const r=await call('graph',{tenant:$('tenant').value.trim(),client:$('client').value.trim(),intent:'READ_PERSONAL_INBOX_SINCE_LAST',...opts()});done(r.reports.map(merge),r.notes,r.reconcile)}
- finally{clearInterval(ping);$('ok').checked=false;autoPoll()}
- })
+ try{const s=await background('graph',{...ids(),intent:'READ_PERSONAL_INBOX_SINCE_LAST',...opts()});$('ok').checked=false;finishRead(s&&s.outcome)}
+ catch(e){readFailed(e)}
+ finally{autoPoll()}
 }
 let autoInfo={on:false},autoRuns=-1;
 function autoView(a){
@@ -223,14 +250,14 @@ async function autoPoll(){
   autoRuns=a.runs;autoView(a)
  }catch(e){}
 }
-function autoStart(){
+async function autoStart(){
  if(!$('ok').checked){msg(t('confirmScope'));return}
- run(t('openingMs'),async()=>{
- const ping=setInterval(()=>call('progress').then(r=>r.text&&progress(r.text)).catch(()=>{}),1500);
- try{const r=await call('auto-start',{tenant:$('tenant').value.trim(),client:$('client').value.trim(),intent:'AUTO_READ_PERSONAL_INBOX_WHILE_OPEN',every:Number($('every').value),...opts()});
-  autoRuns=r.autoState.runs;autoView(r.autoState);done(r.reports.map(merge),r.notes,r.reconcile)}
- finally{clearInterval(ping);$('ok').checked=false}
- })
+ try{const s=await background('auto-start',{...ids(),intent:'AUTO_READ_PERSONAL_INBOX_WHILE_OPEN',every:Number($('every').value),...opts()});
+  $('ok').checked=false;
+  if(s&&s.outcome){autoRuns=s.outcome.autoState.runs;autoView(s.outcome.autoState)}
+  finishRead(s&&s.outcome)}
+ catch(e){readFailed(e)}
+ finally{autoPoll()}
 }
 function autoStop(){run(t('autoStop'),async()=>{const a=await call('auto-stop');autoRuns=a.runs;autoView(a);msg(t('autoStopped'),'green')})}
 function waiting(m){
@@ -293,5 +320,7 @@ $('drop').ondragleave=()=>$('drop').classList.remove('active');
 $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('active');loadFiles(Array.from(e.dataTransfer.files))};
 $('auto').onchange=()=>{if(current==='graph')graphNote()};
 window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
-applyLang();autoView();go('start');setInterval(autoPoll,15000);autoPoll();run(t('checking'),async()=>{conf=await call('info');$('ver').textContent=conf.version?'v'+conf.version:'';$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;applyLang();mails=conf.session||[]})
+applyLang();autoView();go('start');setInterval(autoPoll,15000);autoPoll();run(t('checking'),async()=>{conf=await call('info');$('ver').textContent=conf.version?'v'+conf.version:'';$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;applyLang();mails=conf.session||[];
+ // 本机保存的 ID 和共享邮箱地址 / IDs and shared mailbox address saved on this computer.
+ const saved=conf.settings||{};['tenant','client','mailbox'].forEach(k=>{if(saved[k]&&!$(k).value)$(k).value=saved[k]})})
 </script></body></html>

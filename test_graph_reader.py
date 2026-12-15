@@ -82,7 +82,7 @@ class GraphReaderTest(TestCase):
         self.assertEqual(parse_qs(urlsplit(listing.full_url).query),
                          {"$select": ["id,receivedDateTime"], "$orderby": ["receivedDateTime desc"], "$top": ["50"]})
         self.assertEqual(self.open.call_args_list[2].args[0].full_url, g._GRAPH +
-                         "/v1.0/me/mailFolders/inbox/messages/i%2B%2F%3D/$value")
+                         "/v1.0/me/messages/i%2B%2F%3D/$value")
 
     def test_folder_and_date_arguments_removed(self):
         for arg in ("folder", "after", "before"):
@@ -92,7 +92,8 @@ class GraphReaderTest(TestCase):
         self.open.assert_not_called()
 
     def test_bad_scope_stops_before_mail_access(self):
-        for scopes in ["Mail.ReadWrite", "Mail.Read Mail.Send", "Mail.Read.Shared", "Mail.Read Mail.Read.Shared", ""]:
+        for scopes in ["Mail.ReadWrite", "Mail.Read Mail.Send", "Mail.Read.Shared", "Mail.Read Mail.ReadWrite.Shared",
+                       "Mail.Read Mail.Read.Shared Mail.Send", ""]:
             with self.subTest(scopes=scopes):
                 self.open.reset_mock()
                 self.open.side_effect = [login(scopes)]
@@ -102,8 +103,9 @@ class GraphReaderTest(TestCase):
 
     def test_reject_invalid_inputs_before_login(self):
         for args in [dict(limit=51), dict(limit=0), dict(limit=True), dict(limit=1.5),
-                     dict(mailbox="ap@example.invalid"), dict(mailbox=" "), dict(mailbox=None),
-                     dict(mailbox="evil/../other")]:
+                     dict(mailbox="AP@example.com"), dict(mailbox=" "), dict(mailbox=None),
+                     dict(mailbox="evil/../other"), dict(mailbox="ap@example"), dict(mailbox="ap@example.com/x"),
+                     dict(mailbox="ap+x@example.com"), dict(mailbox="ap@example.com?x=1")]:
             with self.subTest(args=args), self.assertRaises(g.GraphError):
                 self.get(**args)
         with self.assertRaises(g.GraphError):
@@ -128,7 +130,10 @@ class GraphReaderTest(TestCase):
         query = "?$select=id%2CreceivedDateTime&$orderby=receivedDateTime%20desc&$top=50"
         for invalid in (g._GRAPH + "/v1.0/users/test/mailFolders/inbox/messages",
                         g._GRAPH + "/v1.0/me/mailFolders/archive/messages",
-                        g._GRAPH + "/v1.0/me/messages", base + "/childFolders",
+                        g._GRAPH + "/v1.0/me/mailFolders/inbox", base + "/childFolders",
+                        g._GRAPH + "/v1.0/me/mailFolders/recoverableitemsdeletions/messages",
+                        g._GRAPH + "/v1.0/users/ap@example.com/mailFolders/sentitems/messages",
+                        g._GRAPH + "/v1.0/users/../me/mailFolders/inbox/messages",
                         base + "/../messages", base + "/%2E%2E/messages"):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(g.GraphError):
@@ -218,7 +223,7 @@ class GraphReaderTest(TestCase):
         self.open.side_effect = [login(), page(first, nxt), page(second)] + [Response(MIME) for _ in range(80)]
         got = self.get(since=since, on_listed=lambda ids, i: info.update(i, n=len(ids)))
         self.assertEqual(len(got), 80)  # more than 50: nothing after the first page is dropped
-        self.assertEqual(info, {"complete": True, "newest": "2026-12-15T00:09:00Z", "n": 80})
+        self.assertEqual(info, {"complete": True, "newest": "2026-12-15T00:09:00Z", "folders": 1, "n": 80})
         listing = parse_qs(urlsplit(self.open.call_args_list[1].args[0].full_url).query)
         self.assertEqual(listing["$filter"], ["receivedDateTime ge " + since])
         self.assertEqual(listing["$orderby"], ["receivedDateTime asc"])  # oldest first
@@ -329,6 +334,86 @@ class GraphReaderTest(TestCase):
         for bad in ("isRead%20eq%20false", "receivedDateTime%20ge%20" + since + "%20and%20isRead%20eq%20false"):
             self.assertIsNone(g._page_params(base + bad))
         self.assertEqual(g.CAP, 1000)
+    def test_both_read_only_mail_permissions_are_accepted(self):
+        self.open.side_effect = [login("Mail.Read Mail.Read.Shared"), rows("A"), Response(MIME)]
+        self.assertEqual(self.get(), [("A", MIME)])
+
+    def test_shared_mailbox_reads_only_that_mailbox_with_shared_permission(self):
+        box = "ap@example.com"
+        self.open.side_effect = [login("Mail.Read.Shared"), rows("A"), Response(MIME)]
+        self.assertEqual(self.get(mailbox=box), [("A", MIME)])
+        token, listing, read = [c.args[0] for c in self.open.call_args_list]
+        self.assertEqual(parse_qs(token.data.decode())["scope"], [g._GRAPH + "/Mail.Read.Shared"])
+        self.assertEqual(urlsplit(listing.full_url).path, "/v1.0/users/ap@example.com/mailFolders/inbox/messages")
+        self.assertEqual(read.full_url, g._GRAPH + "/v1.0/users/ap@example.com/messages/A/$value")
+        self.assertTrue(all(c.args[0].get_method() == "GET" for c in self.open.call_args_list[1:]))
+        self.open.side_effect = [login("Mail.Read")]
+        with self.assertRaises(g.GraphError):  # personal permission only: no shared read
+            self.get(mailbox=box)
+        self.assertEqual(g.check_mailbox(" AP@Example.com "), box)
+        self.assertEqual(g.check_mailbox(""), "")
+
+    def test_shared_mailbox_permission_error_names_the_fix_not_the_address(self):
+        denied = lambda *a, **k: (_ for _ in ()).throw(HTTPError("https://x", 403, "no", {}, BytesIO()))
+        calls = iter([login("Mail.Read.Shared")])
+        self.open.side_effect = lambda *a, **k: next(calls, None) or denied()
+        with self.assertRaises(g.GraphError) as caught:
+            self.get(mailbox="ap@example.com")
+        self.assertIn("Mail.Read.Shared", str(caught.exception))
+        self.assertNotIn("ap@example.com", str(caught.exception))
+
+    def test_session_must_match_the_mailbox(self):
+        self.open.side_effect = [self.renewing()]
+        session = g.Session(TENANT, CLIENT, self.messages.append, renew=True)
+        with self.assertRaisesRegex(g.GraphError, "重新登录"):
+            list(g.fetch("", "", "ap@example.com", 3, self.messages.append, session=session))
+
+    def test_subfolders_are_found_and_merged_by_time(self):
+        f1, f2, f3 = "AAMkFolder1aaaaaaaaaaaaaaa", "AAMkFolder2bbbbbbbbbbbbbbb", "AAMkFolder3ccccccccccccccc"
+        since = "2026-12-14T23:00:00Z"
+        folders = lambda *items: Response({"value": [{"id": f, "childFolderCount": n} for f, n in items]})
+        dated = lambda *items: Response({"value": [{"id": m, "receivedDateTime": t} for m, t in items]})
+        self.open.side_effect = [
+            login(), folders((f1, 1), (f2, 0)), folders((f3, 0)),
+            dated(("in1", "2026-12-15T00:03:00Z"), ("in2", "2026-12-15T00:06:00Z")),
+            dated(("a1", "2026-12-15T00:01:00Z")), dated(("b1", "2026-12-15T00:05:00Z"), ("in1", "2026-12-15T00:03:00Z")),
+            dated(("c1", "2026-12-15T00:02:00Z")),
+        ] + [Response(MIME) for _ in range(5)]
+        info = {}
+        got = self.get(since=since, subfolders=True, on_listed=lambda ids, i: info.update(i, ids=ids))
+        self.assertEqual(info["ids"], ["a1", "c1", "in1", "b1", "in2"])  # one list, oldest first, no duplicate
+        self.assertEqual((info["folders"], info["complete"], info["newest"]), (4, True, "2026-12-15T00:06:00Z"))
+        self.assertEqual(len(got), 5)
+        paths = [urlsplit(c.args[0].full_url).path for c in self.open.call_args_list[1:7]]
+        self.assertEqual(paths, ["/v1.0/me/mailFolders/inbox/childFolders", f"/v1.0/me/mailFolders/{f1}/childFolders",
+                                 "/v1.0/me/mailFolders/inbox/messages", f"/v1.0/me/mailFolders/{f1}/messages",
+                                 f"/v1.0/me/mailFolders/{f2}/messages", f"/v1.0/me/mailFolders/{f3}/messages"])
+        # Over the cap: the earliest ones across all folders are kept, the rest is reported, not dropped silently.
+        self.open.side_effect = [
+            login(), folders((f1, 0)),
+            dated(("in1", "2026-12-15T00:03:00Z"), ("in2", "2026-12-15T00:06:00Z")),
+            dated(("a1", "2026-12-15T00:01:00Z"), ("a2", "2026-12-15T00:04:00Z")),
+        ] + [Response(MIME) for _ in range(3)]
+        self.get(since=since, subfolders=True, cap=3, on_listed=lambda ids, i: info.update(i, ids=ids))
+        self.assertEqual((info["ids"], info["complete"], info["newest"]),
+                         (["a1", "in1", "a2"], False, "2026-12-15T00:04:00Z"))
+
+    def test_too_many_subfolders_stop_the_read(self):
+        page = lambda n: Response({"value": [{"id": "AAMkFolder%03d%03daaaaaaaaa" % (n, i), "childFolderCount": 0}
+                                             for i in range(50)], "@odata.nextLink": g._GRAPH +
+                                   "/v1.0/me/mailFolders/inbox/childFolders?$select=id%2CchildFolderCount"
+                                   "&$top=50&$skip=" + str(50 * (n + 1))})
+        self.open.side_effect = [login()] + [page(n) for n in range(4)]
+        with patch.object(g, "_MAX_FOLDERS", 120), self.assertRaisesRegex(g.GraphError, "子文件夹超过"):
+            self.get(subfolders=True)
+
+    def test_folder_listing_parameters_are_fixed(self):
+        base = g._GRAPH + "/v1.0/me/mailFolders/inbox/childFolders"
+        for query in ("", "?$select=id&$top=50", "?$select=id%2CchildFolderCount&$top=999",
+                      "?$select=id%2CchildFolderCount&$top=50&$filter=x"):
+            with self.subTest(query=query), self.assertRaises(g.GraphError):
+                g._read(Request(base + query), 100)
+        self.open.assert_not_called()
 
     def test_no_server_secrets_in_errors(self):
         for code in [302, 403, 429, 503]:

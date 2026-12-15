@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -20,8 +21,13 @@ def mail(n):
 class FakeSession:
     made = []
 
-    def __init__(self, tenant, client, progress, *, renew=False):
+    gate = None
+
+    def __init__(self, tenant, client, progress, *, renew=False, shared=False):
+        if FakeSession.gate:
+            FakeSession.gate.wait(5)  # the browser sign-in is still open
         self.renew = renew
+        self.shared = shared
         self.closed = False
         FakeSession.made.append(self)
 
@@ -39,9 +45,13 @@ class Server:
         self.auto_last = None
         self.auto_paused = ''
         self.auto_runs = 0
+        self.lock = threading.RLock()
+        self.reader = app.Reader()
 
 
-START = dict(intent='AUTO_READ_PERSONAL_INBOX_WHILE_OPEN', tenant='t', client='c', every=30, auto=False)
+TENANT = '12345678-1111-2222-3333-0123456789ab'
+CLIENT = '11111111-2222-3333-4444-555555555555'
+START = dict(intent='AUTO_READ_PERSONAL_INBOX_WHILE_OPEN', tenant=TENANT, client=CLIENT, every=30, auto=False)
 
 
 class AutoReadTests(unittest.TestCase):
@@ -52,12 +62,15 @@ class AutoReadTests(unittest.TestCase):
         self.addCleanup(self.trial.close)
         self.server = Server(self.trial)
         FakeSession.made = []
+        FakeSession.gate = None
         self.sessions_seen = []
+        self.mailboxes = []
         self.mail = iter(range(1, 100))
         self.fail_with = None
         def fake_fetch(tenant, client, mailbox, limit, progress, *, since=None, on_listed=None,
-                       on_skip=None, on_retry=None, session=None, already=None):
+                       on_skip=None, on_retry=None, session=None, already=None, **kw):
             self.sessions_seen.append(session)
+            self.mailboxes.append(mailbox)
             if self.fail_with:
                 on_listed([], {'complete': True, 'newest': None})
                 raise self.fail_with
@@ -70,7 +83,15 @@ class AutoReadTests(unittest.TestCase):
             self.addCleanup(target.stop)
 
     def call(self, path, arg):
-        return app.api(self.server, path, json.dumps(arg).encode(), {})
+        r = app.api(self.server, path, json.dumps(arg).encode(), {})
+        if isinstance(r, dict) and r.get('started'):
+            # Reads run in the background; wait for this one and return what the page would get.
+            self.server.reader.thread.join(10)
+            status = app.read_status(self.server)
+            if status['message']:
+                raise store.Problem(status['message'])
+            return status['outcome']
+        return r
 
     def test_start_signs_in_once_with_renewal_and_reads_right_away(self):
         r = self.call('/auto-start', START)
@@ -155,8 +176,47 @@ class AutoReadTests(unittest.TestCase):
         app.auto_round(self.server)
         self.assertEqual(len(self.sessions_seen), 1)
         # a manual read after stopping signs in again
-        self.call('/graph', dict(intent='READ_PERSONAL_INBOX_SINCE_LAST', tenant='t', client='c'))
+        self.call('/graph', dict(intent='READ_PERSONAL_INBOX_SINCE_LAST', tenant=TENANT, client=CLIENT))
         self.assertIsNone(self.sessions_seen[-1])
+
+    def test_page_stays_usable_while_signing_in_and_reading(self):
+        FakeSession.gate = threading.Event()
+        started = app.api(self.server, '/auto-start', json.dumps(START).encode(), {})
+        self.assertTrue(started['started'])  # answered at once, not after the sign-in
+        self.assertTrue(app.read_status(self.server)['running'])
+        app.api(self.server, '/info', b'{}', {})  # other requests are not blocked meanwhile
+        app.api(self.server, '/history', b'{}', {})
+        with self.assertRaisesRegex(store.Problem, '正在读取'):
+            app.api(self.server, '/graph', json.dumps(dict(START, intent='READ_PERSONAL_INBOX_SINCE_LAST')).encode(), {})
+        FakeSession.gate.set()
+        self.server.reader.thread.join(10)
+        status = app.read_status(self.server)
+        self.assertFalse(status['running'])
+        self.assertEqual(len(status['outcome']['reports']), 1)
+        self.assertTrue(status['autoState']['on'])
+
+    def test_scheduled_round_waits_while_another_read_runs(self):
+        self.call('/auto-start', START)
+        self.assertTrue(app.begin_read(self.server, 'read'))  # e.g. "Read now" still running
+        before = time.time()
+        app.auto_round(self.server)
+        self.assertEqual(len(self.sessions_seen), 1)  # no second read at the same time
+        self.assertGreaterEqual(self.server.auto.next, before + 55)  # tries again in about a minute
+        app.run_read(self.server, lambda: None)
+        app.auto_round(self.server)
+        self.assertEqual(len(self.sessions_seen), 2)
+
+    def test_shared_mailbox_is_a_local_setting(self):
+        self.call('/auto-start', dict(START, mailbox=' AP@Example.com '))
+        self.assertTrue(FakeSession.made[0].shared)
+        self.assertEqual(self.mailboxes, ['ap@example.com'])
+        self.assertEqual(self.trial.settings(), dict(tenant=TENANT, client=CLIENT, mailbox='ap@example.com'))
+        info = app.api(self.server, '/info', b'{}', {})
+        self.assertEqual(info['settings']['mailbox'], 'ap@example.com')
+        self.call('/auto-stop', {})
+        with self.assertRaises(store.Problem):
+            self.call('/auto-start', dict(START, mailbox='ap@example.com/../other'))
+        self.assertEqual(len(FakeSession.made), 1)  # refused before any sign-in
 
 
 if __name__ == '__main__':

@@ -17,7 +17,7 @@ from store import HERE, Trial, Problem, MAX
 import graph_reader
 import i18n
 
-VERSION='0.5.0'
+VERSION='0.6.0'
 CLI_LANG=i18n.system_lang()
 
 
@@ -64,7 +64,7 @@ def api(server,path,raw,headers):
     mid=arg.get('mid','')
     if path=='/info':
         return {'version':VERSION,'out':str(t.out),'ocr':has_ocr(),'sampleCount':len(examples()),
-                'session':[t.get(key) for key in t.live]}
+                'session':[t.get(key) for key in t.live],'settings':t.settings()}
     if path=='/sample':
         index=arg.get('index',-1)
         if not isinstance(index,int) or not 0<=index<len(examples()):
@@ -103,15 +103,14 @@ def api(server,path,raw,headers):
         a=server.auto
         if a is not None:
             # 定时读取已开启时立即读一轮，沿用内存中的登录，不再打开浏览器。
-            result=read_inbox(server,'','',a.ocr,a.pdf,a.session)
-            a.record(result)
-            server.auto_runs+=1
-            if result['signin']:
-                auto_end(server,'续期登录未通过（组织可能要求重新验证），定时读取已暂停，请重新登录后再开启。')
-        else:
-            result=read_inbox(server,arg.get('tenant',''),arg.get('client',''),arg.get('ocr') is True,arg.get('auto') is True)
-        result.pop('signin')
-        return result
+            return start_read(server,'read',lambda:auto_read(server,a))
+        tenant,client,mailbox=sign_in_details(server,arg)
+        ocr,pdf=arg.get('ocr') is True,arg.get('auto') is True
+        def work():
+            result=read_inbox(server,tenant,client,ocr,pdf,mailbox=mailbox)
+            result.pop('signin')
+            return result
+        return start_read(server,'read',work)
     if path=='/auto-start':
         if arg.get('intent')!='AUTO_READ_PERSONAL_INBOX_WHILE_OPEN':
             raise Problem('未确认开启定时读取。')
@@ -120,26 +119,22 @@ def api(server,path,raw,headers):
         every=arg.get('every')
         if every not in AUTO_EVERY:
             raise Problem('请选择 5、10、15、30 或 60 分钟。')
+        tenant,client,mailbox=sign_in_details(server,arg)
         ocr,pdf=arg.get('ocr') is True,arg.get('auto') is True
-        def progress(text):
-            server.progress=text
-        try:
-            session=graph_reader.Session(arg.get('tenant',''),arg.get('client',''),progress,renew=True)
-        except graph_reader.GraphError as exc:
-            raise Problem(str(exc)) from None
-        finally:
-            server.progress=''
-        server.auto=Auto(session,every,ocr,pdf)
-        server.auto_paused=''
-        t.log('auto','定时读取',f'已开启，每 {every} 分钟读取一次，最长 {AUTO_HOURS} 小时')
-        result=read_inbox(server,'','',ocr,pdf,session)
-        server.auto.record(result)
-        server.auto_runs+=1
-        if result['signin']:
-            auto_end(server,'续期登录未通过（组织可能要求重新验证），定时读取已暂停，请重新登录后再开启。')
-        result.pop('signin')
-        result['autoState']=auto_status(server)
-        return result
+        def work():
+            # 登录在后台进行：等待浏览器登录时页面仍可使用。
+            session=graph_reader.Session(tenant,client,progress_to(server),renew=True,shared=bool(mailbox))
+            with server.lock:
+                if server.stopping:
+                    session.close()
+                    raise Problem('已退出。')
+                a=server.auto=Auto(session,every,ocr,pdf,mailbox)
+                server.auto_paused=''
+                server.trial.log('auto','定时读取',f'已开启，每 {every} 分钟读取一次，最长 {AUTO_HOURS} 小时')
+            result=auto_read(server,a)
+            result['autoState']=auto_status(server)
+            return result
+        return start_read(server,'auto-start',work)
     if path=='/auto-stop':
         auto_end(server)
         return auto_status(server)
@@ -152,15 +147,111 @@ def api(server,path,raw,headers):
 
 AUTO_EVERY=(5,10,15,30,60)
 AUTO_HOURS=12
+RESCAN_CAP=5000  # 每周回扫过去 7 天时，单次最多列出的邮件数
 
 
-def read_inbox(server,tenant,client,ocr,pdf,session=None):
-    """Read everything new since the last read and record one outcome per email."""
-    t=server.trial
+def sign_in_details(server,arg):
+    """Check the IDs and the mailbox before signing in, and keep them only on this computer."""
+    try:
+        tenant,client=graph_reader.check_ids(arg.get('tenant',''),arg.get('client',''))
+        mailbox=graph_reader.check_mailbox(arg.get('mailbox',''))
+    except graph_reader.GraphError as exc:
+        raise Problem(str(exc)) from None
+    server.trial.save_settings(tenant=tenant,client=client,mailbox=mailbox)
+    return tenant,client,mailbox
+
+
+def progress_to(server):
+    def progress(text):
+        server.progress=text
+    return progress
+
+
+class Reader:
+    """At most one mailbox read at a time. It runs in the background so the page stays usable."""
+    def __init__(self):
+        self.lock=threading.Lock()
+        self.thread=None
+        self.running=False
+        self.kind=''
+        self.seq=0
+        self.result=None
+        self.problem=''
+
+
+def begin_read(server,kind):
+    r=server.reader
+    if not r.lock.acquire(blocking=False):
+        return False
+    r.seq+=1
+    r.kind,r.running,r.result,r.problem=kind,True,None,''
+    return True
+
+
+def run_read(server,work):
+    """Run one read that begin_read has started, keep its result for the page, and always finish it."""
+    r=server.reader
+    result,problem=None,''
+    try:
+        result=work()
+    except (Problem,graph_reader.GraphError) as exc:
+        problem=str(exc)
+    except Exception:
+        problem='操作未完成，请检查文件是否完整、磁盘空间与目录权限。'
+    finally:
+        r.result,r.problem=result,problem
+        server.progress=''
+        r.running=False
+        r.lock.release()
+    return result
+
+
+def start_read(server,kind,work):
+    if not begin_read(server,kind):
+        raise Problem('正在读取邮件，请等这一轮结束后再试。')
+    r=server.reader
+    r.thread=threading.Thread(target=run_read,args=(server,work),daemon=True)
+    r.thread.start()
+    return dict(started=True,seq=r.seq,kind=kind)
+
+
+def read_status(server):
+    r=server.reader
+    # outcome is the finished read's result; message is why it could not finish, if it could not.
+    return dict(running=r.running,kind=r.kind,seq=r.seq,text=server.progress if r.running else '',
+                outcome=None if r.running else r.result,message='' if r.running else r.problem,
+                autoState=auto_status(server))
+
+
+class Guarded:
+    """The ledger, used from a background read: each call waits for the page's own requests to finish."""
+    def __init__(self,trial,lock):
+        self._trial,self._lock=trial,lock
+
+    def __getattr__(self,name):
+        attr=getattr(self._trial,name)
+        if not callable(attr):
+            return attr
+        def call(*args,**kw):
+            with self._lock:
+                return attr(*args,**kw)
+        return call
+
+
+def read_inbox(server,tenant,client,ocr,pdf,session=None,mailbox=''):
+    """Read everything new since the last read, from the inbox and all its subfolders,
+    and record one outcome per email. Once a week the read also looks back over the last 7 days."""
+    t=Guarded(server.trial,server.lock)
     messages=[]
     reports=[]
     state={'batch':None,'listed':[],'info':None,'retries':[],'known':{}}
-    since=t.read_from()
+    since=t.read_from(mailbox)
+    cap=graph_reader.CAP
+    rescan=t.rescan_from(mailbox)
+    rescan_at=None
+    if rescan and since and rescan<since:
+        since,cap=rescan,RESCAN_CAP
+        rescan_at=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())
     def progress(text):
         server.progress=text
         if '没有找到' in text:
@@ -168,7 +259,7 @@ def read_inbox(server,tenant,client,ocr,pdf,session=None):
     def on_listed(ids,info):
         state['listed'],state['info']=ids,info
         state['batch']=t.begin_batch(ids)
-        # 读取窗口有 15 分钟重叠：之前已导入的邮件直接记为已导入，不再下载。
+        # 读取窗口有重叠（15 分钟，或每周回扫的 7 天）：之前已导入的邮件直接记为已导入，不再下载。
         state['known']=t.known_imports(ids)
         for eid,mid in state['known'].items():
             t.record_item(state['batch'],eid,'imported','此前已导入，未重复下载',mid=mid)
@@ -179,11 +270,15 @@ def read_inbox(server,tenant,client,ocr,pdf,session=None):
         state['retries'].append(f'第 {attempt} 次自动重试（等待 {wait} 秒）：{reason}')
     stopped=''
     signin=False
+    mails=graph_reader.fetch(tenant,client,mailbox,50,progress,since=since,cap=cap,
+                             on_listed=on_listed,on_skip=on_skip,on_retry=on_retry,session=session,
+                             already=lambda eid:eid in state['known'],subfolders=True)
     try:
-        for eid, data in graph_reader.fetch(tenant,client,'',50,progress,
-                                            since=since,on_listed=on_listed,on_skip=on_skip,
-                                            on_retry=on_retry,session=session,
-                                            already=lambda eid:eid in state['known']):
+        for eid, data in mails:
+            if server.stopping:
+                stopped='程序正在退出，本批未读完，下次会接着读取。'
+                messages.append(stopped)
+                break
             try:
                 report=t.import_mail(data,source='graph:'+eid,ocr=ocr,auto=pdf)
             except Problem as exc:
@@ -202,12 +297,14 @@ def read_inbox(server,tenant,client,ocr,pdf,session=None):
         messages.append(stopped)
         signin=isinstance(exc,graph_reader.SignInNeeded)
     finally:
+        mails.close()
         server.progress=''
     reconcile=None
     if state['batch'] is not None:
         for line in state['retries']:
             t.log(f"batch-{state['batch']}",'自动重试',line)
-        reconcile=t.finish_batch(state['batch'],state['listed'],stopped,info=state['info'],since=since)
+        reconcile=t.finish_batch(state['batch'],state['listed'],stopped,info=state['info'],since=since,
+                                 mailbox=mailbox,rescan_at=rescan_at)
         messages.extend(reconcile['notes'])
     else:
         for line in state['retries']:
@@ -217,8 +314,8 @@ def read_inbox(server,tenant,client,ocr,pdf,session=None):
 
 class Auto:
     """Timed reads while the app is open. The sign-in lives only in memory."""
-    def __init__(self,session,every,ocr,pdf):
-        self.session,self.every,self.ocr,self.pdf=session,every,ocr,pdf
+    def __init__(self,session,every,ocr,pdf,mailbox=''):
+        self.session,self.every,self.ocr,self.pdf,self.mailbox=session,every,ocr,pdf,mailbox
         # 系统时间：电脑睡眠醒来后立即补读一轮，12 小时上限也按实际时间计算。
         self.deadline=time.time()+AUTO_HOURS*3600
         self.next=time.time()+every*60
@@ -254,24 +351,36 @@ def auto_end(server,reason=''):
     server.trial.log('auto','定时读取',reason or '已停止，内存中的登录已清除')
 
 
+def auto_read(server,a):
+    """One read with the timed-read sign-in, recorded on the timed-read status."""
+    try:
+        result=read_inbox(server,'','',a.ocr,a.pdf,a.session,a.mailbox)
+    except Exception:
+        result=dict(reports=[],notes=['本机处理出错，本轮定时读取未完成，下一轮会再试。'],reconcile=None,signin=False)
+    with server.lock:
+        if server.auto is a:
+            a.record(result)
+            server.auto_runs+=1
+            if result['signin']:
+                auto_end(server,'续期登录未通过（组织可能要求重新验证），定时读取已暂停，请重新登录后再开启。')
+    result.pop('signin')
+    return result
+
+
 def auto_round(server):
-    """One scheduled read. Called with server.lock held."""
+    """One scheduled read, run on the scheduler's thread. Skipped for a minute if a read is already running."""
     a=server.auto
     if a is None or server.stopping:
         return
     if time.time()>a.deadline:
-        auto_end(server,f'已连续定时读取 {AUTO_HOURS} 小时，已自动停止并清除登录，请重新登录后再开启。')
+        with server.lock:
+            if server.auto is a:
+                auto_end(server,f'已连续定时读取 {AUTO_HOURS} 小时，已自动停止并清除登录，请重新登录后再开启。')
         return
-    try:
-        result=read_inbox(server,'','',a.ocr,a.pdf,a.session)
-    except Exception:
-        result=dict(reports=[],notes=['本机处理出错，本轮定时读取未完成，下一轮会再试。'],reconcile=None,signin=False)
-    if server.auto is not a:
+    if not begin_read(server,'auto'):
+        a.next=time.time()+60
         return
-    a.record(result)
-    server.auto_runs+=1
-    if result['signin']:
-        auto_end(server,'续期登录未通过（组织可能要求重新验证），定时读取已暂停，请重新登录后再开启。')
+    run_read(server,lambda:auto_read(server,a))
 
 
 class Server(ThreadingHTTPServer):
@@ -279,7 +388,8 @@ class Server(ThreadingHTTPServer):
     def __init__(self,trial):
         self.trial=trial
         self.key=secrets.token_urlsafe(40)
-        self.lock=threading.Lock()
+        self.lock=threading.RLock()
+        self.reader=Reader()
         self.stopping=False
         self.progress=''
         self.auto=None
@@ -344,6 +454,9 @@ class Local(BaseHTTPRequestHandler):
             if self.path=='/auto-status':
                 # 轮询状态不算操作，不会让闲置的程序一直开着。
                 return self.answer(auto_status(s))
+            if self.path=='/read-status':
+                # 不等页面的其他请求，读取进行中也能随时查看进度。
+                return self.answer(read_status(s))
             s.touched=time.monotonic()
             if self.path=='/progress':
                 return self.answer(dict(text=s.progress))
@@ -371,7 +484,7 @@ def serve(t,launch=True):
         def expire():
             while not s.stopping:
                 time.sleep(30)
-                if time.monotonic()-s.touched>3600 and not s.lock.locked() and s.auto is None:
+                if time.monotonic()-s.touched>3600 and not s.reader.running and s.auto is None:
                     s.stopping=True
                     s.shutdown()
         threading.Thread(target=expire,daemon=True).start()
@@ -380,9 +493,7 @@ def serve(t,launch=True):
                 time.sleep(5)
                 a=s.auto
                 if a is not None and time.time()>=min(a.next,a.deadline):
-                    with s.lock:
-                        if s.auto is a:
-                            auto_round(s)
+                    auto_round(s)
         threading.Thread(target=schedule,daemon=True).start()
         if launch:
             threading.Timer(.4,lambda:webbrowser.open(link)).start()
@@ -390,6 +501,9 @@ def serve(t,launch=True):
             s.serve_forever(poll_interval=.25)
         finally:
             s.stopping=True
+            # 让正在进行的读取先记下本批结果（最多等 2 分钟），再关闭台账。
+            if s.reader.lock.acquire(timeout=120):
+                s.reader.lock.release()
             with s.lock:
                 if s.auto is not None:
                     auto_end(s,'程序已退出，定时读取已停止，内存中的登录已清除。')

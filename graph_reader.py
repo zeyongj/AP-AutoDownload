@@ -1,7 +1,8 @@
 """只读 Microsoft Graph 邮件源。仅使用 Python 标准库，从不把令牌写入磁盘。
 
-组织批准的单租户桌面应用需注册 http://localhost，使用委托 Mail.Read。无密钥。
-手动读取不请求续期令牌。开着程序时定时读取（Session(renew=True)）额外请求 offline_access，
+组织批准的单租户桌面应用需注册 http://localhost。读取本人邮箱用委托 Mail.Read，读取共享邮箱
+用委托 Mail.Read.Shared（登录的账户还需对该共享邮箱有读取权限）。无密钥。共享邮箱地址只作为本机设置
+保存在本机，不写入代码或仓库。手动读取不请求续期令牌。开着程序时定时读取（Session(renew=True)）额外请求 offline_access，
 续期令牌只保存在本进程内存中，停止自动读取或退出程序即丢弃。
 """
 from __future__ import annotations
@@ -27,7 +28,17 @@ _GRAPH = "https://graph.microsoft.com"
 _MAX_JSON = 2 * 1024 * 1024
 MAX_MIME = 32 * 1024 * 1024
 _UUID = re.compile(r"[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}")
-_INBOX = "/v1.0/me/mailFolders/inbox/messages"
+_INBOX = "/v1.0/me/mailFolders/inbox/messages"  # 本人收件箱的邮件列表
+# 邮箱地址只允许常见字符，避免拼出别的路径。共享邮箱示例：ap@example.com。
+_MAILBOX = re.compile(r"[A-Za-z0-9._-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})+")
+_ROOT = r"/v1\.0/(?:me|users/" + _MAILBOX.pattern + r")"
+# Graph 返回的文件夹标识经 quote(..., safe="") 编码后的样子：至少 20 个字符且含数字，
+# 因此 archive、sentitems 等固定文件夹名称不会被接受。
+_ENCODED_ID = r"(?:[A-Za-z0-9_-]|%2B|%2F)+(?:%3D){0,2}"
+_FOLDER = (r"(?:inbox|(?=(?:[A-Za-z0-9_-]|%2B|%2F|%3D){20,})(?=[^/]*[0-9])" + _ENCODED_ID + r")")
+_MAX_FOLDERS = 300  # 收件箱及其子文件夹的总数上限，超出时如实报告，不静默跳过
+_MAX_DEPTH = 10
+_FOLDER_SELECT = "id,childFolderCount"
 _MESSAGE_ID = re.compile(r"[A-Za-z0-9_+/-]+={0,2}")
 _MAX_MESSAGES = 50
 _TIMEOUT = 45
@@ -192,14 +203,40 @@ def _page_params(query, limit=None, since=None):
     return {**fixed, **values}
 
 
-def _inbox_target(target, mime):
-    if not mime:
-        return target.path == _INBOX and _page_params(target.query) is not None
-    # 只允许经 quote(..., safe="") 编码的 Graph 标识，不允许任意路径。
-    return (not target.query and len(target.path) <= 12500 and
-            re.fullmatch(re.escape(_INBOX) +
-                         r"/(?:[A-Za-z0-9_-]|%2B|%2F)+(?:%3D){0,2}/\$value",
-                         target.path) is not None)
+def _folder_params(query):
+    """子文件夹列表：固定字段和条数，只接受 Graph 给的分页位置。"""
+    try:
+        pairs = parse_qs(query, strict_parsing=True, keep_blank_values=True, max_num_fields=4)
+    except ValueError:
+        return None
+    if any(len(v) != 1 or not v[0] for v in pairs.values()):
+        return None
+    values = {k: v[0] for k, v in pairs.items()}
+    fixed = {"$select": _FOLDER_SELECT, "$top": str(_MAX_MESSAGES)}
+    for key, value in fixed.items():
+        if values.pop(key, None) != value:
+            return None
+    if values and set(values) not in ({"$skip"}, {"$skiptoken"}):
+        return None
+    if "$skip" in values and not re.fullmatch(r"[0-9]{1,12}", values["$skip"]):
+        return None
+    return {**fixed, **values}
+
+
+def _mail_target(target, mime):
+    """只允许三种只读地址：收件箱（或其子文件夹）的邮件列表、它的子文件夹列表、单封邮件的原文。"""
+    if len(target.path) > 12500:
+        return False
+    if mime:
+        # 只允许经 quote(..., safe="") 编码的 Graph 标识，不允许任意路径。
+        return (not target.query and re.fullmatch(
+            _ROOT + r"/messages/" + _ENCODED_ID + r"/\$value", target.path) is not None)
+    found = re.fullmatch(_ROOT + r"/mailFolders/" + _FOLDER + r"/(messages|childFolders)", target.path)
+    if found is None:
+        return False
+    if found.group(1) == "childFolders":
+        return _folder_params(target.query) is not None
+    return _page_params(target.query) is not None
 
 
 def _read(req, maximum, *, mime=False):
@@ -210,7 +247,7 @@ def _read(req, maximum, *, mime=False):
              re.fullmatch(r"/[a-fA-F0-9-]{36}/oauth2/v2.0/token", target.path)
              and not target.query and not req.has_header("Authorization"))
     graph = (endpoint == ("https", "graph.microsoft.com", "GET") and
-             req.data is None and _inbox_target(target, mime))
+             req.data is None and _mail_target(target, mime))
     if not (login or graph) or target.fragment:
         raise GraphError("只读连接拒绝未核准的地址或操作。")
     try:
@@ -243,6 +280,10 @@ def _read(req, maximum, *, mime=False):
             raise GraphError("登录验证未通过，请核对租户、客户端 ID、桌面回调与授权配置。") from None
         if code == 404 and mime:
             raise _Skip("原信已移走或不可读取，需人工核对。") from None
+        if "/users/" in target.path and code in (403, 404):
+            # 共享邮箱：权限或地址不对。提示里不带邮箱地址。
+            raise GraphError("无法读取共享邮箱：请核对本机设置里的邮箱地址，并请 IT 确认已批准 Mail.Read.Shared，"
+                             "且你的账户对该共享邮箱有读取（完全访问）权限。") from None
         if code in _RETRY_CODES:
             wait = _retry_after(getattr(exc, "headers", None))
             text = ("邮件服务暂时限流，请稍后手动重试。" if code == 429 else
@@ -289,7 +330,7 @@ _RENEW_MARGIN = 300  # 访问令牌到期前 5 分钟换新
 _MAX_LIFETIME = 86400
 
 
-def _check_ids(tenant, client):
+def check_ids(tenant, client):
     if not isinstance(tenant, str) or not isinstance(client, str):
         raise GraphError("请检查租户和应用程序客户端 ID。")
     tenant, client = tenant.strip(), client.strip()
@@ -301,16 +342,20 @@ def _check_ids(tenant, client):
 class Session:
     """一次组织登录。访问令牌和续期令牌只保存在内存中，从不写入磁盘或日志。
 
-    renew=False（手动读取）：只请求 Mail.Read，不取续期令牌，访问令牌过期后需重新登录。
+    shared=False 读取本人邮箱，请求 Mail.Read；shared=True 读取共享邮箱，请求 Mail.Read.Shared。
+    renew=False（手动读取）：不取续期令牌，访问令牌过期后需重新登录。
     renew=True（开着时定时读取）：额外请求 offline_access，在访问令牌到期前用内存中的续期令牌换新。
     续期被拒（如组织要求重新做 MFA）时抛出 SignInNeeded。close() 立即丢弃全部令牌。
     """
 
-    PERMISSION = "Mail.Read"
+    # 两种都只能读取，不能发信、修改或删除。
+    READ_SCOPES = ("Mail.Read", "Mail.Read.Shared")
 
     # 用系统时间而不是 monotonic：电脑睡眠时 monotonic 可能不走，醒来后会误以为令牌仍然有效。
-    def __init__(self, tenant, client, progress, *, renew=False, clock=time.time):
-        tenant, client = _check_ids(tenant, client)
+    def __init__(self, tenant, client, progress, *, renew=False, shared=False, clock=time.time):
+        tenant, client = check_ids(tenant, client)
+        self.shared = bool(shared)
+        self.PERMISSION = self.READ_SCOPES[1] if self.shared else self.READ_SCOPES[0]
         self._authority = f"{_LOGIN}/{tenant}/oauth2/v2.0"
         self._client = client
         self._renew = renew
@@ -336,9 +381,10 @@ class Session:
         info = _json(req)
         token = info.get("access_token")
         scopes = {x.removeprefix(_GRAPH + "/").casefold() for x in str(info.get("scope", "")).split()}
-        # 不复用具备额外邮箱权限的授权。仅接受可选的基础身份范围（定时读取另加 offline_access）。
+        # 不接受任何写入、发信或其他额外权限。只接受两种只读邮件权限和可选的基础身份范围
+        # （定时读取另加 offline_access）。IT 同时批准两种只读权限时，两种模式都能用。
         permission = self.PERMISSION.casefold()
-        allowed = {permission, "openid", "profile", "email", "user.read"}
+        allowed = {x.casefold() for x in self.READ_SCOPES} | {"openid", "profile", "email", "user.read"}
         if self._renew:
             allowed.add("offline_access")
         if permission not in scopes or not scopes <= allowed:
@@ -404,15 +450,12 @@ def _id(value):
     return quote(value, safe="")
 
 
-def _items(session, top, since=None, on_retry=None):
-    base = _GRAPH + _INBOX
-    query = {"$select": _SELECT, "$orderby": "receivedDateTime desc", "$top": top}
-    if since is not None:
-        query["$orderby"] = "receivedDateTime asc"
-        query["$filter"] = "receivedDateTime ge " + since
+def _pages(session, path, query, check, on_retry=None):
+    """逐页读取一个列表地址。下一页只采用 Graph 给的分页位置，地址和其余参数由本机重新指定。"""
+    base = _GRAPH + path
     url = base + "?" + urlencode(query)
     seen = set()
-    for _ in range(64):
+    for _ in range(200):
         if url in seen:
             raise GraphError("邮件服务返回重复分页，已停止读取。")
         seen.add(url)
@@ -421,7 +464,7 @@ def _items(session, top, since=None, on_retry=None):
         if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
             raise GraphError("邮件列表格式异常。")
         nxt = info.get("@odata.nextLink")
-        yield from ((row, nxt is None and i == len(rows) - 1) for i, row in enumerate(rows))
+        yield from rows
         if nxt is None:
             return
         if not isinstance(nxt, str) or len(nxt) > 16384:
@@ -429,17 +472,61 @@ def _items(session, top, since=None, on_retry=None):
         try:
             target = urlsplit(nxt)
             valid = (target.scheme == "https" and target.netloc == "graph.microsoft.com" and
-                     target.path == _INBOX and not target.fragment)
+                     target.path == path and not target.fragment)
         except ValueError:
             valid = False
         if not valid:
             raise GraphError("分页链接超出指定邮箱范围，已停止。")
-        params = _page_params(target.query, top, since)
+        params = check(target.query)
         if params is None:
-            raise GraphError("分页参数偏离本人收件箱最新邮件的读取范围。")
-        # 仅采用分页位置，其余字段、时间顺序和地址由本机重新指定。
+            raise GraphError("分页参数偏离指定邮箱的读取范围。")
         url = base + "?" + urlencode(params)
     raise GraphError("已达到本地分页限制，请缩小范围。")
+
+
+def _items(session, path, top, since=None, on_retry=None):
+    query = {"$select": _SELECT, "$orderby": "receivedDateTime desc", "$top": top}
+    if since is not None:
+        query["$orderby"] = "receivedDateTime asc"
+        query["$filter"] = "receivedDateTime ge " + since
+    return _pages(session, path, query, lambda q: _page_params(q, top, since), on_retry)
+
+
+def check_mailbox(mailbox):
+    """空字符串表示本人邮箱；否则必须是一个邮箱地址（例如 ap@example.com），返回小写形式。"""
+    if not isinstance(mailbox, str):
+        raise GraphError("邮箱地址格式无效，请填写完整的共享邮箱地址，或留空读取本人邮箱。")
+    mailbox = mailbox.strip()
+    if mailbox and (len(mailbox) > 254 or not _MAILBOX.fullmatch(mailbox)):
+        raise GraphError("邮箱地址格式无效，请填写完整的共享邮箱地址，或留空读取本人邮箱。")
+    return mailbox.lower()
+
+
+def _root(mailbox):
+    return "/v1.0/users/" + mailbox if mailbox else "/v1.0/me"
+
+
+def _folders(session, root, on_retry=None):
+    """收件箱及其全部子文件夹（逐层展开）。数量或层级超出上限时停止并报告，不会悄悄少读。"""
+    found, queue = ["inbox"], [("inbox", 0)]
+    while queue:
+        folder, depth = queue.pop(0)
+        path = f"{root}/mailFolders/{folder if folder == 'inbox' else _id(folder)}/childFolders"
+        for row in _pages(session, path, {"$select": _FOLDER_SELECT, "$top": str(_MAX_MESSAGES)},
+                          _folder_params, on_retry):
+            child = row.get("id")
+            _id(child)
+            if child in found:
+                continue
+            found.append(child)
+            if len(found) > _MAX_FOLDERS:
+                raise GraphError(f"收件箱的子文件夹超过 {_MAX_FOLDERS} 个，已停止读取，请先整理文件夹或联系 IT。")
+            count = row.get("childFolderCount")
+            if isinstance(count, int) and count > 0:
+                if depth + 1 >= _MAX_DEPTH:
+                    raise GraphError(f"收件箱的子文件夹超过 {_MAX_DEPTH} 层，已停止读取，请先整理文件夹或联系 IT。")
+                queue.append((child, depth + 1))
+    return found
 
 
 def _stamp(row):
@@ -457,60 +544,79 @@ def fetch(tenant: str, client: str, mailbox: str, limit: int,
           on_skip: Callable[..., None] | None = None,
           on_retry: Callable[[int, int, str], None] | None = None,
           session: Session | None = None,
-          already: Callable[[str], bool] | None = None) -> Iterator[tuple[str, bytes]]:
+          already: Callable[[str], bool] | None = None,
+          subfolders: bool = False) -> Iterator[tuple[str, bytes]]:
     """逐封产出 (Graph ImmutableId, 原始 MIME)。
 
-    仅限商业公有云工作账户本人收件箱。mailbox 必须为空字符串。
+    仅限商业公有云工作账户。mailbox 为空字符串时读取本人收件箱；为邮箱地址时读取该共享邮箱的收件箱
+    （登录账户需有读取权限，应用需 Mail.Read.Shared）。subfolders 为真时同时读取收件箱的全部子文件夹。
     since 为空时按收件时间倒序读取最近 limit（1–50）封；since 为 UTC 时间（如 2026-12-14T23:10:00Z）时，
-    从最早的开始翻页读取该时间及之后收到的全部邮件，最多 cap 封；超出时 complete 为 False，
+    从最早的开始读取该时间及之后收到的全部邮件，最多 cap 封；超出时 complete 为 False，
     newest 是已读到的最晚收件时间，下次从这里继续即可读到其余邮件。
-    on_listed 在下载前收到本批全部标识及 {complete, newest}；on_skip(标识, 原因, 结果) 收到
+    on_listed 在下载前收到本批全部标识及 {complete, newest, folders}；on_skip(标识, 原因, 结果) 收到
     每封跳过（skipped）或重试后仍失败（failed）的邮件；on_retry(第几次, 等待秒数, 原因) 收到每次自动重试。
     progress 仅接收不含邮件和账户数据的简短状态。网络中断、限流和服务暂不可用会自动重试。
     session 为已登录的 Session 时复用它（定时读取），不再打开浏览器；为空时本次单独登录一次。
     already(标识) 为真时不再下载该邮件（调用方已在 on_listed 中为它记录了结果，例如之前已导入）。
     """
     if session is None:
-        _check_ids(tenant, client)
-    if not isinstance(mailbox, str) or mailbox != "":
-        raise GraphError("仅可读取登录者本人收件箱，邮箱参数必须留空。")
+        check_ids(tenant, client)
+    if not isinstance(mailbox, str) or mailbox != mailbox.strip().lower():
+        raise GraphError("邮箱地址格式无效，请填写完整的共享邮箱地址，或留空读取本人邮箱。")
+    mailbox = check_mailbox(mailbox)
     if type(limit) is not int or not 1 <= limit <= _MAX_MESSAGES:
         raise GraphError("试用版每批仅读取 1 至 50 封邮件。")
     if since is not None and (not isinstance(since, str) or not _STAMP.fullmatch(since)):
         raise GraphError("上次读取时间格式无效。")
     if type(cap) is not int or not 1 <= cap <= 5000:
         raise GraphError("单次读取上限无效。")
+    shared = bool(mailbox)
+    if session is not None and getattr(session, "shared", shared) != shared:
+        raise GraphError("当前登录的权限与要读取的邮箱不符，请重新登录。")
     def retry(attempt, wait, reason):
         progress(f"邮件服务暂时不可用，{wait} 秒后第 {attempt} 次自动重试。")
         if on_retry:
             on_retry(attempt, wait, reason)
     if session is None:
-        session = Session(tenant, client, progress)
-    progress("已完成只读登录，正在获取本人收件箱邮件列表。")
+        session = Session(tenant, client, progress, shared=shared)
+    root = _root(mailbox)
+    folders = ["inbox"]
+    if subfolders:
+        progress("已完成只读登录，正在查找收件箱的子文件夹。")
+        folders = _folders(session, root, retry)
+    progress(f"正在获取邮件列表（{len(folders)} 个文件夹）。")
     # 先取完整列表再下载，调用方据此知道本批应有多少封，任何一封都不会无记录地遗漏。
-    listed, newest, complete = [], None, True
+    # 每个文件夹最多取 quota+1 封，合并后按收件时间统一排序再截取，所以多文件夹时同样不会跳过较早的邮件。
     quota = limit if since is None else cap
-    for row, last in _items(session, limit if since is None else _MAX_MESSAGES, since, retry):
-        mid = row.get("id")
-        _id(mid)
-        if mid in listed:
-            continue
-        stamp = _stamp(row)
-        if since is not None and stamp is None:
-            raise GraphError("邮件列表缺少收件时间，已停止读取。")
-        if len(listed) == quota:
-            complete = since is None
-            break
-        listed.append(mid)
-        if stamp and (newest is None or stamp > newest):
-            newest = stamp
+    found, seen = [], set()
+    for folder in folders:
+        path = f"{root}/mailFolders/{folder if folder == 'inbox' else _id(folder)}/messages"
+        taken = 0
+        for row in _items(session, path, limit if since is None else _MAX_MESSAGES, since, retry):
+            mid = row.get("id")
+            _id(mid)
+            stamp = _stamp(row)
+            if since is not None and stamp is None:
+                raise GraphError("邮件列表缺少收件时间，已停止读取。")
+            if mid in seen:
+                continue  # 同一封邮件在读取过程中被移动到另一个文件夹
+            if taken == quota + (since is not None):
+                break
+            seen.add(mid)
+            taken += 1
+            found.append((stamp or "", mid))
+    found.sort(key=lambda x: x[0], reverse=since is None)
+    complete = since is None or len(found) <= quota
+    listed = [mid for _, mid in found[:quota]]
+    stamps = [stamp for stamp, _ in found[:quota] if stamp]
+    newest = max(stamps) if stamps else None
     if on_listed:
-        on_listed(list(listed), dict(complete=complete, newest=newest))
+        on_listed(list(listed), dict(complete=complete, newest=newest, folders=len(folders)))
     for number, mid in enumerate(listed, 1):
         if already and already(mid):
             continue
         progress(f"只读获取第 {number} / {len(listed)} 封邮件。")
-        url = _GRAPH + _INBOX + "/" + _id(mid) + "/$value"
+        url = _GRAPH + root + "/messages/" + _id(mid) + "/$value"
         try:
             data = _patient(lambda: _read(_get(url, session.token()), MAX_MIME, mime=True), retry)
         except _Skip as exc:

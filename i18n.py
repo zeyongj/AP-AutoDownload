@@ -234,12 +234,25 @@ EN = {
     '请检查租户和应用程序客户端 ID。': 'Please check the tenant ID and application (client) ID.',
     '请填写租户 GUID 和应用程序客户端 GUID，无需密码或密钥。':
         'Enter the tenant GUID and application (client) GUID. No password or secret is needed.',
-    '仅可读取登录者本人收件箱，邮箱参数必须留空。':
-        "Only the signed-in user's own inbox can be read; the mailbox parameter must be empty.",
     '试用版每批仅读取 1 至 50 封邮件。': 'The trial reads 1 to 50 emails per batch.',
-    '已完成只读登录，正在获取本人收件箱邮件列表。':
-        'Signed in read-only. Getting the list of messages in your inbox.',
     '指定范围内没有找到邮件。': 'No emails found in the selected range.',
+    '已完成只读登录，正在查找收件箱的子文件夹。': 'Signed in read-only. Looking for subfolders of the inbox.',
+    '邮箱地址格式无效，请填写完整的共享邮箱地址，或留空读取本人邮箱。':
+        'The mailbox address is not valid. Enter the full shared mailbox address, or leave it blank to read your own mailbox.',
+    '当前登录的权限与要读取的邮箱不符，请重新登录。':
+        'The current sign-in does not match the mailbox to read. Please sign in again.',
+    '分页参数偏离指定邮箱的读取范围。': 'A page link went outside the mailbox being read.',
+    '无法读取共享邮箱：请核对本机设置里的邮箱地址，并请 IT 确认已批准 Mail.Read.Shared，且你的账户对该共享邮箱有读取（完全访问）权限。':
+        'Cannot read the shared mailbox. Check the mailbox address in the local settings, and ask IT to confirm that '
+        'Mail.Read.Shared is approved and that your account has read (Full Access) permission on the shared mailbox.',
+    '正在读取邮件，请等这一轮结束后再试。': 'A mailbox read is already running. Please try again when it has finished.',
+    '本轮另外回扫了过去 7 天的邮件（含子文件夹），已导入过的不会重复处理。':
+        'This read also looked back over the last 7 days (including subfolders). Emails already imported were not processed again.',
+    '过去 7 天的邮件超过回扫上限，只回扫了较早的部分，请在 Outlook 中核对子文件夹里较新的邮件。':
+        'There were more emails in the last 7 days than the look-back limit, so only the earlier part was checked. '
+        'Please check newer emails in subfolders in Outlook.',
+    '程序正在退出，本批未读完，下次会接着读取。':
+        'The program is closing. This batch was not finished; the next read will continue from here.',
     '已达到本地分页限制，请缩小范围。': 'The local paging limit was reached. Please narrow the range.',
     '无法在本机建立临时登录回调，请检查本地回环端口权限。':
         'Could not open a temporary local sign-in callback. Check loopback port permissions.',
@@ -326,6 +339,11 @@ RULES = [
     (r'(.+) 超出页数或文字上限，已跳过。', lambda m: f'{m[1]} exceeds the page or text limit; skipped.'),
     (r'(.+) 无法读取，可能加密、损坏或格式不支持。',
      lambda m: f'{m[1]} cannot be read; it may be encrypted, damaged or in an unsupported format.'),
+    (r'正在获取邮件列表（(\d+) 个文件夹）。', lambda m: f'Getting the list of emails ({m[1]} folder(s)).'),
+    (r'收件箱的子文件夹超过 (\d+) 个，已停止读取，请先整理文件夹或联系 IT。',
+     lambda m: f'The inbox has more than {m[1]} subfolders. Reading stopped; tidy up the folders or contact IT.'),
+    (r'收件箱的子文件夹超过 (\d+) 层，已停止读取，请先整理文件夹或联系 IT。',
+     lambda m: f'The inbox subfolders are nested more than {m[1]} levels deep. Reading stopped; tidy up the folders or contact IT.'),
     (r'只读获取第 (\d+) / (\d+) 封邮件。',
      lambda m: f'Reading email {m[1]} of {m[2]} (read-only).'),
     (r'邮件服务暂时不可用，(\d+) 秒后第 (\d+) 次自动重试。',

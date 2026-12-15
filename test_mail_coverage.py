@@ -1,6 +1,9 @@
 """Every email the mailbox lists must end with a recorded outcome. Offline: Graph is faked."""
+from datetime import datetime, timedelta, timezone
+import json
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -19,9 +22,19 @@ class FakeServer:
     progress = ''
     auto = None
     auto_runs = 0
+    auto_last = None
+    auto_paused = ''
+    stopping = False
 
     def __init__(self, trial):
         self.trial = trial
+        self.lock = threading.RLock()
+        self.reader = app.Reader()
+
+
+BODY = json.dumps(dict(intent='READ_PERSONAL_INBOX_SINCE_LAST', auto=False,
+                       tenant='12345678-1111-2222-3333-0123456789ab',
+                       client='11111111-2222-3333-4444-555555555555')).encode()
 
 
 class MailCoverageTests(unittest.TestCase):
@@ -33,15 +46,20 @@ class MailCoverageTests(unittest.TestCase):
         self.server = FakeServer(self.trial)
 
     def run_batch(self, ids, skip=(), crash=(), stop_after=None, newest='2026-12-15T00:00:00Z',
-                  complete=True, retries=0):
+                  complete=True, retries=0, exit_after=None):
         self.since_seen = []
+        self.caps = []
         def fake_fetch(tenant, client, mailbox, limit, progress, *, since=None, on_listed=None,
-                       on_skip=None, on_retry=None, session=None, already=None):
+                       on_skip=None, on_retry=None, session=None, already=None, cap=None, subfolders=False):
             self.since_seen.append(since)
+            self.caps.append(cap)
+            self.assertTrue(subfolders)  # the inbox and all its subfolders
             for n in range(retries):
                 on_retry(n + 1, 2 ** (n + 1), '邮件服务暂时限流，请稍后手动重试。')
             on_listed(list(ids), {'complete': complete, 'newest': newest})
             for n, eid in enumerate(ids):
+                if exit_after is not None and n == exit_after:
+                    self.server.stopping = True
                 if stop_after is not None and n == stop_after:
                     raise graph_reader.GraphError('邮件服务暂时限流，请稍后手动重试。')
                 if eid in skip:
@@ -57,7 +75,12 @@ class MailCoverageTests(unittest.TestCase):
             return real(raw, **kw)
         with patch.object(graph_reader, 'fetch', fake_fetch), \
              patch.object(self.trial, 'import_mail', side_effect=import_mail):
-            return app.api(self.server, '/graph', b'{"intent":"READ_PERSONAL_INBOX_SINCE_LAST","auto":false}', {})
+            started = app.api(self.server, '/graph', BODY, {})
+            self.assertTrue(started['started'])
+            self.server.reader.thread.join(30)
+            status = app.read_status(self.server)
+            self.assertEqual(status['message'], '')
+            return status['outcome']
 
     def test_skip_crash_and_stop_each_get_an_outcome(self):
         r = self.run_batch(['m1', 'm2', 'm3', 'm4', 'm5'], skip={'m2'}, crash={'m3'}, stop_after=4)
@@ -105,6 +128,38 @@ class MailCoverageTests(unittest.TestCase):
         self.assertFalse(c['ok'])  # banner turns red
         self.assertEqual(self.trial.watermark(), '2026-12-15T02:00:00Z')  # next read starts after what was read
         self.assertTrue(any('超过单次上限' in n for n in r['notes']))
+
+    def test_weekly_look_back_covers_the_last_seven_days(self):
+        self.run_batch(['m1'], newest='2026-12-15T00:00:00Z')
+        self.run_batch(['m2'], newest='2026-12-15T00:10:00Z')
+        self.assertEqual(self.caps, [1000])  # not due yet: the week starts at the first full read
+        week_ago = (datetime.now(timezone.utc) - timedelta(days=8)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        self.trial._set_state('rescan', week_ago)
+        r = self.run_batch(['m1', 'm4'], newest='2026-12-15T00:20:00Z')
+        since = datetime.strptime(self.since_seen[0], '%Y-%m-%dT%H:%M:%SZ')
+        self.assertLess(abs(datetime.now() - since - timedelta(days=7)), timedelta(days=1))
+        self.assertEqual(self.caps, [app.RESCAN_CAP])
+        self.assertEqual(len(r['reports']), 1)  # m1 was already imported, only m4 is new
+        self.assertTrue(r['reconcile']['ok'] and r['reconcile']['rescan'])
+        self.assertTrue(any('回扫' in n for n in r['notes']))
+        self.run_batch(['m5'], newest='2026-12-15T00:30:00Z')
+        self.assertEqual(self.since_seen, ['2026-12-15T00:05:00Z'])  # back to normal for another week
+        self.assertEqual(self.trial.watermark(), '2026-12-15T00:30:00Z')
+
+    def test_each_mailbox_keeps_its_own_position(self):
+        self.run_batch(['m1'], newest='2026-12-15T00:00:00Z')
+        self.assertIsNone(self.trial.watermark('ap@example.com'))
+        self.trial._set_state(self.trial._key('watermark', 'ap@example.com'), '2026-12-01T00:00:00Z')
+        self.assertEqual(self.trial.read_from('ap@example.com'), '2026-11-30T23:45:00Z')
+        self.assertEqual(self.trial.read_from(), '2026-12-14T23:45:00Z')
+        keys = [k for (k,) in self.trial.db.execute('SELECT key FROM mailbox_state')]
+        self.assertFalse(any('example' in k for k in keys))  # the address itself is not a key
+
+    def test_closing_the_app_mid_read_records_the_rest(self):
+        r = self.run_batch(['m1', 'm2', 'm3'], exit_after=1)
+        c = r['reconcile']
+        self.assertEqual((c['listed'], c['recorded'], c['imported'], c['not_read']), (3, 3, 1, 2))
+        self.assertFalse(c['advanced'])
 
     def test_retries_are_logged(self):
         self.run_batch(['m1'], retries=2)
