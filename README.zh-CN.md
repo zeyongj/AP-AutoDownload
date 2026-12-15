@@ -1,0 +1,319 @@
+<a id="readme-top"></a>
+
+<!-- LANGUAGE SWITCH -->
+<div align="center">
+
+[![English][lang-en-off]](README.md) [![中文][lang-zh-on]](README.zh-CN.md)
+
+</div>
+
+<!-- PROJECT SHIELDS -->
+<div align="center">
+
+[![License: MIT][license-shield]][license-url]
+[![Python 3.12][python-shield]][python-url]
+[![Tests: 71 passing][tests-shield]][tests-url]
+[![Platform][platform-shield]](#zh-getting-started)
+[![UI: 中文 | English][ui-shield]](#zh-language)
+[![Read-only][readonly-shield]](#zh-about)
+
+</div>
+
+<!-- PROJECT HEADER -->
+<br />
+<div align="center">
+  <h1 align="center">AP AutoDownload</h1>
+
+  <p align="center">
+    本机运行的应付账款邮件只读试用工具，为每张发票生成一份 PDF。
+    <br />
+    <br />
+    <a href="https://github.com/zeyongj/AP-AutoDownload/issues/new?labels=bug">报告问题</a>
+    &middot;
+    <a href="https://github.com/zeyongj/AP-AutoDownload/issues/new?labels=enhancement">功能建议</a>
+  </p>
+</div>
+
+---
+
+<details open>
+  <summary>目录</summary>
+  <ol>
+    <li>
+      <a href="#zh-about">关于项目</a>
+      <ul>
+        <li><a href="#zh-built-with">技术栈</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#zh-getting-started">快速开始</a>
+      <ul>
+        <li><a href="#zh-prerequisites">环境要求</a></li>
+        <li><a href="#zh-installation">安装</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#zh-usage">使用方法</a>
+      <ul>
+        <li><a href="#zh-language">界面语言</a></li>
+        <li><a href="#zh-data">本地数据与输出</a></li>
+        <li><a href="#zh-m365">稍后接入 Microsoft 365</a></li>
+        <li><a href="#zh-options">高级选项</a></li>
+      </ul>
+    </li>
+    <li><a href="#zh-tests">运行测试</a></li>
+    <li><a href="#zh-samples">六封样本的验收结果</a></li>
+    <li><a href="#zh-files">项目文件</a></li>
+    <li><a href="#zh-roadmap">路线图与限制</a></li>
+    <li><a href="#zh-license">许可</a></li>
+    <li><a href="#zh-contact">联系方式</a></li>
+    <li><a href="#zh-ack">致谢</a></li>
+  </ol>
+</details>
+
+---
+
+<a id="zh-about"></a>
+## 关于项目
+
+AP AutoDownload 是一款在本机运行的应付账款邮件只读试用程序。它对供应商来信分类、按票拆分，并为每张发票生成一份 PDF，附上相关报价单、工单和原邮件正文。所有处理都在本机完成，界面是一个只在 `127.0.0.1` 上提供的小网页。
+
+| 邮件内容 | 程序处理 |
+| --- | --- |
+| 发票 | 每张发票生成一份 PDF，以发票页开头 |
+| 发票 + 报价 + 工单 | 只有邮件或文件明确指向该发票时才关联支持文件 |
+| 一封邮件多张发票 | 每张发票一份 PDF，末尾都附完整邮件正文 |
+| 对账单 / 付款查询 | 只显示分类结果，本版本不会转发 |
+| 损坏、加密或归属不明的附件 | 进入待复核，在人工决定前不生成 |
+| 重复邮件或重复发票 | 依据本机台账识别，不重复生成 PDF |
+| 涉及收款账户变更的表述 | 提示通过独立渠道核实 |
+| 宣传单、通知、语音留言 | 分类并记录 |
+
+> [!IMPORTANT]
+> 本版本**不提供**过账、付款、真实发信、自动转发、移动、删除、标记已读等功能。
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+<a id="zh-built-with"></a>
+### 技术栈
+
+* [![Python][python-badge]][python-url]
+* [![SQLite][sqlite-badge]][sqlite-url]
+* [![pypdf][pypdf-badge]][pypdf-url] [![pypdfium2][pypdfium2-badge]][pypdfium2-url] [![ReportLab][reportlab-badge]][reportlab-url] [![Pillow][pillow-badge]][pillow-url]
+* [![Microsoft Graph][graph-badge]][graph-url]（只读，委托权限 `Mail.Read`）
+* [![Apple Vision][vision-badge]][vision-url]（macOS 文字识别）· Tesseract（Windows 可选文字识别）
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+---
+
+<a id="zh-getting-started"></a>
+## 快速开始
+
+<a id="zh-prerequisites"></a>
+### 环境要求
+
+* **Python 3.12**，以及 `requirements.txt` 中的依赖：Pillow、pypdf、pypdfium2 和 reportlab。
+* **macOS**（已测试）或 **Windows 11**（尚未实机验收）。
+* 可选文字识别：Mac 上有本地开发工具时，启动器会编译 Vision 识别助手；Windows 上需有 `tesseract` 命令。
+* 支持硬链接的本地磁盘，如 APFS 或 NTFS。
+
+<a id="zh-installation"></a>
+### 安装
+
+1. 获取代码：克隆仓库，或下载整个压缩包并完整解压到本机。
+   ```sh
+   git clone https://github.com/zeyongj/AP-AutoDownload.git
+   cd AP-AutoDownload
+   ```
+2. 在程序文件夹内建立名为 `.venv` 的虚拟环境并安装依赖，启动器会优先使用它。
+   ```sh
+   python3.12 -m venv .venv
+   .venv/bin/python -m pip install -r requirements.txt
+   ```
+   Windows PowerShell：
+   ```powershell
+   py -3.12 -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   ```
+3. 公司设备请由 IT 使用批准的离线 Python 包目录（`--no-index --find-links <目录>`）准备虚拟环境。程序本身不会联网安装依赖。
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+---
+
+<a id="zh-usage"></a>
+## 使用方法
+
+1. **启动。** Mac 上在 Finder 中打开程序文件夹，双击“启动只读试用.command”；Windows 11 上双击“启动只读试用.bat”。保留终端窗口。若浏览器没有自动打开，把终端显示的完整本地链接粘贴到本机浏览器。不要转发这个带有临时会话凭证的链接。
+2. **运行样本。** 先点“运行样本”。预期 6 封邮件、2 份 PDF、1 封待复核。样本完全虚构。已验收的同一批次会沿用已有文件。
+3. **导入自己的邮件。** 点“选择本地邮件”或拖入 .eml 文件。每批 1 至 50 封，单封最大 32 MiB。一次只在一台电脑、一个实例运行。请将 .msg 等格式先在获准的本机应用中另存为原始 EML。
+4. **生成 PDF。** “生成试用 PDF”默认开启。没有识别警告、归属明确且必要字段完整的发票才会自动生成。可先关闭这个选项，只看分票建议。切换设置不会重跑曾经处理过的邮件。
+5. **复核。** 在“复核工作台”核对邮件头、正文、附件原页与页序。点击“核对与生成”编辑字段，或用“手动指定一张发票”处理未知版式。使用全信统一页码。若 1、2 是第一张发票的正反页，4 是报价，5 是工单，发票填 `1,2`，支持页填 `4,5`。正文会自动附上。明确共用的支持页可以被多张发票引用。
+6. **正文中的发票。** 如果发票直接写在正文内，打开“核对与生成”，展开“仅当发票写在邮件正文时展开”，清空发票原页编号，把原文的连续发票区块粘贴进去。程序先输出该区块，最后保留邮件头和完整文字。不得用一句普通附言替代缺失的发票。
+7. **退出。** 完成后点击页顶“退出”。仅关网页不会立即关闭后台进程，本机进程闲置约 60 分钟后退出。正常退出会清理临时原信与附件。强制结束或断电可能留下操作系统临时文件。
+
+<a id="zh-language"></a>
+### 界面语言（中文 / English）
+
+* 首次打开时网页跟随浏览器或系统语言（以 `zh` 开头为中文，否则为英文）。
+* 点右上角 **EN** / **中文** 切换，本机会记住选择。
+* 程序提示（警告、复核说明、处理记录）一起切换。邮件内容、文件名和票据数据不会被翻译。
+* 终端提示跟随系统语言，可用 `python app.py --lang zh`（或 `en`）指定，也可设置 `AP_LANG=zh`。
+
+<a id="zh-data"></a>
+### 本地数据与输出
+
+* **输出目录。** 默认输出为程序文件夹同级的“试用PDF”目录，点“打开文件夹”可直接查看。目录及台账应放在仅授权人员可访问的本机磁盘，并核实该目录未被云盘同步。程序不控制操作系统的同步、备份、默认浏览器插件及设备策略。
+* **文件名。** 按开票日、物业或购方、供应商、票号、币种、金额、业务键短摘要、版本排列，例如 `20261210_Harbour-Court-P017_Northline-Mechanical_NM-1048_CAD_1260.00_2157e927_R01.pdf`。无法判断的非关键字段可能显示 `NO-DATE`、`XXX`、`NA`。发票号中的前导零保留。PDF 名称含业务信息。
+* **台账。** `.state/history.sqlite3` 是持久台账，保留原信摘要、处理动作、归档路径、文件指纹、页码及状态，不会将完整原文和附件存入台账。不要删除或重置 `.state` 来解决重复问题。需连同 PDF 一并保护和备份。程序未自行加密磁盘，请使用组织批准的受限位置和设备加密。
+* **防重。** 跨信防重使用购方、供应商、票号及附件和页次证据。字节相同的原信跳过自动分析。重发旧票会保留独立的邮件记录，证据一致时关联原文件，内容冲突暂停。重新扫描、不同法人简称等近似重发仍可能需要人工核查。
+* **出错与修复。** 程序不会覆盖现有文件，不会在重启后自动重跑暂停项。出现错误可点“暂缓此信”。修复后重新导入原信，点“重新分析”，检查后对单票选择“核对与生成”。原件本身损坏或加密时请提供完整、经授权可读的替换件。成品丢失或被修改时请先核查原归档记录。同号更正版在本版仅提示冲突，不能自动覆盖或生成新版本。
+* **PDF 内容。** PDF 先按顺序放入发票原页、报价、工单，再附邮件正文。输入附件按页渲染成图像，防止将源附件的活动内容带入成品，原附件的数字签名、交互表单和文字可选性不会保留。邮件正文用可选文字重新排版，优先用纯文本，HTML 仅提取文字，不加载外链图片，复杂表格、签名和内嵌图片可能无法完整还原。遇到缺字或关键资料缺失应核对原信并等候补件。
+* **支持的输入与文字识别。** 支持文本 PDF、常见单帧图片。Mac 有本地开发工具时启动器会编译 Apple Vision 识别助手。Windows 如已有可用的 `tesseract` 命令则调用该本机程序，缺省语言 `eng`，可设置 `AP_OCR_LANG`。识别扫描件时仍需人工确认。语音仅分类，不转写。嵌套邮件、口令保护、超限、Office 附件等交人工处理。每封上限 60 个附件、80 张源页，有转换时间和尺寸上限。
+
+<a id="zh-m365"></a>
+### 稍后接入 Microsoft 365
+
+等公司 IT 完成桌面应用注册后，打开“Microsoft 365”，在本机填租户 ID 和客户端 ID。确认后再点“登录 Microsoft 并读取本批”，在 Microsoft 页面完成组织登录和 MFA。每次仅针对当前登录者的收件箱，按收到时间取最近 50 封，跳过项也计入配额。不会读取共享邮箱和子文件夹。不会后台定时读取或自动续登。不保存密码、密钥或令牌。
+
+只读能力由当前程序和组织应用注册共同限定。`Mail.Read` 授权范围比 50 封宽，50 封限制由应用代码执行。这条路径只用模拟响应测试过，未连接真实租户。注册说明见 [IT-Graph.zh-CN.md](IT-Graph.zh-CN.md)。无需把密码、验证码、密钥、访问令牌或邮件内容交给开发者。
+
+<a id="zh-options"></a>
+### 高级选项
+
+* `python app.py --out "指定目录"` 指定输出目录。
+* `python app.py --sample` 不开网页，单独运行虚构样本。
+* `python app.py --no-browser` 只显示本机地址。
+* `AP_FONT=<TrueType 字体路径>` 指定支持正文字符的本地字体。
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+---
+
+<a id="zh-tests"></a>
+## 运行测试
+
+```sh
+.venv/bin/python -B -m unittest -q
+```
+
+Windows PowerShell：
+
+```powershell
+.\.venv\Scripts\python.exe -B -m unittest -q
+```
+
+共 71 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取以及中英文界面。
+
+---
+
+<a id="zh-samples"></a>
+## 六封样本的验收结果
+
+| 输入 | 预期 |
+| --- | --- |
+| `example.eml` | NM-1048 为第 1、2 原页和第 4、5 支持页，再加原信，共 5 页。NM-1049 为第 3 原页、第 4 支持页和原信，共 3 页 |
+| `2-oak.eml` | 同时识别对账单与付款查询，不转发 |
+| `3-coast.eml` | 附件故意损坏，需复核，不产生 PDF |
+| `4-garden.eml` | HTML 宣传单，不访问其中的外链 |
+| `5-bay.eml` | 中文付款查询，不发信 |
+| `6-office.eml` | 中文通知，不生成人工票据 |
+
+重复运行不增加 PDF。样本通过仅证明以上测试情形，不能推断真实供应商的识别准确率。首批真实来信建议先检查全部分票建议、税额、物业归属和正文完整性。
+
+---
+
+<a id="zh-files"></a>
+## 项目文件
+
+| 文件 | 用途 |
+| --- | --- |
+| `app.py` | 本机网页服务（仅 127.0.0.1）和命令行 |
+| `ui.html` | 网页界面，中英文 |
+| `i18n.py` | 界面和终端的中英文提示 |
+| `documents.py` | 邮件解析、附件、OCR、PDF 装订 |
+| `analyze.py` | 分类、分票、报价和工单匹配 |
+| `store.py`、`ledger.py` | 处理流程、防重和 SQLite 台账 |
+| `graph_reader.py` | 只读 Microsoft Graph 来源 |
+| `worker.py` | 每个进程一个受限转换任务 |
+| `ocr.m` | macOS Vision OCR 助手 |
+| `启动只读试用.command`、`启动只读试用.bat` | macOS 和 Windows 启动器 |
+| `IT-Graph.zh-CN.md`、`IT-Graph.md` | 给 IT 的 Microsoft 365 应用注册说明（中文、英文） |
+| `README.zh-CN.md`、`README.md` | 本说明的中文版和英文版 |
+| `example.eml`、`examples/` | 六封虚构样本邮件 |
+| `test_*.py` | 测试 |
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+---
+
+<a id="zh-roadmap"></a>
+## 路线图与限制
+
+- [x] 每张发票一份 PDF，附报价、工单和邮件正文
+- [x] 本机台账与防重
+- [x] 中英文界面
+- [x] 六封虚构样本验收通过
+- [ ] 用真实供应商版式测试
+- [ ] 用真实租户测试 Microsoft 365 登录
+- [ ] Windows 实机验收
+- [ ] 复杂 HTML、Office 附件和加密文件无需人工处理
+- [ ] 同号更正版自动生成新版本
+
+首批真实邮件建议先关闭“生成试用 PDF”，核对建议后再逐张生成。
+
+---
+
+<a id="zh-license"></a>
+## 许可
+
+采用 MIT 许可证发布，详见 [`LICENSE`](LICENSE)。样本邮件和 PDF 均为虚构演示数据。
+
+---
+
+<a id="zh-contact"></a>
+## 联系方式
+
+Zeyong Jin · [@zeyongj](https://github.com/zeyongj)
+
+项目地址：[https://github.com/zeyongj/AP-AutoDownload](https://github.com/zeyongj/AP-AutoDownload)
+
+---
+
+<a id="zh-ack"></a>
+## 致谢
+
+* [Best-README-Template](https://github.com/othneildrew/Best-README-Template)：本 README 的版式参考
+* [Shields.io](https://shields.io)：徽章
+* [pypdf](https://github.com/py-pdf/pypdf)、[pypdfium2](https://github.com/pypdfium2-team/pypdfium2)、[ReportLab](https://www.reportlab.com/) 和 [Pillow](https://python-pillow.org/)
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+<!-- MARKDOWN LINKS & IMAGES -->
+[license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
+[license-url]: LICENSE
+[python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
+[tests-shield]: https://img.shields.io/badge/tests-71%20passing-brightgreen.svg?style=for-the-badge
+[tests-url]: #zh-tests
+[platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge
+[ui-shield]: https://img.shields.io/badge/UI-%E4%B8%AD%E6%96%87%20%7C%20English-orange.svg?style=for-the-badge
+[readonly-shield]: https://img.shields.io/badge/mailbox-read--only-blue.svg?style=for-the-badge
+[python-badge]: https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white
+[python-url]: https://www.python.org/
+[sqlite-badge]: https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white
+[sqlite-url]: https://www.sqlite.org/
+[pypdf-badge]: https://img.shields.io/badge/pypdf-4B8BBE?style=for-the-badge
+[pypdf-url]: https://github.com/py-pdf/pypdf
+[pypdfium2-badge]: https://img.shields.io/badge/pypdfium2-306998?style=for-the-badge
+[pypdfium2-url]: https://github.com/pypdfium2-team/pypdfium2
+[reportlab-badge]: https://img.shields.io/badge/ReportLab-CC0000?style=for-the-badge
+[reportlab-url]: https://www.reportlab.com/
+[pillow-badge]: https://img.shields.io/badge/Pillow-2D3E50?style=for-the-badge
+[pillow-url]: https://python-pillow.org/
+[graph-badge]: https://img.shields.io/badge/Microsoft%20Graph-0078D4?style=for-the-badge&logo=microsoft&logoColor=white
+[graph-url]: https://learn.microsoft.com/graph/
+[vision-badge]: https://img.shields.io/badge/Apple%20Vision-000000?style=for-the-badge&logo=apple&logoColor=white
+[vision-url]: https://developer.apple.com/documentation/vision
+[lang-en-off]: https://img.shields.io/badge/English-view-lightgrey.svg?style=for-the-badge
+[lang-zh-on]: https://img.shields.io/badge/%E4%B8%AD%E6%96%87-%E5%BD%93%E5%89%8D-1f6feb.svg?style=for-the-badge
