@@ -2,6 +2,21 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.8.0] - 2026-12-15
+
+### Requests and review / 申请与复核
+
+- [#7](https://github.com/zeyongj/AP-AutoDownload/issues/7) Check Petty Cash, Employee Reimbursement and Cheque Request forms for missing receipts, individual amount differences and incorrect totals. Keep unresolved cases in review. 新增零用金、员工报销和支票申请，自动核对收据完整性、逐笔金额及总额，存疑时暂缓。
+- [#8](https://github.com/zeyongj/AP-AutoDownload/issues/8) Maintain a private payroll review list. A match pauses generation even if all amounts balance. Record the payroll check and reference before releasing a hold. 新增私有薪资复核名单。姓名匹配时即使金额全部相符也暂缓生成，解除前须确认已核实并记录核对编号。
+- [#9](https://github.com/zeyongj/AP-AutoDownload/issues/9) Download verified PDFs from the viewer. An optional [private team pilot](docs/TEAM.md) supports EML imports, shared history, a dashboard and two roles without Graph. 预览窗口支持下载校验通过的 PDF。可选的[内网团队模式](docs/TEAM.md#zh)无需接入 Graph，支持导入 EML、共享历史与仪表盘，区分录入员和复核员。
+- [#10](https://github.com/zeyongj/AP-AutoDownload/issues/10) Add six fictional requests. The full batch on a fresh ledger yields 26 emails, 10 PDFs, 29 pages and 11 emails for review including one payroll hold. 新增 6 封虚构申请。空台账运行全部样本后有 26 封邮件、10 份 PDF、29 页和 11 封待复核，其中 1 封因薪资复核暂缓。
+
+### Upgrade / 升级
+
+Back up the ledger and PDF archive together before upgrading. Fresh installations have an empty payroll review list. Sample 22 demonstrates a hold using a fictional name. Keep employee names and payroll references private. The public demo disables imports, PDF downloads and list management. A shared service requires a separate deployment behind an approved identity gateway.
+
+升级前请一并备份台账与 PDF。新安装的薪资复核名单为空，第 22 封样本使用虚构姓名演示暂缓。请妥善保护员工姓名和核对编号。公开演示禁用导入、成品下载及名单管理。共享服务须在获批的身份验证网关后单独部署。
+
 ## [0.7.0] - 2026-12-15
 
 ### Auto Download

@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.7.0][version-shield]][version-url]
+[![Version 0.8.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
@@ -26,7 +26,7 @@
   <h1 align="center">Auto Download</h1>
 
   <p align="center">
-    A local, read-only trial tool that turns accounts payable emails into one PDF per invoice.
+    Review accounts payable emails, split invoices, reconcile receipts and create PDFs with read-only access to your mail.
     <br />
     <br />
     <a href="https://zeyongj.github.io/AP-AutoDownload/demo/"><strong>View the demo »</strong></a>
@@ -40,11 +40,11 @@
 
 ---
 
-**[Download v0.7.0](https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.7.0)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
+**[Download v0.8.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.0/Auto-Download-v0.8.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
 
 ![Auto Download dashboard with synthetic data](docs/dashboard.png)
 
-**First run** — Start the local app and select **Run 20 samples** on the dashboard. A clean ledger shows 20 emails, 8 PDFs, 21 pages and 7 emails for review. Open a recent file to browse its pages or select **Needs review** to investigate exceptions.
+**First run** — Launch the local app and select **Run 26 samples** on the dashboard. With an empty ledger, expect 26 emails, 10 PDFs, 29 pages and 11 emails for review, including one payroll hold. Open a finished PDF to preview or download it.
 
 <details>
   <summary>Table of Contents</summary>
@@ -67,6 +67,9 @@
     <li>
       <a href="#en-usage">Usage</a>
       <ul>
+        <li><a href="#en-claims">Request and receipt checks</a>
+        <li><a href="#en-payroll">Payroll review list</a>
+        <li><a href="#en-team">Browser access without Microsoft 365</a>
         <li><a href="#en-language">Interface language</a></li>
         <li><a href="#en-data">Local data and output</a></li>
         <li><a href="#en-m365">Microsoft 365 (later)</a></li>
@@ -75,7 +78,7 @@
     </li>
     <li><a href="#en-tests">Running the tests</a></li>
     <li><a href="#en-size">Code size</a></li>
-    <li><a href="#en-samples">Expected results for the 20 samples</a></li>
+    <li><a href="#en-samples">Expected results for the 26 samples</a></li>
     <li><a href="#en-files">Project files</a></li>
     <li><a href="#en-roadmap">Roadmap and limits</a></li>
     <li><a href="#en-license">License</a></li>
@@ -89,13 +92,14 @@
 <a id="en-about"></a>
 ## About The Project
 
-Auto Download is a local, read-only trial tool for an accounts payable mailbox. It classifies vendor emails, splits invoices and builds one PDF per invoice, with the related quote, service order and the original email body. Everything runs on your own computer, through a small web page served only on `127.0.0.1`.
+Auto Download classifies accounts payable emails, splits invoices and checks requests against receipts in a browser. The default app runs on `127.0.0.1` and can process local files without connecting a mailbox. An optional [private team mode](#en-team) supports a shared workspace.
 
 | Email content | What the program does |
 | --- | --- |
 | Invoice | One PDF per invoice, starting with the invoice pages |
 | Invoice + quote + service order | Links the supporting documents only when the email or documents name the invoice clearly |
 | Several invoices in one email | One PDF per invoice, each with the full email body at the end |
+| Petty Cash, Employee Reimbursement, Cheque Request | Checks receipt coverage, individual amounts, totals and payroll holds |
 | Statement / payment inquiry | Shown as a classification only. This version never forwards anything |
 | Damaged, encrypted or unclear attachments | Held for review; nothing is generated until a person decides |
 | Same email or invoice again | Recognized from the local ledger; no duplicate PDF |
@@ -158,9 +162,9 @@ Auto Download is a local, read-only trial tool for an accounts payable mailbox. 
 <a id="en-demo"></a>
 ## Demo
 
-[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.7.0/Auto-Download-demo.html). The demo replays fictional data. It cannot sign in, read your files, send email or write to your archive.
+[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
 
-1. Select **Run 20 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
+1. Select **Run 26 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
 2. In **PDF library**, search for `000817`. Different suppliers used the same number, one in EUR and one in CAD. Select either file and use the arrow keys or page controls to inspect the invoice and the email at the end.
 3. In **Review**, search for `AM-0058`. Compare the original, linked resend and held revision. Switch languages to check that invoice data stays unchanged.
 
@@ -191,12 +195,41 @@ The sources are in `docs/src/`. After changing them or the version, rebuild with
 ## Usage
 
 1. **Start it.** On a Mac, open the program folder in Finder and double-click `启动只读试用.command` ("start read-only trial"). On Windows 11, double-click `启动只读试用.bat`. Keep the Terminal window open. If the browser does not open, paste the full local link shown in Terminal into a browser on this computer. Do not share that link: it carries a temporary session key.
-2. **Run the samples.** In **Import email** click **Run samples**. Expect 20 emails, 8 PDFs, 21 pages and 7 emails for review on a clean ledger. All samples are fictional. A batch that was already accepted reuses its existing files.
+2. **Run the samples.** In **Import email** click **Run samples**. Compare the batch with the [26 expected results](#en-samples). Running the same batch again reuses existing files.
 3. **Load your own email.** Click **Choose local email** or drag in `.eml` files: 1 to 50 per batch, up to 32 MiB each. Run one instance on one computer at a time. Save `.msg` and other formats as original EML first with an approved app on this computer.
-4. **Generate PDFs.** **Create trial PDFs** is on by default. Only invoices with no recognition warnings, clear attachments and all required fields are generated automatically. Turn it off to see the suggested split only. Changing the setting does not re-run emails that were already processed.
+4. **Generate PDFs.** **Create trial PDFs** is on by default. Automatic generation requires complete fields, clear evidence and no unresolved warnings or holds. Requests also need to pass the [three receipt checks](#en-claims). Turn it off to review first. Changing the setting does not re-run processed emails.
 5. **Review.** In **Review**, check the headers, body, original attachment pages and page order. Use **Check and generate** to edit fields, or **Specify one invoice by hand** for unknown layouts. Page numbers are counted across the whole email. Example: pages 1 and 2 are the front and back of the first invoice, 4 is a quote and 5 a service order: enter invoice pages `1,2` and supporting pages `4,5`. The email body is added automatically. Supporting pages that clearly belong to several invoices can be used by each of them.
 6. **Invoices in the email body.** If the invoice is written in the email body, open **Check and generate**, expand **Open only if the invoice is written in the email body**, clear the invoice page numbers and paste the continuous invoice block there. The program outputs that block first and keeps the headers and full text at the end. A short covering note cannot stand in for a missing invoice.
 7. **Exit.** Click **Exit** in the navigation area when done. Closing the tab alone does not stop the background process right away; it stops after about 60 idle minutes (not while timed reads are on). A normal exit cleans up the temporary copies of emails and attachments. A forced stop or power loss may leave operating system temporary files.
+
+<a id="en-claims"></a>
+### Check the request and receipts
+
+For **Petty Cash**, **Employee Reimbursement** or **Cheque Request**, open the message in **Review** and compare the form and receipts with the three results.
+
+| Check | How to verify it |
+| --- | --- |
+| All receipts included | Match each form line to a distinct receipt reference and check the expected count. Several receipts can appear on one page. Investigate extra or duplicate references. |
+| Individual amounts match | Compare each claimed amount with the paid amount on the corresponding receipt in the same currency. Swapped amounts can hide behind a correct total. |
+| Total is accurate | Add the form lines and receipt amounts separately. Both sums must equal the requested amount. |
+
+For scans, use **Check evidence** to view and zoom original pages while entering the rows. When clearly readable originals disagree, obtain corrected evidence and import the new message. Enter the form rows and actual receipt amounts separately with their references and source pages, then recheck. Leave missing evidence, mixed currencies and unresolved differences on hold. Automatic generation requires one clear form, complete fields, all three checks passing and no outstanding concerns. The PDF contains the form first, then the receipts and the email.
+
+<a id="en-payroll"></a>
+### Maintain the payroll review list
+
+1. Open **Review list** and paste one name per line in `Last, First Middle` order. Put the comma after the entire family name. New installations start with an empty list. Sample 22 uses a fictional name to demonstrate a hold without adding it to your list.
+2. The app checks the payee, message headers and body, filenames and extracted page text. A name match triggers **Check with payroll administrator** even when all amounts balance. Confirm identity and the payment route independently. A name in a forwarded message may refer to someone else.
+3. When payroll clears the case, confirm the check and enter an internal reference of 3–80 characters. Keep personal and salary details out of the reference. Releasing the hold leaves PDF generation and payment approval as separate decisions.
+
+Changing the list rechecks active, analyzed emails. Reimport and re-analyze older messages to check them against new names. Removing a name leaves existing holds in place.
+
+<a id="en-team"></a>
+### Use the browser without Microsoft 365
+
+Local import works directly with authorized `.eml` exports. For a shared dashboard, history, review list and PDF archive, see the [private team pilot guide](docs/TEAM.md). The pilot requires an approved HTTPS identity gateway and a single host with private storage. No service is deployed by installing the package.
+
+**Everyone in the workspace can see active emails, attachments, history and finished PDFs.** In team mode, files transfer to the private host. The `entry` role can import, check, hold, preview and download. The `reviewer` role also manages the list, releases holds and can generate PDFs manually. Team mode disables mailbox connections and sample runs. Use separate workspaces for teams that cannot share records.
 
 <a id="en-language"></a>
 ### Interface language (中文 / English)
@@ -210,13 +243,13 @@ The sources are in `docs/src/`. After changing them or the version, rebuild with
 ### Local data and output
 
 * **Upgrade and isolation.** Back up the ledger and archive together. Old files stay where they are. Reusing a prior `--state` preserves registered paths. Samples enter your selected ledger. Use separate `--state` and `--out` folders for live trials and for each personal Microsoft identity.
-* **Page previews.** Open a finished PDF in Review or PDF library. The app verifies its registered SHA-256 digest and renders one page locally. Check your backups if the file is missing, replaced or on hold. Completed counts include files later placed on hold. They do not measure payments or approvals.
+* **Preview and download.** Open a file in **Review** or **PDF library** and choose **Download PDF** in the viewer. The app verifies the registered SHA-256 digest and blocks downloads of held, missing or changed files. Protect the extra copy in your browser’s download folder. A later hold cannot recall it. Dashboard counts include files later held and do not measure approvals or payments.
 * **Output folder.** PDFs go to `test/` inside the project, e.g. `AP-AutoDownload/test` by default. **Open folder** shows it. Keep it, and the ledger, on a local disk that only authorized people can reach, and check that it is not synced to a cloud drive. The program does not control the operating system's sync, backup, default browser extensions or device policies.
 * **File names.** Invoice date, property or buyer, vendor, invoice number, currency, amount, a short business key, version, for example `20261210_Harbour-Court-P017_Northline-Mechanical_NM-1048_CAD_1260.00_2157e927_R01.pdf`. Non-critical fields that cannot be determined may show `NO-DATE`, `XXX` or `NA`. Leading zeros in invoice numbers are kept. PDF names contain business information.
-* **Ledger.** `.state/history.sqlite3` is the permanent ledger: email digests, actions, archive paths, file fingerprints, page numbers and status. It does not store full email text or attachments. Do not delete or reset `.state` to "fix" duplicates. Protect and back it up together with the PDFs. The program does not encrypt the disk itself; use an approved restricted location and device encryption.
+* **Ledger.** `.state/history.sqlite3` is the permanent ledger: email digests, actions, archive paths, file fingerprints, page numbers and status. It does not store full email text or attachments. Do not delete or reset `.state` to "fix" duplicates. Protect and back it up together with the PDFs. The program does not encrypt the disk itself; use an approved restricted location and device encryption. Review list names and release references are stored in plain text in the ledger. Keep the ledger, actual rosters and downloads out of the repository.
 * **Duplicates.** Checks across emails use the buyer, vendor, invoice number and attachment and page evidence. Emails with identical bytes skip automatic analysis. A resent old invoice keeps its own email record and links to the original file when the evidence matches; conflicting content is paused. Near-duplicates such as rescans or different short company names may still need a manual check.
 * **Errors and fixes.** The program never overwrites existing files and does not re-run paused items after a restart. When something goes wrong, click **Hold this email**. After fixing it, import the original email again, click **Re-analyze**, check, then choose **Check and generate** for the single invoice. If the original itself is damaged or encrypted, supply a complete, authorized, readable replacement. If an output file is missing or changed, check the original archive record first. A corrected invoice with the same number is only flagged as a conflict in this version; it cannot overwrite or create a new version automatically.
-* **PDF contents.** Each PDF contains the invoice pages, then the quote and service order, then the email body. Attachment pages are rendered as images so active content is not carried over; digital signatures, interactive forms and text selection from the source are not kept. The email body is re-typeset as selectable text, preferring plain text; HTML is reduced to text and external images are never loaded, so complex tables, signatures and inline images may not be fully reproduced. If characters are missing or key information is absent, check the original email and wait for the vendor to send it.
+* **PDF contents.** Each invoice PDF contains the invoice pages, then the quote and service order, then the email body. Attachment pages are rendered as images so active content is not carried over; digital signatures, interactive forms and text selection from the source are not kept. The email body is re-typeset as selectable text, preferring plain text; HTML is reduced to text and external images are never loaded, so complex tables, signatures and inline images may not be fully reproduced. If characters are missing or key information is absent, check the original email and wait for the vendor to send it.
 * **Supported input and OCR.** Text PDFs and common single-frame images. On macOS the launcher compiles an Apple Vision OCR helper when developer tools exist. On Windows an installed `tesseract` command is used (`AP_OCR_LANG`, default `eng`). Scanned results always need a person to check. Voice messages are classified, not transcribed. Nested emails, password protection, oversized items and Office attachments go to manual handling. Each email is limited to 60 attachments and 80 source pages, with conversion time and size limits.
 
 <a id="en-m365"></a>
@@ -265,7 +298,7 @@ On Windows PowerShell:
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-Automated tests cover analysis, PDF building, the ledger, the Microsoft Graph reader, the Chinese/English interface, and the PDF documents and the demo (current version, no real email addresses). They run automatically on macOS, Windows and Ubuntu on pull requests, main and version tags. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+Automated tests cover receipt checks, payroll holds, team permissions, analysis, PDF building, the ledger, the Microsoft Graph reader, the Chinese/English interface, and the PDF documents and the demo (current version, no real email addresses). They run automatically on macOS, Windows and Ubuntu on pull requests, main and version tags. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ---
 
@@ -276,19 +309,19 @@ Run `python docs/count_lines.py` in a Git checkout to count the current sources.
 
 | Kind | Files | Lines | Non-blank |
 | --- | ---: | ---: | ---: |
-| Program (Python) | 8 | 3,512 | 3,216 |
-| Interface (HTML, CSS, JavaScript) | 1 | 693 | 692 |
+| Program (Python) | 12 | 4,481 | 4,096 |
+| Interface (HTML, CSS, JavaScript) | 1 | 1,126 | 1,124 |
 | macOS text recognition (Objective-C) | 1 | 21 | 21 |
 | Launchers (macOS, Windows) | 2 | 115 | 113 |
-| Automatic tests (Python) | 11 | 2,281 | 2,009 |
-| PDF, demo and sample builders (Python) | 4 | 725 | 640 |
-| Documentation (Markdown) | 11 | 1,455 | 1,056 |
-| **Program total** | **12** | **4,341** | **4,042** |
+| Automatic tests (Python) | 17 | 3,175 | 2,806 |
+| PDF, demo and sample builders (Python) | 5 | 900 | 792 |
+| Documentation (Markdown) | 12 | 1,792 | 1,293 |
+| **Program total** | **16** | **5,743** | **5,354** |
 
 ---
 
 <a id="en-samples"></a>
-## Expected results for the 20 samples
+## Expected results for the 26 samples
 
 | Input | Expected |
 | --- | --- |
@@ -304,6 +337,12 @@ Run `python docs/count_lines.py` in a Git checkout to count the current sources.
 | 13–15 | Hold a bank change, a body invoice and an unassigned work order. |
 | 16 | Mixed statement and invoice. Only invoice and email pages enter the PDF. |
 | 17–20 | Hold ambiguous currency and a missing page. Classify credit and voicemail. |
+| 21 · PC-101 | Petty Cash. Two receipts total CAD 23.10. One 4-page PDF. |
+| 22 · ER-102 | Employee Reimbursement. CAD 54.60 balances. A fictional name triggers a payroll hold. |
+| 23 · CQ-103 | Cheque Request. Two receipts total CAD 59.85. One 4-page PDF. |
+| 24 · PC-104 | One of two receipts is missing. Request the CAD 25.20 receipt. |
+| 25 · ER-105 | CAD 26.25 and 42.00 are swapped. The individual check fails despite a correct CAD 68.25 total. |
+| 26 · CQ-106 | Receipts total CAD 42.00. The form requests CAD 43.00, a CAD 1.00 difference. |
 
 Running again adds no PDFs. Passing the samples proves only these cases, not recognition accuracy on real vendors. For the first real emails, check every suggested split, the tax amounts, the property and the completeness of the body.
 
@@ -319,6 +358,10 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 | `i18n.py` | Chinese/English messages for the interface and console |
 | `documents.py` | Email parsing, attachments, OCR, PDF building |
 | `analyze.py` | Classification, invoice grouping, quote and service order matching |
+| `claims.py`, `review.py` | Request detection, receipt reconciliation and manual review |
+| `payroll.py` | Payroll review list and name matching |
+| `team.py`, [`docs/TEAM.md`](docs/TEAM.md) | Private team configuration, roles and pilot guide |
+| `tools/build_claim_examples.py` | Build fictional samples 21–26 |
 | `store.py`, `ledger.py` | Processing, duplicate checks and the SQLite ledger |
 | `graph_reader.py` | Read-only Microsoft Graph source |
 | `worker.py` | One limited conversion job per process |
@@ -327,7 +370,7 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 | `IT-Graph.md`, `IT-Graph.zh-CN.md` | Microsoft 365 app registration request for IT (English, Chinese) |
 | `docs/` | Documentation, user manual and management report as PDFs; sources in `docs/src/`, built by `docs/build_pdfs.py` |
 | `README.md`, `README.zh-CN.md` | This guide in English and Chinese |
-| `example.eml`, `examples/` | 20 fictional sample emails |
+| `example.eml`, `examples/` | 26 fictional sample emails |
 | `test_*.py` | Tests |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -340,7 +383,9 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 - [x] One PDF per invoice with quote, service order and email body
 - [x] Local ledger with duplicate checks
 - [x] Chinese/English interface
-- [x] Accepted on the 20 fictional samples
+- [x] Accepted on the 26 fictional samples
+- [x] Three receipt checks, payroll review list and PDF downloads
+- [ ] Validate team access and backup recovery in an approved private environment
 - [ ] Test with real vendor layouts
 - [ ] Test Microsoft 365 sign-in with a real tenant
 - [ ] Test Windows on a real machine
@@ -361,7 +406,7 @@ Distributed under the MIT License. See [`LICENSE`](LICENSE) for details. The sam
 <a id="en-contact"></a>
 ## Contact
 
-Zeyong Jin · [@zeyongj](https://github.com/zeyongj)
+[@zeyongj](https://github.com/zeyongj)
 
 Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/zeyongj/AP-AutoDownload)
 
@@ -381,8 +426,8 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.7.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.7.0
+[version-shield]: https://img.shields.io/badge/version-0.8.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.8.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge
