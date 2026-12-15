@@ -56,6 +56,12 @@ class Docs(unittest.TestCase):
             with self.subTest(file=path.name):
                 self.assertEqual(unsafe_addresses(path.read_text(encoding='utf-8', errors='ignore')), [])
 
+    def test_demo_matches_current_version(self):
+        page = (ROOT / 'docs' / 'demo' / 'index.html').read_text(encoding='utf-8')
+        self.assertIn(f'"version": "{app.VERSION}"', page, 'run: python docs/build_demo.py')
+        self.assertIn('window.fetch=', page)
+        self.assertNotIn('/tmp', page)
+
     def test_sources_exist_for_every_pdf(self):
         build = (ROOT / 'docs' / 'build_pdfs.py').read_text(encoding='utf-8')
         for name in PDFS:

@@ -29,6 +29,9 @@
     A local, read-only trial tool that turns accounts payable emails into one PDF per invoice.
     <br />
     <br />
+    <a href="https://zeyongj.github.io/AP-AutoDownload/demo/"><strong>View the demo »</strong></a>
+    <br />
+    <br />
     <a href="https://github.com/zeyongj/AP-AutoDownload/issues/new?labels=bug">Report Bug</a>
     &middot;
     <a href="https://github.com/zeyongj/AP-AutoDownload/issues/new?labels=enhancement">Request Feature</a>
@@ -53,6 +56,7 @@
         <li><a href="#en-installation">Installation</a></li>
       </ul>
     </li>
+    <li><a href="#en-demo">Demo</a></li>
     <li><a href="#en-docs">Documents (PDF)</a></li>
     <li>
       <a href="#en-usage">Usage</a>
@@ -140,6 +144,19 @@ AP AutoDownload is a local, read-only trial tool for an accounts payable mailbox
    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
 3. On company devices, IT should prepare the environment from an approved offline package folder with `--no-index --find-links <folder>`. The program itself never installs packages from the internet.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+<a id="en-demo"></a>
+## Demo
+
+**[Open the demo](https://zeyongj.github.io/AP-AutoDownload/demo/)**: the real interface, running in your browser on the six fictional sample emails. Click **Run samples**, then open **Review** to see the invoices, the PDFs and the email that needs review. Switch between English and Chinese at the top right.
+
+The demo has no server. It cannot read a mailbox, sign in, save files or send anything; those buttons explain what they would do. Every name, address and amount in it is fictional.
+
+To show it without internet, download [`docs/demo/index.html`](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/demo/index.html) and double-click it. After changing the program or the samples, rebuild it with `python docs/build_demo.py`.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -236,7 +253,7 @@ On Windows PowerShell:
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-117 tests cover analysis, PDF building, the ledger, the Microsoft Graph reader, the Chinese/English interface, and the PDF documents (current version, no real email addresses). They run automatically on macOS, Windows and Ubuntu for every push. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+118 tests cover analysis, PDF building, the ledger, the Microsoft Graph reader, the Chinese/English interface, and the PDF documents and the demo (current version, no real email addresses). They run automatically on macOS, Windows and Ubuntu for every push. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ---
 
@@ -251,9 +268,9 @@ Lines in the files tracked by git, for version 0.6.0. Recount with `python docs/
 | Interface (HTML, CSS, JavaScript) | 1 | 326 | 326 |
 | macOS text recognition (Objective-C) | 1 | 21 | 21 |
 | Launchers (macOS, Windows) | 2 | 115 | 113 |
-| Automatic tests (Python) | 9 | 1,821 | 1,594 |
-| PDF builder and tools (Python) | 2 | 236 | 204 |
-| Documentation (Markdown) | 10 | 1,506 | 1,101 |
+| Automatic tests (Python) | 9 | 1,827 | 1,599 |
+| PDF and demo builders (Python) | 3 | 426 | 373 |
+| Documentation (Markdown) | 10 | 1,542 | 1,125 |
 | **Program total** | **12** | **3,671** | **3,389** |
 
 The interface file is dense (about 150 characters per line), so its line count understates its size. Blank lines are left out of the "non-blank" column.

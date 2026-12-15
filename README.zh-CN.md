@@ -29,6 +29,9 @@
     本机运行的应付账款邮件只读试用工具，为每张发票生成一份 PDF。
     <br />
     <br />
+    <a href="https://zeyongj.github.io/AP-AutoDownload/demo/"><strong>查看演示 »</strong></a>
+    <br />
+    <br />
     <a href="https://github.com/zeyongj/AP-AutoDownload/issues/new?labels=bug">报告问题</a>
     &middot;
     <a href="https://github.com/zeyongj/AP-AutoDownload/issues/new?labels=enhancement">功能建议</a>
@@ -53,6 +56,7 @@
         <li><a href="#zh-installation">安装</a></li>
       </ul>
     </li>
+    <li><a href="#zh-demo">演示</a></li>
     <li><a href="#zh-docs">文档（PDF）</a></li>
     <li>
       <a href="#zh-usage">使用方法</a>
@@ -140,6 +144,19 @@ AP AutoDownload 是一款在本机运行的应付账款邮件只读试用程序�
    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
 3. 公司设备请由 IT 使用批准的离线 Python 包目录（`--no-index --find-links <目录>`）准备虚拟环境。程序本身不会联网安装依赖。
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+---
+
+<a id="zh-demo"></a>
+## 演示
+
+**[打开演示](https://zeyongj.github.io/AP-AutoDownload/demo/)**：真实的程序界面，在你的浏览器里用 6 封虚构样本邮件运行。点 **运行样本**，再打开 **复核工作台**，就能看到拆好的发票、生成的 PDF 和需要复核的邮件。右上角可以切换中英文。
+
+演示版没有后台服务，不能读取邮箱、登录、保存文件或发送任何东西；点这些按钮时会说明真实程序会做什么。里面所有名称、地址和金额都是虚构的。
+
+没有网络时，下载 [`docs/demo/index.html`](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/demo/index.html) 后双击即可打开。修改程序或样本后，运行 `python docs/build_demo.py` 重新生成。
 
 <p align="right">(<a href="#readme-top">回到顶部</a>)</p>
 
@@ -236,7 +253,7 @@ Windows PowerShell：
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-共 117 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取、中英文界面，以及 PDF 文档（版本号正确、没有真实邮箱地址）。每次推送都会在 macOS、Windows 和 Ubuntu 上自动运行。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
+共 118 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取、中英文界面，以及 PDF 文档和演示（版本号正确、没有真实邮箱地址）。每次推送都会在 macOS、Windows 和 Ubuntu 上自动运行。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
@@ -251,9 +268,9 @@ Windows PowerShell：
 | 界面（HTML、CSS、JavaScript） | 1 | 326 | 326 |
 | macOS 文字识别（Objective-C） | 1 | 21 | 21 |
 | 启动器（macOS、Windows） | 2 | 115 | 113 |
-| 自动测试（Python） | 9 | 1,821 | 1,594 |
-| PDF 生成和工具（Python） | 2 | 236 | 204 |
-| 文档（Markdown） | 10 | 1,506 | 1,101 |
+| 自动测试（Python） | 9 | 1,827 | 1,599 |
+| PDF 和演示生成（Python） | 3 | 426 | 373 |
+| 文档（Markdown） | 10 | 1,542 | 1,125 |
 | **程序合计** | **12** | **3,671** | **3,389** |
 
 界面文件写得很紧凑（平均每行约 150 个字符），所以它的行数偏低，不代表工作量小。"不含空行"一列去掉了空白行。

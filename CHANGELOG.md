@@ -11,6 +11,7 @@ All notable changes to AP AutoDownload. Versions follow [Semantic Versioning](ht
 - Plain-language documentation, user manual (English and Chinese) and a summary report for management, as PDFs in `docs/`.
 - Tests that check the PDFs show the current version and that no file in the repository holds a real email address.
 - Code size in the READMEs and the management report, counted by `docs/count_lines.py`.
+- Click-through demo in `docs/demo/` (built by `docs/build_demo.py`): the real interface replaying the six fictional samples in any browser, with no server, sign-in or saving.
 
 ### Changed
 - Reads run in the background. The page stays usable during a read, including a 1000-email start-of-month batch and while waiting for the Microsoft sign-in. Only one read runs at a time; a timed read that falls due during another read waits a minute.
