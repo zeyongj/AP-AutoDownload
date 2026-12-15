@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AP AutoDownload</title>
+<title>Auto Download</title>
 <link rel="icon" href="data:,">
 <style>
 :root{--ink:#153143;--muted:#587080;--line:#d9e4e7;--green:#00695b;--light:#eaf6f2;--navy:#0c4244;--gold:#8d510b}
@@ -10,8 +10,7 @@
 button,input,select,textarea{font:inherit;color:inherit}button{display:inline-flex;align-items:center;gap:6px;justify-content:center;padding:8px 14px;cursor:pointer;border:1px solid #cad9dd;border-radius:7px;background:#fff;font-size:13px;font-weight:550;transition:.12s}button:hover{background:#f0f7f5;border-color:#7dad9f}
 button.primary{color:#fff;background:var(--green);border-color:var(--green)}button.primary:hover{background:#07584f}button.subtle{border:0;color:var(--green);background:transparent;padding:6px}button.subtle:hover{background:var(--light)}button:disabled{opacity:.45;cursor:default}
 button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #67b9ac;outline-offset:2px}
-h1,h2,h3,p{margin:0}h1{font-size:27px;letter-spacing:-.6px;line-height:1.4}h2{font-size:18px;line-height:1.4}h3{font-size:15px}h1,h2,h3,b,strong{font-weight:630}p{margin:7px 0}small,.muted{color:var(--muted);font-size:12px}.subtitle{color:var(--muted);font-size:14px}header,.brand,nav,.row,.group,.line,.toolbar{display:flex;align-items:center}header{min-height:68px;padding:0 3.3%;border-bottom:1px solid var(--line);background:white;gap:40px}.brand{font-weight:650;font-size:18px;gap:10px;white-space:nowrap}.logo{width:34px;height:34px;display:grid;place-items:center;background:var(--green);color:#fff;border-radius:10px}.logo svg{width:23px;height:23px}nav{align-self:stretch;gap:8px}nav button{padding:0 13px;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);height:100%;font-size:14px;white-space:nowrap}nav button.current{border-color:var(--green);color:var(--green)}header>.group{margin-left:auto}.group{gap:10px;flex-wrap:wrap}.row{gap:14px;justify-content:space-between;flex-wrap:wrap}.line{gap:9px}.status{display:inline-flex;align-items:center;gap:7px;color:var(--green);font-size:12px}.status:before{content:'';width:7px;height:7px;background:#098e76;border-radius:50%}
-main{max-width:1190px;margin:0 auto;padding:34px 32px 50px}.sectionTitle{margin:0 0 21px}.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(290px,1fr);gap:20px;align-items:stretch}
+h1,h2,h3,p{margin:0}h1{font-size:27px;letter-spacing:-.6px;line-height:1.4}h2{font-size:18px;line-height:1.4}h3{font-size:15px}h1,h2,h3,b,strong{font-weight:630}p{margin:7px 0}small,.muted{color:var(--muted);font-size:12px}.subtitle{color:var(--muted);font-size:14px}.brand,.row,.group,.line,.toolbar{display:flex;align-items:center}.group{gap:10px;flex-wrap:wrap}.row{gap:14px;justify-content:space-between;flex-wrap:wrap}.line{gap:9px}.sectionTitle{margin:0 0 21px}.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(290px,1fr);gap:20px;align-items:stretch}
 .panel,.detail,.list{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 4px #1c405205;min-width:0}.padded{padding:23px 25px}.drop{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;background:#f6fbf9;border:1.5px dashed #8abdb0;border-radius:10px;padding:33px 14px;margin:2px 0 19px}.drop.active{background:#dcf4ec;border-color:#00695b}.drop h2{font-size:19px}.drop p{margin:0;color:var(--muted);font-size:13px}.drop svg{width:54px;height:54px;color:var(--green);margin:3px 0}.drop button{margin-top:10px;padding:9px 24px;font-size:14px}.drop small{font-size:11.5px}.tiny{font-size:11.5px;color:var(--muted)}
 hr{border:0;border-top:1px solid var(--line);margin:20px 0}.setting{display:flex;align-items:flex-start;gap:10px;margin:16px 0 14px;cursor:pointer}.setting small,.setting b{display:block}.setting b{font-size:14px}.setting small{margin-top:2px}input[type=checkbox]{accent-color:var(--green);width:16px;height:16px;flex:none;margin:4px 0 0}code,.path{font:12px/1.65 Menlo,Consolas,monospace;color:#345363;overflow-wrap:anywhere}.path{background:#f2f6f7;padding:11px 13px;border-radius:7px;margin:8px 0;display:block}.policies{display:flex;align-items:center;gap:10px;color:#405e65;font-size:13px;margin:18px 1px}.policies svg{width:18px;flex:none}
 .tag{display:inline-block;padding:3px 8px;border-radius:5px;background:#ecf2f5;color:#495f72;font-size:11.5px;white-space:nowrap;font-weight:560}.green{background:#e1f2ec;color:var(--green)}.amber{background:#fff1d9;color:var(--gold)}.tag.blue{background:#e7f1fb;color:#206396}.notice{background:#edf7f3;padding:13px 16px;border-radius:8px;font-size:13px;color:#235b51;overflow-wrap:anywhere;margin:12px 0}.notice.amber{background:#fff6e6;color:#864c09}.notice.bad{background:#fff0ed;color:#932f20}.gap{margin-top:16px}
@@ -20,18 +19,230 @@ details{border-top:1px solid var(--line);padding:11px 0}summary{font-weight:580;
 label.input{display:block;min-width:0;font-size:13px;font-weight:560}label.input input,label.input textarea,label.input select{display:block;width:100%;min-width:0;background:#fff;border:1px solid #ccdce1;border-radius:6px;font-size:14px;font-weight:420;margin:6px 0 0;padding:9px 11px}textarea{resize:vertical;min-height:100px}.form{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:16px 0}.connect{max-width:760px;margin:auto}.scroller{overflow:auto}
 table{border-collapse:collapse;width:100%;text-align:left;font-size:13px;min-width:680px}th,td{padding:12px 16px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;max-width:420px}th{font-size:12px;color:#466070;background:#f5f8f9}td:nth-child(1){white-space:nowrap}tr:last-child td{border:0}
 dialog{border:1px solid var(--line);width:min(650px,96vw);max-height:92vh;padding:0;border-radius:12px;color:var(--ink)}dialog::backdrop{background:#18304070}.modalhead{position:sticky;top:0;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line);z-index:2}.modalbody{padding:18px 22px}.big{width:min(840px,97vw)}.big .modalbody{padding:0}.big img{width:100%;display:block}.banner{max-width:1126px;margin:12px auto 0}.progress{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9;display:flex;gap:10px;align-items:center;width:max-content;max-width:94vw;color:#fff;background:#123e42;padding:12px 18px;border-radius:9px;box-shadow:0 5px 20px #112c4230}.spinner{height:17px;width:17px;border-radius:50%;border:2px solid #ffffff88;border-top-color:white;animation:spin .9s linear infinite;flex:none}@keyframes spin{to{transform:rotate(360deg)}}[hidden]{display:none!important}.busy main,.busy header{pointer-events:none;opacity:.74}
-@media(max-width:960px){header{gap:15px}header>.group .status{display:none}nav{gap:2px}nav button{font-size:13px;padding:0 9px}main{padding:24px 17px 38px}.padded{padding:18px}.hero{gap:12px}.work{grid-template-columns:235px minmax(0,1fr);gap:12px}.detail{padding:17px}.drop h2{font-size:17px}}
-@media(max-width:730px){header{padding:10px 15px 0;display:grid;grid-template-columns:1fr auto;gap:3px}nav{grid-row:2;grid-column:1/-1;justify-content:space-between;height:45px}header>.group{grid-column:2;grid-row:1}.hero,.work,.form{grid-template-columns:1fr}.scroll{max-height:230px}h1{font-size:22px}.padded{padding:17px}.drop{padding:23px 8px}main{padding:18px 13px}.brand{font-size:17px}.modalbody{padding:15px}.banner{margin:10px}.letter{padding:10px 15px}.toolbar{margin-bottom:12px}}
+/* Workspace shell */
+:root{--rail:236px;--ink:#17283f;--muted:#53667d;--line:#dfe6ef;--green:#1856c6;--light:#eaf2ff;--navy:#12223b;--gold:#874600}
+body{background:#f5f7fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding-left:var(--rail)}
+header{display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;width:var(--rail);padding:30px 16px 18px;overflow-y:auto;color:#e5edfb;background:#11233d;z-index:3}
+.brand{padding:0 7px;gap:10px;letter-spacing:-.45px;line-height:1.3;font-size:18px;font-weight:680;color:white}
+.brand small{letter-spacing:.4px;font-size:11px;color:#b2c7e1;display:block;margin-top:3px;font-weight:500}
+i[data-icon],.ico,.logo{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.ico{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle}
+.logo{width:38px;height:38px;border-radius:12px;background:#367af4;box-shadow:0 4px 12px #0002;color:white}
+.logo svg{width:25px;height:25px;stroke-width:2.2}
+nav{display:grid;gap:6px;align-self:stretch;margin:38px 0}
+header button{background:transparent;border:none;border-radius:9px;color:#c6d5e8;min-height:46px;gap:12px;justify-content:flex-start;font-weight:510;font-size:14px;padding:10px 14px;white-space:nowrap}
+header button:hover{background:#223957;color:white}
+nav button.current{background:#245fd3;color:white;font-weight:610}
+nav [data-route="graph"]{margin-top:16px}
+#badge{margin-left:auto;text-align:center;min-width:22px;border-radius:7px;color:#ffdd93;background:#ffffff19;font-size:12px}
+.railbottom{margin-top:auto;border-top:1px solid #ffffff22;padding:20px 5px 0}
+.railbottom>div{display:flex;justify-content:space-between;margin-top:8px}
+.railbottom button{font-size:13px;padding:7px 9px;gap:6px}
+.status{display:flex;color:#c9dae9;font-size:12px;gap:9px;padding:0 9px;align-items:center}
+.status:before{content:"";width:7px;height:7px;border-radius:50%;background:#51dfb2;box-shadow:0 0 0 4px #51dfb214;flex:none}
+main{max-width:1350px;margin:auto;padding:36px clamp(22px,3vw,54px) 52px}
+button{min-height:40px;border-color:#ccd7e5;border-radius:9px;font-weight:580;transition:background-color .14s,border-color .14s,color .14s}
+button:hover{background:#f5f9ff;border-color:#99b7e6}
+button.primary{background:#195bd3;border-color:#195bd3;box-shadow:0 2px 4px #15499d1c}
+button.primary:hover{background:#1249af}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #3897ff;outline-offset:2px}
+h1,.toolbar h1{font-size:30px;letter-spacing:-.9px;font-weight:680}
+h2{font-size:17px;letter-spacing:-.25px}
+.toolbar{margin-bottom:23px}
+.subtitle{margin:4px 0 0;font-size:14px}
+.panel,.detail,.list,.metric{border-radius:15px;box-shadow:0 2px 5px #20335304,0 6px 22px #20335303}
+.banner{max-width:none;margin:0}
+.detail,.list,.panel{min-width:0;overflow-wrap:anywhere}
+.detail .headline,.detail .meta{line-height:1.5}
+.tag.green,.notice.green{color:#096349;background:#e2f6ee}
+.tag.blue,.letter.on{color:#184594;background:#eaf2ff}
+.letter.on{box-shadow:inset 3px 0 #2168db}
+.letter:hover{background:#f3f7fd}
+.listtop button,.subtle,.letter{min-height:36px}
+.listtop input{font-size:14px}
+.drop{background:#f6f9ff;border-color:#94b2dc}
+.drop.active{background:#eaf2ff;border-color:#0a58ca}
+.reviewbox{background:#eff5fe}
+.detail .call{padding:17px}
+summary{padding:4px 0}
+/* Dashboard */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.metric{background:white;border:1px solid var(--line);display:grid;gap:4px;padding:18px 20px}
+.metric .key{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:580;color:#3e526b}
+.metric .mark{display:grid;place-items:center;width:35px;height:35px;border-radius:11px;flex-shrink:0}
+.metric strong{font-size:33px;line-height:1.24;letter-spacing:-1px;margin-top:7px}
+.metric small{font-weight:430}
+.metric:nth-child(1) .mark{background:#e7efff;color:#2260d1}
+.metric:nth-child(2) .mark{background:#ddf6ed;color:#08755c}
+.metric:nth-child(3) .mark{background:#f0eaff;color:#7245c6}
+.metric:nth-child(4) .mark{background:#fff1d9;color:#995409}
+button.metric{justify-content:stretch;text-align:left;position:relative}
+.metric .linkmark{position:absolute;right:18px;bottom:15px;color:var(--green)}
+.overview{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(290px,1fr);gap:18px;margin:20px 0}
+.panelhead{min-height:68px;padding:12px 22px;border-bottom:1px solid #eaf0f6;gap:8px}
+.panelhead .subtle{font-size:13px}
+#distribution{padding:16px 22px 20px}
+.donut{height:146px;width:146px;margin:0 auto 18px;position:relative;display:grid;place-items:center}
+.donut svg{position:absolute;width:100%;height:100%;inset:0;transform:rotate(-90deg)}
+.donut div{text-align:center;line-height:1.25}
+.donut b{display:block;font-size:30px;letter-spacing:-1px}
+.legend{display:grid;gap:8px}
+.legend>div{display:flex;align-items:center;gap:9px;font-size:13px;color:#40536c}
+.legend span{flex:auto}
+.dot{height:9px;width:9px;border-radius:3px}
+#breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 32px;margin-top:20px;font-size:13px}
+#breakdown .row{gap:4px}
+progress{display:block;width:100%;height:6px;border:0;border-radius:10px;background:#eef2f7;margin-top:6px;accent-color:#4381e7}
+progress::-webkit-progress-bar{background:#eef2f7;border-radius:10px}
+progress::-webkit-progress-value{background:#4381e7;border-radius:10px}
+progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
+#intro{margin-top:20px;padding:36px 8%;display:flex;gap:8%;background:linear-gradient(110deg,#eef5ff,#fff 85%);align-items:center}
+#intro h2{font-size:21px}
+#intro p{max-width:560px;margin:8px 0 17px;color:var(--muted)}
+.illustration{position:relative;flex:none;width:136px;height:132px;border-radius:50%;background:#deebff;display:grid;place-items:center}
+.illustration i{position:absolute}
+.illustration .ico{width:78px;height:78px;stroke-width:1;fill:white;color:#537ed1;transform:rotate(9deg)}
+.illustration i:nth-child(2){left:-4px;bottom:10px}
+.illustration i:nth-child(2) .ico{width:63px;height:63px;fill:#649cff;color:#1353bc;transform:rotate(-13deg)}
+.illustration i:last-child{bottom:17px;right:12px;border:4px solid #deebff;border-radius:50%;background:#078965;padding:5px}
+.illustration i:last-child .ico{width:22px;height:22px;fill:none;stroke-width:3;color:white;transform:none}
+.blank{padding:36px 20px;text-align:center;color:var(--muted);font-size:14px}
+.blank svg{display:block;margin:0 auto 12px;width:32px;height:32px;color:#7690ae}
+/* Library */
+.filterline label{display:flex;align-items:center;gap:9px;color:var(--muted);flex:1}
+.filterline input{font-size:14px;border:none;min-width:0;flex:1;padding:9px 0}
+.pager{padding:16px;justify-content:flex-end;border-top:1px solid var(--line)}
+.pdfrow{background:transparent;display:flex;align-items:center;gap:13px;min-width:0;text-align:left;width:100%;border:0;border-radius:0;padding:13px 22px;min-height:68px}
+.pdfrow:not(:last-child){border-bottom:1px solid #edf1f6}
+.pdfrow:last-child{border-radius:0 0 14px 14px}
+.pdfrow:disabled{opacity:.88}
+.pdfrow:focus-visible{outline-offset:-4px}
+.pdfrow .doc{display:grid;place-items:center;background:#ffeded;color:#ba4544;border-radius:10px;width:36px;height:39px;flex:none}
+.pdfrow .doc svg{height:21px;width:21px}
+.pdfrow .file{flex:1;min-width:0}
+.file b,.file small{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.file b{font-size:14px;letter-spacing:-.1px;font-weight:600}
+.file small{font-weight:420;font-size:12px;margin-top:2px}
+.pdfrow .money{font-weight:590;color:#2d425b;white-space:nowrap}
+.pdfrow>.ico{color:#577393}
+#pdfList .file small,.reviewbox .file small{white-space:normal;overflow-wrap:anywhere}
+.reviewbox .pdfrow{padding:12px 0}
+#dialog.viewer{width:min(1040px,96vw);background:#e4ebf4;overflow:hidden}
+.viewer .modalhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 20px}
+.viewer h2{font-size:14px;overflow-wrap:anywhere}
+.viewer .tools{grid-column:1/-1;display:flex;gap:10px;align-items:center;justify-content:center}
+.tools output{min-width:80px;text-align:center;font-size:13px}
+#canvas{overflow:auto;height:min(72vh,920px);text-align:center;padding:14px;overscroll-behavior:contain}
+#canvas img{display:block;margin:auto;width:100%;max-width:870px;box-shadow:0 2px 15px #152c5125}
+#zoom[aria-pressed="true"]{background:var(--light);color:var(--green)}
+#canvas.zoom img{width:max(145%,900px);max-width:1500px}
+@media(max-width:1160px){
+ .metric{padding:15px}.stats{gap:10px}.metric .key{gap:6px}.pdfrow{padding:13px 16px;gap:10px}.metric .linkmark{display:none}
+}
+@media(max-width:960px){
+ body{padding:0}header{position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;width:100%;padding:14px 16px 9px;overflow:visible}
+ .brand{padding:0}.brand small{display:inline;margin-left:8px}.logo{width:33px;height:33px}
+ nav{grid-row:2;grid-column:1/-1;display:flex;overflow-x:auto;gap:4px;margin:0;padding:3px}
+ header button{min-height:42px;font-size:13px;gap:7px;padding:8px 11px}
+ nav [data-route="graph"]{margin-top:0}
+ .railbottom{border:0;display:flex;padding:0;margin:0;align-items:center}.railbottom>div{margin:0}
+ main{padding:24px 18px 38px}.padded{padding:18px}.hero{gap:12px}.work{grid-template-columns:245px minmax(0,1fr);gap:12px}.detail{padding:17px}
+}
+@media(max-width:760px){
+ .hero,.work,.form,.overview{grid-template-columns:minmax(0,1fr)}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .scroll{max-height:225px}.status,.brand small,.illustration{display:none}
+ h1,.toolbar h1{font-size:25px}.padded{padding:17px}.drop{padding:23px 8px}
+ main{padding:19px 14px 40px}.brand{font-size:16px}.modalbody{padding:15px}
+ .letter{padding:11px 15px}.toolbar{margin-bottom:16px}.toolbar button,.railbottom button,nav button,.listtop button{min-height:44px}
+ .toolbar .group{gap:7px}.toolbar button{padding:8px 11px}
+ #intro{padding:22px}#intro h2{font-size:18px}
+ .metric{padding:14px;gap:2px}.metric .mark{width:28px;height:28px;border-radius:8px}.metric .key{font-size:12px}
+ .metric strong{font-size:28px}.metric small{font-size:11px}.panelhead{padding:11px 16px;min-height:58px}
+ #distribution{display:flex;flex-wrap:wrap;align-items:center;gap:19px;justify-content:center;padding:20px 16px}
+ .donut{margin:0;width:124px;height:124px}.legend{flex:1;min-width:130px}
+ #breakdown{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+ .viewer .modalhead{padding:10px 13px;gap:6px}.viewer .tools{gap:5px}.tools button{padding:7px 10px}
+ #canvas{padding:7px;height:65dvh}
+ .pdfrow .money{font-size:12px}.pdfrow .file b{font-size:13px}.pdfrow>.ico{display:none}
+ #pdfList .pdfrow,.reviewbox .pdfrow{flex-wrap:wrap}#pdfList .file,.reviewbox .file{min-width:65%}
+}
+@media(max-width:540px){
+ nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0}
+ nav button{padding:6px 2px;gap:4px;font-size:12px;justify-content:center}
+ nav button svg.ico{width:16px}
+ nav #badge{margin-left:0;min-width:17px}
+ nav [data-route="graph"]{font-size:11px}
+ header{gap:5px;padding:8px 12px 10px}
+ .viewer h2{overflow:auto;max-height:3em}
+}
+@media(max-width:390px){nav button i[data-icon]{display:none}.railbottom button{padding:5px}.brand{gap:7px;font-size:15px}.metric{padding:10px}.metric .mark{display:none}.pdfrow .doc{display:none}.toolbar button{font-size:12px;padding:7px 9px}.railbottom button i{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-<div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h10l4 4v14H5zM14 3v6h5M9 13h6m-6 4h4"/></svg></span><span data-i18n="brand"></span><small id="ver" class="muted" style="margin-left:8px;font-weight:400"></small></div>
-<nav><button onclick="go('start')" data-i18n="navImport"></button><button onclick="go('results')" data-i18n="navReview"></button><button onclick="go('history')" data-i18n="navHistory"></button><button onclick="go('graph')">Microsoft 365</button></nav>
-<div class="group"><span class="status" data-i18n="statusLocal"></span><button class="subtle" id="langBtn" onclick="toggleLang()" title="切换语言 / Switch language" aria-label="切换语言 / Switch language"></button><button class="subtle" onclick="stopAsk()" data-i18n="exit"></button></div></header>
-<div id="alerts" role="alert" class="banner"></div>
+ <div class="brand"><span class="logo" data-icon="download"></span><div><span data-i18n="brand"></span><small id="ver"></small></div></div>
+ <nav aria-label="Main">
+  <button data-route="dashboard"><i data-icon="dashboard"></i><span data-i18n="dashboard"></span></button>
+  <button data-route="start"><i data-icon="import"></i><span data-i18n="navImport"></span></button>
+  <button data-route="results"><i data-icon="review"></i><span data-i18n="navReview"></span><b id="badge" hidden></b></button>
+  <button data-route="library"><i data-icon="folder"></i><span data-i18n="library"></span></button>
+  <button data-route="history"><i data-icon="history"></i><span data-i18n="navHistory"></span></button>
+  <button data-route="graph"><i data-icon="ms"></i>Microsoft 365</button>
+ </nav>
+ <div class="railbottom">
+  <span class="status" data-i18n="statusLocal"></span>
+  <div><button id="langBtn" onclick="toggleLang()" aria-label="切换语言 / Switch language"></button><button onclick="stopAsk()"><i data-icon="exit"></i><span data-i18n="exit"></span></button></div>
+ </div>
+</header>
 <main>
-<section id="start">
+<div id="alerts" role="alert" class="banner"></div>
+<section id="dashboard">
+ <div class="toolbar">
+   <div><h1 data-i18n="dashboard"></h1><p class="subtitle" data-i18n="dashSub"></p></div>
+   <div class="group">
+     <button onclick="loadFiles(null)" id="homeSample"><i data-icon="play"></i><span data-i18n="runBatch"></span></button>
+     <button class="primary" onclick="go('start')"><i data-icon="plus"></i><span data-i18n="navImport"></span></button>
+   </div>
+ </div>
+ <div id="stats" class="stats" aria-live="polite"></div>
+ <div id="verification" class="notice amber" hidden></div>
+ <div id="intro" class="panel" hidden>
+   <div class="illustration" aria-hidden="true"><i data-icon="paper"></i><i data-icon="mail"></i><i data-icon="check"></i></div>
+   <div><h2 data-i18n="introTitle"></h2><p data-i18n="introText"></p>
+   <button class="primary" onclick="loadFiles(null)"><i data-icon="play"></i><span data-i18n="runBatch"></span></button></div>
+ </div>
+ <div class="overview">
+   <div class="panel">
+     <div class="row panelhead"><h2 data-i18n="recent"></h2><button class="subtle" onclick="go('library')"><span data-i18n="viewAll"></span><i data-icon="arrow"></i></button></div>
+     <div id="recent"></div>
+   </div>
+   <div class="panel">
+     <div class="row panelhead"><h2 data-i18n="sessionStatus"></h2><small data-i18n="session"></small></div>
+     <div id="distribution"></div>
+   </div>
+ </div>
+ <div id="category" class="panel padded">
+   <div class="row"><h2 data-i18n="categories"></h2><small data-i18n="multi"></small></div>
+   <div id="breakdown"></div>
+ </div>
+</section>
+<section id="library" hidden>
+ <div class="toolbar">
+   <div><h1 data-i18n="library"></h1><p class="subtitle" data-i18n="librarySub"></p></div>
+   <button onclick="folder()"><i data-icon="folder"></i><span data-i18n="openFolder"></span></button>
+ </div>
+ <div class="panel">
+  <div class="row panelhead filterline">
+   <label><i data-icon="search"></i><input type="search" maxlength="200" id="pdfSearch" data-i18n-aria="findPdf" data-i18n-ph="findPdf"></label>
+   <small id="resultCount" aria-live="polite"></small>
+  </div>
+  <div id="pdfList"></div>
+  <div class="group pager" id="pager" hidden><button id="libPrev" data-i18n="prev"></button><button id="libNext" data-i18n="next"></button></div>
+ </div>
+</section>
+<section id="start" hidden>
 <div class="sectionTitle"><h1 data-i18n="startTitle"></h1><p class="subtitle" data-i18n="startSub"></p></div>
 <div class="hero">
 <div class="panel padded">
@@ -72,13 +283,19 @@ dialog{border:1px solid var(--line);width:min(650px,96vw);max-height:92vh;paddin
 <dialog id="dialog"></dialog><div class="progress" id="pending" hidden role="status"><i class="spinner"></i><span id="progress"></span></div>
 <script>
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const key=location.hash.slice(1)||sessionStorage.getItem('ap-readonly');
-if(key){sessionStorage.setItem('ap-readonly',key);history.replaceState(null,'','/')}
+const key=location.hash.slice(1)||sessionStorage.getItem('auto-download');
+if(key){sessionStorage.setItem('auto-download',key);history.replaceState(null,'','/')}
 // 界面文字 / UI strings. {0} {1} are filled in by t().
 const I18N={
-zh:{title:'应付账款 · 本地只读试用',brand:'应付账款',navImport:'导入邮件',navReview:'复核工作台',navHistory:'处理记录',statusLocal:'本机运行 · 只读试用',exit:'退出',langSwitch:'EN',
+zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导入邮件',navReview:'复核工作台',navHistory:'处理记录',statusLocal:'本机运行 · 只读',exit:'退出',langSwitch:'EN',
+ dashboard:'仪表盘',library:'PDF 文件库',dashSub:'应付账款邮件与本地归档概览',runBatch:'运行 20 封样本',
+ introTitle:'从虚构邮件开始',introText:'试一试拆票、识别重发邮件和处理异常。样本会写入本机台账，PDF 生成选项沿用导入页的设置。无需登录邮箱。',
+ recent:'最近生成的 PDF',viewAll:'查看全部',sessionStatus:'处理状态',session:'本次会话',categories:'邮件分类',multi:'累计统计，一封邮件可有多个标签',
+ librarySub:'选择文件逐页查看，已完成的归档在重启后仍可查阅。',findPdf:'搜索文件名、供应商或票号',prev:'上一页',next:'下一页',hasPdf:'已生成 PDF',emails:'封邮件',
+ totalMail:'邮件总数',totalPdf:'生成 PDF',totalPages:'归档总页数',unique:'累计去重原信',allTime:'台账累计',
+ heldFiles:'累计件数包含 {0} 份待核实的成品。请检查本机原归档件，预览已暂停。',noFiles:'没有匹配的文件',emptyPdfs:'生成的发票 PDF 将显示在这里。',pdfRange:'第 {0}–{1} 项，共 {2} 份',zoom:'缩放',openingPage:'正在核验并渲染本机 PDF…',pageDescription:'{0} 第 {1} 页',
  startTitle:'从本地邮件开始',startSub:'识别发票、报价与工单，按票拆分并生成试用 PDF。',dropTitle:'将 .eml 邮件拖到这里',dropLimit:'一次最多 50 封，每封不超过 32 MiB',pickFiles:'选择本地邮件',pickNote:'可多选。原始文件保持不变。',
- sampleTitle:'先用 6 封虚构邮件试跑',sampleSub:'包括一信两票、付款查询和一个损坏的附件。',runSample:'运行样本',settingsTitle:'本次处理设置',autoTitle:'生成试用 PDF',autoSub:'只处理信息完整、归属明确的发票。关闭后只分析，逐张确认时仍可生成。',
+ sampleTitle:'先用 20 封虚构邮件试跑',sampleSub:'包括一信多票、重发、修订、缺页及收款资料变更。',runSample:'运行样本',settingsTitle:'本次处理设置',autoTitle:'生成试用 PDF',autoSub:'只处理信息完整、归属明确的发票。关闭后只分析，逐张确认时仍可生成。',
  ocrTitle:'按需使用本地 OCR',ocrChecking:'检查本机识别组件…',ocrOn:'仅在文本不足时识别。扫描结果必须人工复核。',ocrOff:'未找到本地识别组件。扫描件仍可手工核对并分组。',
  outTitle:'输出目录',openFolder:'打开文件夹 ↗',outNote:'一张发票一份文件，完整正文置于最后。已有文件不会被覆盖。',policy:'本地导入不连接邮箱。程序不会转发、标记、移动或删除原邮件。',
  openPdfFolder:'打开试用 PDF 目录',importMore:'继续导入',searchPh:'搜索主题、发件人或票号',searchAria:'搜索邮件',
@@ -105,12 +322,18 @@ zh:{title:'应付账款 · 本地只读试用',brand:'应付账款',navImport:'�
  totals:'累计 {0} 封原信，{1} 份已登记成品。下表显示最近 250 条事件。',thTime:'时间（本机）',thMail:'邮件摘要',thAction:'动作',thInfo:'说明',noRecords:'尚无记录。',
  exitTitle:'退出本地试用',exitBody:'程序将清理本次会话的临时邮件和附件，保留试用 PDF 和本机处理记录。关闭网页本身不会立即结束程序。',confirmExit:'确认退出',cancel:'取消',exited:'已退出本地试用',canClose:'可以关闭此页面。',checking:'检查本机环境',sep:'、',
  labels:{INVOICE:'发票',QUOTE:'报价','SERVICE ORDER':'工单',STATEMENT:'对账单',INQUIRY:'付款查询',UNKNOWN:'未识别',CREDIT:'贷项',NOTICE:'通知',FLYER:'宣传单',VOICE:'语音','PRO FORMA':'形式发票',RECEIPT:'收据','PURCHASE ORDER':'采购单'}},
-en:{title:'AP AutoDownload · Local read-only trial',brand:'Accounts Payable',navImport:'Import email',navReview:'Review',navHistory:'History',statusLocal:'Running locally · read-only trial',exit:'Exit',langSwitch:'中文',
+en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImport:'Import email',navReview:'Review',navHistory:'History',statusLocal:'Local · Read-only',exit:'Exit',langSwitch:'中文',
+ dashboard:'Dashboard',library:'PDF library',dashSub:'Accounts payable email and local archives',runBatch:'Run 20 samples',
+ introTitle:'Start with a sample inbox',introText:'Try splitting invoices, matching resends and reviewing exceptions. Samples enter your local ledger and use the PDF settings on the import page. No sign-in required.',
+ recent:'Recent PDFs',viewAll:'View all',sessionStatus:'Processing status',session:'This session',categories:'Email categories',multi:'All time · One email can have several labels',
+ librarySub:'Select an archived file to preview its pages, even after a restart.',findPdf:'Search file, vendor or invoice #',prev:'Previous page',next:'Next page',hasPdf:'With PDF',emails:'Emails',
+ totalMail:'Total emails',totalPdf:'PDFs generated',totalPages:'Archived pages',unique:'All time · Unique emails',allTime:'All time',
+ heldFiles:'Totals include {0} files awaiting verification. Check the original archive. Preview is paused for those files.',noFiles:'No files match your search.',emptyPdfs:'Your invoice PDFs will appear here.',pdfRange:'{0}–{1} of {2} PDFs',zoom:'Zoom',openingPage:'Checking and rendering your local PDF…',pageDescription:'{0}, page {1}',
  startTitle:'Start with local email',startSub:'Find invoices, quotes and service orders, split them per invoice and create trial PDFs.',dropTitle:'Drop .eml files here',dropLimit:'Up to 50 emails at a time, 32 MiB each',pickFiles:'Choose local email',pickNote:'You can select several. Original files are not changed.',
- sampleTitle:'Try 6 fictional emails first',sampleSub:'Includes one email with two invoices, a payment inquiry and a damaged attachment.',runSample:'Run samples',settingsTitle:'Settings for this run',autoTitle:'Create trial PDFs',autoSub:'Only complete invoices with clear attachments are processed. When off, emails are only analyzed; you can still generate invoices one by one.',
+ sampleTitle:'Try 20 fictional emails',sampleSub:'Includes split invoices, resends, revisions and missing pages.',runSample:'Run samples',settingsTitle:'Settings for this run',autoTitle:'Create trial PDFs',autoSub:'Only complete invoices with clear attachments are processed. When off, emails are only analyzed; you can still generate invoices one by one.',
  ocrTitle:'Use local OCR when needed',ocrChecking:'Checking the local OCR component…',ocrOn:'Runs only when a page has too little text. Scanned results must be reviewed by a person.',ocrOff:'No local OCR component found. Scanned pages can still be checked and grouped by hand.',
  outTitle:'Output folder',openFolder:'Open folder ↗',outNote:'One file per invoice, with the full email body at the end. Existing files are never overwritten.',policy:'Local import does not connect to any mailbox. The program never forwards, flags, moves or deletes the original emails.',
- openPdfFolder:'Open trial PDF folder',importMore:'Import more',searchPh:'Search subject, sender or invoice number',searchAria:'Search emails',
+ openPdfFolder:'Open folder',importMore:'Import more',searchPh:'Subject, sender or invoice #',searchAria:'Search emails',
  graphTitle:'Microsoft 365 read-only connection',graphSub:'The Microsoft sign-in page opens only after you click the button. Not needed for the offline trial.',graphScope:'Inbox and all subfolders · everything new since the last read',graphTag:'Read-only',
  graphIds:'Ask IT for the two IDs of the dedicated desktop app. Do not enter your mailbox password or any secret here. The two IDs and the shared mailbox address are kept only on this computer, and sign-in tokens are never written to disk.',mailboxLabel:'Shared AP mailbox address (leave blank to read your own mailbox)',tenantLabel:'Directory (tenant) ID',clientLabel:'Application (client) ID',
  graphNotice:'The app only reads the raw emails. It never marks them as read, moves or deletes them. It reads the inbox and all its subfolders: the latest 50 on the first read, then everything received since the last read (up to 1000 per read; the rest continues next time). Once a week it also looks back over the last 7 days to catch emails that were moved into a subfolder or dragged back into the inbox later. Reading a shared mailbox needs IT to approve Mail.Read.Shared and your account to have read access to that mailbox. Reading runs in the background, so you can keep reviewing other emails.',graphConsent:'I have my organization’s approval and agree to this read.',graphGo:'Sign in to Microsoft and read this batch',graphNow:'Read now',
@@ -150,10 +373,10 @@ async function toggleLang(){
  lang=lang==='zh'?'en':'zh';localStorage.setItem('ap-lang',lang);applyLang();msg('');
  // 重新取回当前会话，使服务端提示也换成新语言 / reload the session so server messages switch too.
  try{const r=await call('info');mails=r.session||mails}catch(e){}
- if(current==='results')show();if(current==='history')run(t('readingHistory'),historyPage);if(current==='graph')graphNote();autoView();
+ if(current==='results')show();if(current==='history')run(t('readingHistory'),historyPage);if(current==='graph')graphNote();autoView();refreshArchive();
 }
 const tag=(name,color='')=>'<span class="tag '+color+'">'+esc(name)+'</span>';
-let conf={}, mails=[], selected=0,only=false,loading=false, current='start',editIndex=0;
+let conf={}, mails=[], selected=0,only=false,loading=false, current='dashboard',editIndex=0;
 const opts=()=>({auto:$('auto').checked,ocr:$('ocr').checked});
 async function call(path,data={},binary=false){
  const resp=await fetch('/'+path,{method:'POST',cache:'no-store',headers:{'X-AP-Key':key||'','X-Lang':lang,'Content-Type':binary?'message/rfc822':'application/json','X-Auto':opts().auto?'1':'0','X-OCR':opts().ocr?'1':'0'},body:binary?data:JSON.stringify(data)});
@@ -167,9 +390,152 @@ async function run(text,fn){
  try{await fn()}catch(e){const message=e.message==='Failed to fetch'?t('disconnected'):e.message;if($('dialog').open&&$('editerr')){$('editerr').textContent=message;$('editerr').hidden=false}else{msg(message,'bad');window.scrollTo(0,0)}}
  finally{$('pending').hidden=!reading;if(reading)progress(t('readingBg'));document.body.classList.remove('busy');loading=false}
 }
+// All icons, chart data and page previews stay on this computer.
+const paths={
+ download:'M12 3v12m-5-5 5 5 5-5M4 14v5q0 2 2 2h12q2 0 2-2v-5',
+ dashboard:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ import:'M3 8v12h18V8M3 8l5 4m13-4-5 4M12 3v11m-3-3 3 3 3-3',
+ review:'M9 5H5v16h14V5h-4M9 3h6v4H9zm-1 11 3 3 5-6',
+ folder:'M3 6q0-2 2-2h5l2 3h7q2 0 2 2v9q0 2-2 2H5q-2 0-2-2zM3 11h18',
+ history:'M3 4v6h6M3 10a9 9 0 1 1 2 8m7-11v5l3 2',
+ ms:'M3 4l8-1v8H3zM14 3l7-1v9h-7zM3 14h8v7l-8-1zM14 14h7v8l-7-1z',
+ exit:'M10 4H4v16h6M9 12h12m-4-4 4 4-4 4',
+ plus:'M5 12h14M12 5v14',play:'M6 4v16l13-8z',arrow:'M4 12h16m-6-6 6 6-6 6',
+ mail:'M3 5h18v14H3zM3 6l9 7 9-7',
+ paper:'M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4',
+ sheets:'M8 3h12v14H8zM4 7v14h12',
+ check:'M5 12l5 5 9-10',eye:'M2 12q10-16 20 0-10 16-20 0M9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0',
+ search:'M16 16l5 5M3 10a7 7 0 1 0 14 0 7 7 0 0 0-14 0',
+ left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',zoom:'M16 16l5 5M3 10a7 7 0 1 0 14 0 7 7 0 0 0-14 0M7 10h6m-3-3v6'
+};
+function icon(k){return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'}
+document.querySelectorAll('[data-icon]').forEach(i=>i.innerHTML=icon(i.dataset.icon));
+const routes=Array.from(document.querySelectorAll('[data-route]'));
+routes.forEach(n=>n.onclick=()=>go(n.dataset.route));
+function updateBadge(){
+ const n=mails.filter(waiting).length;
+ $('badge').hidden=!n;
+ $('badge').textContent=n;
+ return n
+}
+function queue(){
+ $('q').value='';only=true;selected=mails.findIndex(waiting);go('results')
+}
+function metric(symbol,label,n,scope,action=''){
+ const content='<span class="key"><span class="mark">'+icon(symbol)+'</span>'+esc(t(label))+'</span><strong>'+n.toLocaleString()+'</strong><small>'+esc(t(scope))+'</small>';
+ return action?'<button class="metric" onclick="'+action+'">'+content+'<span class="linkmark">'+icon('arrow')+'</span></button>':'<div class="metric">'+content+'</div>'
+}
+function drawSession(){
+ const groups=[['hasPdf','#2968dc',0],['needReview','#e99b27',0],['linked','#8656cd',0],['classified','#149878',0]];
+ for(const m of mails)groups[waiting(m)?1:m.filesMade.length?0:m.invoices.some(i=>i.result)?2:3][2]++;
+ let at=0,arcs='',legend='';
+ for(const [k,c,n] of groups){
+  const a=n*100/(mails.length||1);
+  if(n)arcs+='<circle cx="60" cy="60" r="51" pathLength="100" stroke="'+c+'" stroke-dasharray="'+Math.max(.01,a-(a===100?0:Math.min(.65,a*.05)))+' 100" stroke-dashoffset="-'+at+'"/>';
+  at+=a;
+  legend+='<div><i class="dot" style="background:'+c+'"></i><span>'+esc(t(k))+'</span><b>'+n+'</b></div>'
+ }
+ $('distribution').innerHTML='<div class="donut"><svg viewBox="0 0 120 120" fill="none" stroke-width="13" aria-hidden="true"><circle stroke="#edf2fa" cx="60" cy="60" r="51"/>'+arcs+'</svg><div><b>'+mails.length+'</b><small>'+esc(t('emails'))+'</small></div></div><div class="legend">'+legend+'</div>'
+}
+async function dashboard(){
+ const d=await call('dashboard'), pending=updateBadge();
+ $('stats').innerHTML=metric('mail','totalMail',d.mail,'unique')+metric('paper','totalPdf',d.files,'allTime',"go('library')")+metric('sheets','totalPages',d.pages,'allTime')+metric('review','needReview',pending,'session',pending?'queue()':'');
+ $('verification').hidden=!d.held;
+ $('verification').textContent=t('heldFiles',d.held);
+ $('intro').hidden=!!d.mail;
+ $('homeSample').hidden=!d.mail;
+ $('category').hidden=!d.labels.length;
+ $('breakdown').innerHTML=d.labels.map(s=>'<div><div class="row"><span>'+esc(lab(s.label))+'</span><b>'+s.n+'</b></div><progress aria-label="'+esc(lab(s.label))+'" value="'+s.n+'" max="'+d.mail+'"></progress></div>').join('');
+ drawSession();
+ fileButtons('recent',d.recent)
+}
+function fileButtons(container,files){
+ const node=$(container);
+ node.replaceChildren();
+ if(!files.length){
+  node.innerHTML='<div class="blank">'+icon('folder')+esc(t(container==='pdfList'&&$('pdfSearch').value?'noFiles':'emptyPdfs'))+'</div>';
+  return
+ }
+ for(const f of files){
+  const b=document.createElement('button');
+  // Fall back to the full stored name for non-standard names. Never infer amounts for the ledger.
+  const p=f.name.split('_'),standard=p.length===8&&p[7]==='R01.pdf';
+  const title=standard?p[2].replaceAll('-',' ')+' · '+p[3]:f.name;
+  const money=standard&&p[4]!=='XXX'&&p[5]!=='NA'?p[4]+' '+p[5]:'';
+  const extra=container==='recent'?t('pageCount',f.pages)+' · '+(standard?p[1].replaceAll('-',' '):f.source):f.name;
+  const held=f.review==='WAIT';
+  b.className='pdfrow';b.title=f.name;b.disabled=held;
+  b.innerHTML='<span class="doc">'+icon('paper')+'</span><span class="file"><b>'+esc(title)+'</b><small>'+esc(extra)+'</small></span>'+(held?tag(t('toVerify'),'amber'):'<span class="money">'+esc(money)+'</span>'+icon('eye'));
+  b.onclick=()=>openPdf(f);
+  node.append(b)
+ }
+}
+let searchTimer,listSeq=0;
+async function library(offset=0){
+ const seq=++listSeq;
+ const r=await call('outputs',{search:$('pdfSearch').value,offset});
+ if(seq!==listSeq)return;
+ fileButtons('pdfList',r.items);
+ const end=offset+r.items.length;
+ $('resultCount').textContent=t('pdfRange',r.total?offset+1:0,end,r.total);
+ $('pager').hidden=!offset&&end>=r.total;
+ $('libPrev').disabled=!offset;$('libNext').disabled=end>=r.total;
+ const turn=n=>{window.scrollTo(0,0);library(n).catch(readFailed)};
+ $('libPrev').onclick=()=>turn(Math.max(0,offset-24));
+ $('libNext').onclick=()=>turn(end)
+}
+$('pdfSearch').oninput=()=>{
+ ++listSeq;clearTimeout(searchTimer);searchTimer=setTimeout(()=>library().catch(readFailed),180)
+};
+function openPdf(file){
+ const d=$('dialog');
+ modal(file.name,'<div id="canvas" tabindex="0" role="region" aria-label="'+esc(t('library'))+'"></div>');
+ d.className='viewer';
+ d.querySelector('.modalhead').insertAdjacentHTML('beforeend','<div class="tools"><button id="previousPage" aria-label="'+esc(t('prev'))+'">'+icon('left')+'</button><output id="pageCounter"></output><button id="nextPage" aria-label="'+esc(t('next'))+'">'+icon('right')+'</button><button id="zoom" aria-pressed="false">'+icon('zoom')+esc(t('zoom'))+'</button></div>');
+ const canvas=$('canvas'),left=$('previousPage'),right=$('nextPage');
+ let currentPage=0,busy=false;
+ async function turn(page){
+  if(busy||page<1||page>file.pages)return;
+  busy=true;left.disabled=right.disabled=true;
+  canvas.textContent=t('openingPage');
+  $('pageCounter').textContent=page+' / '+file.pages;
+  try{
+   const r=await call('pdf-page',{id:file.id,page});
+   if(!canvas.isConnected||!d.open)return;
+   const img=new Image();img.alt=t('pageDescription',file.name,page);
+   img.src='data:image/jpeg;base64,'+r.image;
+   canvas.replaceChildren(img);canvas.scrollTo(0,0);currentPage=page
+  }catch(e){
+   canvas.textContent=e.message;
+   refreshArchive();
+   call('info').then(r=>{mails=r.session;refreshArchive();if(current==='results')show()}).catch(()=>{})
+  }finally{
+   busy=false;left.disabled=currentPage<=1;right.disabled=!currentPage||currentPage>=file.pages
+  }
+ }
+ left.onclick=()=>turn(currentPage-1);right.onclick=()=>turn(currentPage+1);
+ $('zoom').onclick=e=>e.currentTarget.setAttribute('aria-pressed',canvas.classList.toggle('zoom'));
+ d.onkeydown=e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();turn(currentPage+(e.key==='ArrowLeft'?-1:1))}
+ };
+ d.onclose=()=>{d.onkeydown=null;d.onclose=null;canvas.replaceChildren()};
+ turn(1)
+}
+function refreshArchive(){
+ updateBadge();
+ if(current==='dashboard')dashboard().catch(readFailed);
+ if(current==='library')library().catch(readFailed)
+}
+
 function graphNote(){$('graphout').textContent=opts().auto?t('graphAuto'):t('graphManual')}
 function go(page){
- current=page;['start','results','history','graph'].forEach((s,i)=>{$(s).hidden=s!==page;document.querySelectorAll('nav button')[i].classList.toggle('current',s===page)});
+ current=page;
+ for(const n of routes){
+  const s=n.dataset.route,active=s===page;
+  $(s).hidden=!active;n.classList.toggle('current',active);
+  if(active)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')
+ }
+ refreshArchive();
  msg('');if(page==='results')show();
  if(page==='history')run(t('readingHistory'),historyPage);
  if(page==='graph')graphNote();
@@ -191,7 +557,10 @@ function loadFiles(files){run(t('preparing'),async()=>{
    const r=files?await call('import',files[i],true):await call('sample',{index:i,...opts()});ids.push(merge(r))
   }catch(e){problems.push(t('nth',i+1,e.message))}
  }
- done(ids,problems);
+ if(!files&&current==='dashboard'&&ids.length){
+  await dashboard();
+  if(problems.length)msg(problems.join(' · '),'bad')
+ }else done(ids,problems);
  if(ids.length&&!problems.length&&ids.every(id=>mails[id].repeated))msg(t('alreadyDone'),'')
 })}
 // 读取在本机后台进行：页面不被锁住，进度显示在底部 / reads run in the background; the page stays usable.
@@ -215,11 +584,11 @@ async function background(path,data){
  }finally{readingView(false)}
 }
 function finishRead(r){
- if(!r){call('info').then(x=>{mails=x.session||mails;if(current==='results'&&!loading)show()}).catch(()=>{});return}
+ if(!r){call('info').then(x=>{mails=x.session||mails;if(current==='results'&&!loading)show();refreshArchive()}).catch(()=>{});return}
  const got=r.reports.map(merge);
  // 用户已离开接入页时不打断当前核对 / do not pull the user away from the email they are reviewing.
  if(current==='graph')done(got,r.notes,r.reconcile);
- else{if(current==='results'&&!loading)show();if(r.notes.length)msg(r.notes.join('　'),r.reconcile?(r.reconcile.ok?'green':'bad'):'amber')}
+ else{if(current==='results'&&!loading)show();refreshArchive();if(r.notes.length)msg(r.notes.join('　'),r.reconcile?(r.reconcile.ok?'green':'bad'):'amber')}
 }
 function readFailed(e){msg(e.message==='Failed to fetch'?t('disconnected'):e.message,'bad');window.scrollTo(0,0)}
 async function connect(){
@@ -244,7 +613,7 @@ async function autoPoll(){
   const a=await call('auto-status');
   if(autoRuns>=0&&a.runs!==autoRuns){
    // 后台读到新邮件后刷新本次会话 / refresh the session after a background read.
-   const r=await call('info');mails=r.session||mails;if(current==='results'&&!loading)show();
+   const r=await call('info');mails=r.session||mails;if(current==='results'&&!loading)show();refreshArchive();
    if(!a.on&&a.message)msg(a.message,'bad');
   }
   autoRuns=a.runs;autoView(a)
@@ -260,19 +629,14 @@ async function autoStart(){
  finally{autoPoll()}
 }
 function autoStop(){run(t('autoStop'),async()=>{const a=await call('auto-stop');autoRuns=a.runs;autoView(a);msg(t('autoStopped'),'green')})}
-function waiting(m){
- const used=m.filesMade.flatMap(v=>[...JSON.parse(v.inv_ids),...JSON.parse(v.support)]);
- const covered=m.manual&&m.pages.length>0&&m.pages.every(p=>used.includes(p.id))&&m.files.length===new Set(m.pages.map(p=>p.part)).size;
- const open=m.invoices.some(i=>!i.accepted&&(!i.result&&!m.filesMade.some(v=>JSON.stringify(JSON.parse(v.inv_ids))===JSON.stringify(i.pages))));
- return Boolean((!covered&&m.warnings.length)||m.errors.length||open)
-}
+function waiting(m){return m.needsReview}
 function status(m){return waiting(m)?tag(t('needReview'),'amber'):m.filesMade.length?tag(t('pdfCount',m.filesMade.length),'green'):m.invoices.some(i=>i.result)?tag(t('linked'),'blue'):tag(m.repeated?t('registered'):t('classified'))}
 function matches(m){return (!only||waiting(m))&&[m.headers.Subject,m.headers.From,...m.labels.map(lab),...m.invoices.flatMap(i=>[i.number,i.vendor,i.buyer,i.property])].join(' ').toLowerCase().includes($('q').value.trim().toLowerCase())}
 function filter(value){only=value;pickFilter()}
 function pickFilter(){selected=mails.findIndex(matches);show()}
-function selectMail(i){selected=i;show();if(window.innerWidth>730)window.scrollTo(0,0)}
+function selectMail(i){selected=i;show();if(window.innerWidth>760)window.scrollTo(0,0)}
 function show(){
- let n=mails.filter(waiting).length;
+ let n=updateBadge();
  $('counts').textContent=t('counts',mails.length,mails.reduce((s,x)=>s+x.filesMade.length,0),n);
  $('all').textContent=t('all',mails.length);$('need').textContent=t('need',n);
  $('all').className=only?'':'on';$('need').className=only?'on':'';
@@ -284,12 +648,13 @@ function show(){
  const orig='<details><summary>'+esc(t('viewBody'))+'</summary><p class="muted">'+esc(t('to'))+esc(m.headers.To)+'<br>'+esc(t('attachments'))+esc(m.files.join(sep)||t('none'))+'</p><pre>'+esc(m.body||t('noBody'))+'</pre></details>';
  const pages=m.pages.length?'<details open><summary>'+esc(t('pagesTitle',m.pages.length))+'</summary><div class="tiles">'+m.pages.map(p=>'<button class="tile" onclick="preview('+p.id+')"><b>'+p.id+'　'+esc(lab(p.kind))+(p.ocr?' · OCR':'')+'</b><small>'+esc(p.file)+'　P'+p.page+'</small></button>').join('')+'</div></details>':'';
  const candidates=m.invoices.map((v,i)=>'<div class="call"><div class="row"><h3>'+esc(v.number||t('numberPending'))+'</h3><span class="amount">'+esc([v.currency,v.amount].join(' '))+'</span></div><p class="muted">'+esc([v.vendor,v.buyer,v.date].filter(Boolean).join('　/　'))+'</p><p>'+esc(t('invPages',v.pages.join(sep)||t('bodyBlock')))+(v.support.length?esc(t('supportPages',v.support.join(sep))):'')+esc(t('toBody'))+'</p>'+(v.warnings.length?'<div class="notice amber">'+v.warnings.map(esc).join('<br>')+'</div>':'')+'<div class="row"><small>'+esc((v.evidence||[]).join(' · '))+'</small><button onclick="edit('+i+')">'+esc(t('checkBuild'))+'</button></div>'+(v.result&&(v.linked||v.accepted)?'<p class="muted">'+esc(v.result)+'</p>':'')+'</div>').join('');
- const files=m.filesMade.length?'<div class="reviewbox"><b>'+esc(t('outputs'))+'</b>'+m.filesMade.map(f=>'<div class="listitem"><div class="line">'+tag(f.review==='WAIT'?t('toVerify'):t('pageCount',f.pages),f.review==='WAIT'?'amber':'green')+'<code>'+esc(f.name)+'</code></div></div>').join('')+'</div>':'';
+ const files=m.filesMade.length?'<div class="reviewbox"><b>'+esc(t('outputs'))+'</b><div id="reviewFiles"></div></div>':'';
  const more='<div class="group gap">'+(!m.prior&&!m.fatal?'<button onclick="edit(-1)">'+esc(t('manualOne'))+'</button>':'')+'<button onclick="again()">'+esc(t('reanalyze'))+'</button><button class="subtle" onclick="hold()">'+esc(t('hold'))+'</button></div>';
- $('detail').innerHTML=main+warn+(notes.length?'<p class="muted">'+notes.map(esc).join('<br>')+'</p>':'')+(m.prior?'':orig)+pages+candidates+files+more
+ $('detail').innerHTML=main+warn+(notes.length?'<p class="muted">'+notes.map(esc).join('<br>')+'</p>':'')+(m.prior?'':orig)+files+pages+candidates+more;
+ if(m.filesMade.length)fileButtons('reviewFiles',m.filesMade)
 }
 function modal(title,body,big=false){
- const d=$('dialog');d.className=big?'big':'';d.innerHTML='<div class="row modalhead"><h2>'+esc(title)+'</h2><button class="subtle" aria-label="'+esc(t('close'))+'" onclick="closeBox()">'+esc(t('closeX'))+'</button></div><div class="modalbody">'+body+'</div>';d.showModal();d.scrollTop=0
+ const d=$('dialog');d.setAttribute('aria-label',title);d.className=big?'big':'';d.innerHTML='<div class="row modalhead"><h2>'+esc(title)+'</h2><button class="subtle" aria-label="'+esc(t('close'))+'" onclick="closeBox()">'+esc(t('closeX'))+'</button></div><div class="modalbody">'+body+'</div>';d.showModal();d.scrollTop=0
 }
 function closeBox(){$('dialog').close()}
 function preview(id){run(t('rendering'),async()=>{const m=mails[selected],p=m.pages[id-1];const r=await call('page',{mid:m.mid,page:id});modal(t('pageTitle',id,p.file,p.page),'<img alt="'+esc(t('pageAlt'))+'" src="data:image/jpeg;base64,'+r.image+'"><div class="padded"><b>'+esc(t('extracted'))+'</b><pre>'+esc(p.sample||t('blank'))+'</pre></div>',true)})}
@@ -313,14 +678,16 @@ async function historyPage(){
  $('events').innerHTML='<table><thead><tr><th>'+esc(t('thTime'))+'</th><th>'+esc(t('thMail'))+'</th><th>'+esc(t('thAction'))+'</th><th>'+esc(t('thInfo'))+'</th></tr></thead><tbody>'+r.events.map(e=>'<tr><td>'+esc(new Date(e.created.replace(' ','T')+'Z').toLocaleString(lang==='zh'?'zh-CN':'en-CA'))+'</td><td><code>'+esc(e.id)+'</code></td><td>'+esc(e.action)+'</td><td>'+esc(e.info)+'</td></tr>').join('')+'</tbody></table>'+(!r.events.length?'<div class="padded">'+esc(t('noRecords'))+'</div>':'')
 }
 function stopAsk(){modal(t('exitTitle'),'<p>'+esc(t('exitBody'))+'</p><div class="group gap"><button class="primary" onclick="stopNow()">'+esc(t('confirmExit'))+'</button><button onclick="closeBox()">'+esc(t('cancel'))+'</button></div>')}
-async function stopNow(){await call('stop');sessionStorage.removeItem('ap-readonly');document.body.innerHTML='<main><h2>'+esc(t('exited'))+'</h2><p>'+esc(t('canClose'))+'</p></main>'}
+async function stopNow(){await call('stop');sessionStorage.removeItem('auto-download');document.body.innerHTML='<main><h2>'+esc(t('exited'))+'</h2><p>'+esc(t('canClose'))+'</p></main>'}
 $('files').onchange=e=>{let files=Array.from(e.target.files);e.target.value='';loadFiles(files)};
 $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('active')};
 $('drop').ondragleave=()=>$('drop').classList.remove('active');
 $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('active');loadFiles(Array.from(e.dataTransfer.files))};
 $('auto').onchange=()=>{if(current==='graph')graphNote()};
 window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
-applyLang();autoView();go('start');setInterval(autoPoll,15000);autoPoll();run(t('checking'),async()=>{conf=await call('info');$('ver').textContent=conf.version?'v'+conf.version:'';$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;applyLang();mails=conf.session||[];
+applyLang();autoView();setInterval(autoPoll,15000);autoPoll();run(t('checking'),async()=>{conf=await call('info');$('ver').textContent=conf.version?'v'+conf.version:'';$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;applyLang();mails=conf.session||[];
+ for(const n of routes)if(n.dataset.route===current){n.classList.add('current');n.setAttribute('aria-current','page')}
+ await dashboard();
  // 本机保存的 ID 和共享邮箱地址 / IDs and shared mailbox address saved on this computer.
  const saved=conf.settings||{};['tenant','client','mailbox'].forEach(k=>{if(saved[k]&&!$(k).value)$(k).value=saved[k]})})
 </script></body></html>
