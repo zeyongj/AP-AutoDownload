@@ -122,6 +122,17 @@ class Trial:
 
     OVERLAP=timedelta(minutes=15)
 
+    def known_imports(self,listed):
+        """Graph IDs already imported in an earlier batch whose analysis is still on record: {id: mid}."""
+        known={}
+        for source in listed:
+            row=self.db.execute("""SELECT g.mid FROM graph_items g JOIN summaries s ON s.mid=g.mid
+                                   WHERE g.source=? AND g.outcome='imported' ORDER BY g.batch DESC LIMIT 1""",
+                                (digest('graph:'+source),)).fetchone()
+            if row:
+                known[source]=row[0]
+        return known
+
     def watermark(self):
         row=self.db.execute("SELECT value FROM mailbox_state WHERE key='watermark'").fetchone()
         return row[0] if row else None

@@ -63,7 +63,7 @@ dialog{border:1px solid var(--line);width:min(650px,96vw);max-height:92vh;paddin
 <label class="setting"><input type="checkbox" id="ok"><span><span data-i18n="graphConsent"></span><small id="graphout"></small></span></label>
 <button class="primary" id="graphGo" onclick="connect()" data-i18n="graphGo"></button><hr>
 <h3 data-i18n="autoReadTitle"></h3><p class="muted" data-i18n="autoReadSub"></p>
-<div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end"><label class="input"><span data-i18n="autoEvery"></span><select id="every"><option value="15">15</option><option value="30" selected>30</option><option value="60">60</option></select></label>
+<div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end"><label class="input"><span data-i18n="autoEvery"></span><select id="every"><option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="30" selected>30</option><option value="60">60</option></select></label>
 <button id="autoStartBtn" onclick="autoStart()" data-i18n="autoStart"></button><button id="autoStopBtn" onclick="autoStop()" data-i18n="autoStop" hidden></button></div>
 <div class="notice" id="autoState" style="margin-top:12px"></div><hr>
 <details><summary data-i18n="itTitle"></summary><p class="subtitle" data-i18n="itBody"></p></details></div></section>

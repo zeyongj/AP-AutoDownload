@@ -308,7 +308,8 @@ class Session:
 
     PERMISSION = "Mail.Read"
 
-    def __init__(self, tenant, client, progress, *, renew=False, clock=time.monotonic):
+    # 用系统时间而不是 monotonic：电脑睡眠时 monotonic 可能不走，醒来后会误以为令牌仍然有效。
+    def __init__(self, tenant, client, progress, *, renew=False, clock=time.time):
         tenant, client = _check_ids(tenant, client)
         self._authority = f"{_LOGIN}/{tenant}/oauth2/v2.0"
         self._client = client
@@ -455,7 +456,8 @@ def fetch(tenant: str, client: str, mailbox: str, limit: int,
           on_listed: Callable[[list[str], dict], None] | None = None,
           on_skip: Callable[..., None] | None = None,
           on_retry: Callable[[int, int, str], None] | None = None,
-          session: Session | None = None) -> Iterator[tuple[str, bytes]]:
+          session: Session | None = None,
+          already: Callable[[str], bool] | None = None) -> Iterator[tuple[str, bytes]]:
     """逐封产出 (Graph ImmutableId, 原始 MIME)。
 
     仅限商业公有云工作账户本人收件箱。mailbox 必须为空字符串。
@@ -466,6 +468,7 @@ def fetch(tenant: str, client: str, mailbox: str, limit: int,
     每封跳过（skipped）或重试后仍失败（failed）的邮件；on_retry(第几次, 等待秒数, 原因) 收到每次自动重试。
     progress 仅接收不含邮件和账户数据的简短状态。网络中断、限流和服务暂不可用会自动重试。
     session 为已登录的 Session 时复用它（定时读取），不再打开浏览器；为空时本次单独登录一次。
+    already(标识) 为真时不再下载该邮件（调用方已在 on_listed 中为它记录了结果，例如之前已导入）。
     """
     if session is None:
         _check_ids(tenant, client)
@@ -504,6 +507,8 @@ def fetch(tenant: str, client: str, mailbox: str, limit: int,
     if on_listed:
         on_listed(list(listed), dict(complete=complete, newest=newest))
     for number, mid in enumerate(listed, 1):
+        if already and already(mid):
+            continue
         progress(f"只读获取第 {number} / {len(listed)} 封邮件。")
         url = _GRAPH + _INBOX + "/" + _id(mid) + "/$value"
         try:

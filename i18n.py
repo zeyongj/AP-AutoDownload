@@ -17,7 +17,8 @@ EN = {
     '定时读取': 'Timed reads',
     '未确认开启定时读取。': 'Timed reads were not confirmed.',
     '定时读取已开启。': 'Timed reads are already on.',
-    '请选择 15、30 或 60 分钟。': 'Choose 15, 30 or 60 minutes.',
+    '请选择 5、10、15、30 或 60 分钟。': 'Choose 5, 10, 15, 30 or 60 minutes.',
+    '此前已导入，未重复下载': 'Already imported earlier; not downloaded again',
     '续期登录未通过（组织可能要求重新验证），定时读取已暂停，请重新登录后再开启。':
         'The sign-in could not be renewed (your organization may require you to verify again). Timed reads are paused; sign in again to turn them back on.',
     '程序已退出，定时读取已停止，内存中的登录已清除。':

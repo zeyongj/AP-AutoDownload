@@ -118,7 +118,7 @@ def api(server,path,raw,headers):
             raise Problem('定时读取已开启。')
         every=arg.get('every')
         if every not in AUTO_EVERY:
-            raise Problem('请选择 15、30 或 60 分钟。')
+            raise Problem('请选择 5、10、15、30 或 60 分钟。')
         ocr,pdf=arg.get('ocr') is True,arg.get('auto') is True
         def progress(text):
             server.progress=text
@@ -149,7 +149,7 @@ def api(server,path,raw,headers):
     raise Problem('本机服务没有该操作。')
 
 
-AUTO_EVERY=(15,30,60)
+AUTO_EVERY=(5,10,15,30,60)
 AUTO_HOURS=12
 
 
@@ -158,7 +158,7 @@ def read_inbox(server,tenant,client,ocr,pdf,session=None):
     t=server.trial
     messages=[]
     reports=[]
-    state={'batch':None,'listed':[],'info':None,'retries':[]}
+    state={'batch':None,'listed':[],'info':None,'retries':[],'known':{}}
     since=t.read_from()
     def progress(text):
         server.progress=text
@@ -167,6 +167,10 @@ def read_inbox(server,tenant,client,ocr,pdf,session=None):
     def on_listed(ids,info):
         state['listed'],state['info']=ids,info
         state['batch']=t.begin_batch(ids)
+        # 读取窗口有 15 分钟重叠：之前已导入的邮件直接记为已导入，不再下载。
+        state['known']=t.known_imports(ids)
+        for eid,mid in state['known'].items():
+            t.record_item(state['batch'],eid,'imported','此前已导入，未重复下载',mid=mid)
     def on_skip(eid,reason,outcome='skipped'):
         t.record_item(state['batch'],eid,outcome,reason)
         messages.append(reason)
@@ -177,7 +181,8 @@ def read_inbox(server,tenant,client,ocr,pdf,session=None):
     try:
         for eid, data in graph_reader.fetch(tenant,client,'',50,progress,
                                             since=since,on_listed=on_listed,on_skip=on_skip,
-                                            on_retry=on_retry,session=session):
+                                            on_retry=on_retry,session=session,
+                                            already=lambda eid:eid in state['known']):
             try:
                 report=t.import_mail(data,source='graph:'+eid,ocr=ocr,auto=pdf)
             except Problem as exc:
@@ -213,8 +218,9 @@ class Auto:
     """Timed reads while the app is open. The sign-in lives only in memory."""
     def __init__(self,session,every,ocr,pdf):
         self.session,self.every,self.ocr,self.pdf=session,every,ocr,pdf
-        self.deadline=time.monotonic()+AUTO_HOURS*3600
-        self.next=time.monotonic()+every*60
+        # 系统时间：电脑睡眠醒来后立即补读一轮，12 小时上限也按实际时间计算。
+        self.deadline=time.time()+AUTO_HOURS*3600
+        self.next=time.time()+every*60
         self.runs=0
         self.last=None
 
@@ -222,17 +228,18 @@ class Auto:
         self.runs+=1
         reports=result['reports']
         rec=result.get('reconcile')
-        self.last=dict(at=time.strftime('%H:%M'),imported=len(reports),
-                       review=sum(1 for r in reports if r.get('warnings') or r.get('errors')),
+        fresh=[r for r in reports if not r.get('repeated')]
+        self.last=dict(at=time.strftime('%H:%M'),imported=len(fresh),
+                       review=sum(1 for r in fresh if r.get('warnings') or r.get('errors')),
                        ok=bool(rec and rec.get('ok')) and not result.get('signin'),notes=list(result['notes']))
-        self.next=time.monotonic()+self.every*60
+        self.next=time.time()+self.every*60
 
 
 def auto_status(server):
     a=server.auto
     if a is None:
         return dict(on=False,message=server.auto_paused,last=server.auto_last,runs=server.auto_runs)
-    return dict(on=True,every=a.every,nextIn=max(0,int(a.next-time.monotonic())),last=a.last,runs=server.auto_runs)
+    return dict(on=True,every=a.every,nextIn=max(0,int(a.next-time.time())),last=a.last,runs=server.auto_runs)
 
 
 def auto_end(server,reason=''):
@@ -251,7 +258,7 @@ def auto_round(server):
     a=server.auto
     if a is None or server.stopping:
         return
-    if time.monotonic()>a.deadline:
+    if time.time()>a.deadline:
         auto_end(server,f'已连续定时读取 {AUTO_HOURS} 小时，已自动停止并清除登录，请重新登录后再开启。')
         return
     try:
@@ -370,7 +377,7 @@ def serve(t,launch=True):
             while not s.stopping:
                 time.sleep(5)
                 a=s.auto
-                if a is not None and time.monotonic()>=min(a.next,a.deadline):
+                if a is not None and time.time()>=min(a.next,a.deadline):
                     with s.lock:
                         if s.auto is a:
                             auto_round(s)

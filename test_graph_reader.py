@@ -298,6 +298,13 @@ class GraphReaderTest(TestCase):
             session.token()
         self.assertFalse(session.renewable)
 
+    def test_known_mail_is_not_downloaded_again(self):
+        self.open.side_effect = [login(), rows("A", "B"), Response(MIME)]
+        self.assertEqual(self.get(already=lambda mid: mid == "A"), [("B", MIME)])
+        reads = [c.args[0].full_url for c in self.open.call_args_list[2:]]
+        self.assertEqual(len(reads), 1)
+        self.assertTrue(reads[0].endswith("/B/$value"))
+
     def test_fetch_reuses_a_signed_in_session(self):
         self.open.side_effect = [self.renewing()]
         session = g.Session(TENANT, CLIENT, self.messages.append, renew=True)

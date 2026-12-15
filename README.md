@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Tests: 95 passing][tests-shield]][tests-url]
+[![Tests: 99 passing][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
 [![Read-only][readonly-shield]](#en-about)
@@ -177,7 +177,7 @@ AP AutoDownload is a local, read-only trial tool for an accounts payable mailbox
 
 When IT has registered a desktop app, open **Microsoft 365**, enter the tenant ID and client ID on this computer, confirm, then click **Sign in to Microsoft and read this batch** and finish the organization sign-in and MFA on Microsoft's page. Each run reads only the signed-in user's own inbox. The first read takes the latest 50 emails. After that, each read takes everything received since the last read, oldest first, up to 1000 emails per read; if there are more, the next read continues from where this one stopped. Emails are picked by received time and the processing ledger, never by read/unread status, so an email already opened in Outlook is still processed. The app never marks mail as read or moves it. Shared mailboxes and subfolders are not read. No password, secret or token is ever saved to disk.
 
-**Timed reads while open (optional).** On the same page, choose an interval (15, 30 or 60 minutes) and click **Sign in and turn on timed reads**. You sign in and do MFA once; the app reads right away and then on that interval for as long as it stays open, up to 12 hours. The sign-in is kept only in memory: click **Stop timed reads** or **Exit** and it is cleared. If your organization asks you to verify again, timed reads pause and the page turns red until you sign in again. While timed reads are on, the main button becomes **Read now**, and closing the browser tab does not stop the app; use **Exit**. This needs IT to approve the `offline_access` permission (see [IT-Graph.md](IT-Graph.md)). Without timed reads nothing runs in the background: each read starts when you click the button.
+**Timed reads while open (optional).** On the same page, choose an interval (5, 10, 15, 30 or 60 minutes) and click **Sign in and turn on timed reads**. You sign in and do MFA once; the app reads right away and then on that interval for as long as it stays open, up to 12 hours. The sign-in is kept only in memory: click **Stop timed reads** or **Exit** and it is cleared. If your organization asks you to verify again, timed reads pause and the page turns red until you sign in again. While timed reads are on, the main button becomes **Read now**, and closing the browser tab does not stop the app; use **Exit**. This needs IT to approve the `offline_access` permission (see [IT-Graph.md](IT-Graph.md)). Without timed reads nothing runs in the background: each read starts when you click the button.
 
 Read-only behaviour comes from both this program and the organization's app registration. The `Mail.Read` permission is broader than what the app reads; the inbox-only scope and per-read limits are enforced by the app's code. This path has only been tested with simulated responses, not a real tenant. See [IT-Graph.md](IT-Graph.md) for the registration request. Never give the developer passwords, codes, keys, access tokens or email content.
 
@@ -212,7 +212,7 @@ On Windows PowerShell:
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-95 tests cover analysis, PDF building, the ledger, the Microsoft Graph reader, and the Chinese/English interface.
+99 tests cover analysis, PDF building, the ledger, the Microsoft Graph reader, and the Chinese/English interface.
 
 ---
 
@@ -302,7 +302,7 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[tests-shield]: https://img.shields.io/badge/tests-95%20passing-brightgreen.svg?style=for-the-badge
+[tests-shield]: https://img.shields.io/badge/tests-99%20passing-brightgreen.svg?style=for-the-badge
 [tests-url]: #en-tests
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge
 [ui-shield]: https://img.shields.io/badge/UI-%E4%B8%AD%E6%96%87%20%7C%20English-orange.svg?style=for-the-badge

@@ -56,7 +56,7 @@ class AutoReadTests(unittest.TestCase):
         self.mail = iter(range(1, 100))
         self.fail_with = None
         def fake_fetch(tenant, client, mailbox, limit, progress, *, since=None, on_listed=None,
-                       on_skip=None, on_retry=None, session=None):
+                       on_skip=None, on_retry=None, session=None, already=None):
             self.sessions_seen.append(session)
             if self.fail_with:
                 on_listed([], {'complete': True, 'newest': None})
@@ -89,11 +89,23 @@ class AutoReadTests(unittest.TestCase):
         with self.assertRaises(store.Problem):
             self.call('/auto-start', dict(START, intent='READ_PERSONAL_INBOX_SINCE_LAST'))
         with self.assertRaises(store.Problem):
-            self.call('/auto-start', dict(START, every=5))
+            self.call('/auto-start', dict(START, every=7))
         self.call('/auto-start', START)
         with self.assertRaises(store.Problem):
             self.call('/auto-start', START)
         self.assertEqual(len(FakeSession.made), 1)
+
+    def test_five_and_ten_minute_intervals(self):
+        for every in (5, 10):
+            r = self.call('/auto-start', dict(START, every=every))
+            self.assertEqual(r['autoState']['every'], every)
+            self.call('/auto-stop', {})
+
+    def test_last_read_counts_only_new_mail(self):
+        self.call('/auto-start', START)
+        self.mail = iter([1])  # the same email again, e.g. re-sent
+        app.auto_round(self.server)
+        self.assertEqual(app.auto_status(self.server)['last']['imported'], 0)
 
     def test_rounds_reuse_the_in_memory_sign_in(self):
         self.call('/auto-start', START)
@@ -126,7 +138,7 @@ class AutoReadTests(unittest.TestCase):
 
     def test_stops_after_twelve_hours(self):
         self.call('/auto-start', START)
-        self.server.auto.deadline = time.monotonic() - 1
+        self.server.auto.deadline = time.time() - 1
         app.auto_round(self.server)
         self.assertEqual(len(self.sessions_seen), 1)  # no further read
         status = app.auto_status(self.server)

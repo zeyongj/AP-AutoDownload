@@ -36,7 +36,7 @@ class MailCoverageTests(unittest.TestCase):
                   complete=True, retries=0):
         self.since_seen = []
         def fake_fetch(tenant, client, mailbox, limit, progress, *, since=None, on_listed=None,
-                       on_skip=None, on_retry=None, session=None):
+                       on_skip=None, on_retry=None, session=None, already=None):
             self.since_seen.append(since)
             for n in range(retries):
                 on_retry(n + 1, 2 ** (n + 1), '邮件服务暂时限流，请稍后手动重试。')
@@ -46,6 +46,8 @@ class MailCoverageTests(unittest.TestCase):
                     raise graph_reader.GraphError('邮件服务暂时限流，请稍后手动重试。')
                 if eid in skip:
                     on_skip(eid, '原信大于 32 MiB，已跳过，需人工核对。', 'skipped')
+                    continue
+                if already and already(eid):
                     continue
                 yield eid, (b'' if eid in crash else mail(int(eid.strip('m'))))
         real = self.trial.import_mail
@@ -68,6 +70,18 @@ class MailCoverageTests(unittest.TestCase):
         self.assertTrue(any('本批未读完' in n for n in r['notes']))
         actions = [e['action'] for e in self.trial.history()['events']]
         self.assertIn('邮箱对账', actions)
+
+    def test_overlap_does_not_download_known_mail_again(self):
+        first = self.run_batch(['m1', 'm2'])
+        self.assertEqual(len(first['reports']), 2)
+        second = self.run_batch(['m2', 'm3'], newest='2026-12-15T00:05:00Z')
+        self.assertEqual(len(second['reports']), 1)  # only m3 was downloaded and analysed
+        c = second['reconcile']
+        self.assertEqual((c['listed'], c['recorded'], c['imported']), (2, 2, 2))
+        self.assertTrue(c['ok'])
+        reasons = [r['reason'] for r in self.trial.db.execute(
+            'SELECT reason FROM graph_items WHERE batch=(SELECT max(batch) FROM graph_batches)')]
+        self.assertIn('此前已导入，未重复下载', reasons)
 
     def test_clean_batch_reconciles(self):
         c = self.run_batch(['m1', 'm2'])['reconcile']
