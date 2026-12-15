@@ -178,6 +178,53 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
 }
 @media(max-width:390px){nav button i[data-icon]{display:none}.railbottom button{padding:5px}.brand{gap:7px;font-size:15px}.metric{padding:10px}.metric .mark{display:none}.pdfrow .doc{display:none}.toolbar button{font-size:12px;padding:7px 9px}.railbottom button i{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#claimTotals{padding:13px 22px 17px;margin-top:18px}
+.claimMetrics,.sums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:10px 0 14px}
+.claimMetrics>div{border-left:3px solid #6291ea;padding-left:13px}
+.claimMetrics>div:nth-child(2){border-color:#ebb548}.claimMetrics>div:nth-child(3){border-color:#d97461}.claimMetrics>div:last-child{border-color:#895ccd}
+.claimMetrics strong,.claimMetrics small,.sums b,.sums small{display:block}
+.claimMetrics strong{font-size:22px;line-height:1.2}
+.claimBox{padding:18px;border:1px solid var(--line);border-radius:12px;margin:14px 0}
+.checkItem{border-top:1px solid var(--line);padding:10px 0;gap:5px}
+.tag.red{background:#ffe8e3;color:#95261a}
+.sums{grid-template-columns:repeat(3,minmax(0,1fr));background:#f3f7fd;padding:12px;border-radius:9px;overflow-wrap:anywhere}
+.claimTable{min-width:325px}
+.claimTable td,.claimTable th{padding:5px 8px}
+#calculated{margin-top:16px}
+#rosterInput{min-height:190px}
+.rosterRow{border-bottom:1px solid var(--line);padding:6px 0;font-weight:520}
+#nameList{max-height:55vh;overflow:auto}
+#nameList .subtle{color:#903821}
+#roster .hero{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+#downloadError{margin:0}
+.listtop .line{flex-wrap:wrap;gap:3px}
+.listtop button{padding:5px 7px}
+#sessionRefresh{margin-bottom:12px}
+@media(max-width:760px){
+ #roster .hero{grid-template-columns:minmax(0,1fr)}
+ .claimMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sums{gap:9px;grid-template-columns:minmax(0,1fr)}
+ .sums>div{display:flex;justify-content:space-between;align-items:center;gap:4px}
+ .claimBox{padding:12px}
+ .viewer .tools{flex-wrap:wrap}
+ #downloadPdf{font-size:12px;padding:6px}
+ #canvas{height:56dvh}
+}
+#dialog.compare{width:min(1330px,97vw)}
+.compare .modalbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.evidencePane{position:sticky;top:76px;min-width:0}
+.evidencePane .row{gap:8px;margin-bottom:10px}
+.evidencePane select{flex:1;min-width:0;width:130px}
+#evidenceImage{background:#edf2f8;border:1px solid var(--line);border-radius:10px;height:calc(92vh - 160px);overflow:auto;overscroll-behavior:contain}
+#evidenceImage img{width:100%;display:block;cursor:zoom-in}
+#evidenceImage.enlarged img{width:190%;max-width:none;cursor:zoom-out}
+.compare .editor{min-width:0}
+@media(max-width:910px){
+ .compare .modalbody{display:block}
+ .evidencePane{position:static;margin-bottom:16px}
+ #evidenceImage{height:40vh}
+ .evidencePane label{width:100%}
+}
 </style>
 </head>
 <body>
@@ -189,6 +236,7 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
   <button data-route="results"><i data-icon="review"></i><span data-i18n="navReview"></span><b id="badge" hidden></b></button>
   <button data-route="library"><i data-icon="folder"></i><span data-i18n="library"></span></button>
   <button data-route="history"><i data-icon="history"></i><span data-i18n="navHistory"></span></button>
+  <button data-route="roster"><i data-icon="people"></i><span data-i18n="navRoster"></span></button>
   <button data-route="graph"><i data-icon="ms"></i>Microsoft 365</button>
  </nav>
  <div class="railbottom">
@@ -198,6 +246,20 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
 </header>
 <main>
 <div id="alerts" role="alert" class="banner"></div>
+<button id="sessionRefresh" hidden onclick="run(t('checking'),reloadWorkspace)" data-i18n="reloadTeam"></button>
+<section id="roster" hidden>
+ <div class="sectionTitle"><h1 data-i18n="navRoster"></h1><p data-i18n="rosterSub" class="subtitle"></p></div>
+ <div class="hero">
+  <div class="panel padded">
+    <h2 data-i18n="addRoster"></h2><p data-i18n="rosterHint"></p>
+    <label class="input"><textarea id="rosterInput" autocomplete="off" spellcheck="false" data-i18n-ph="nameExample" data-i18n-aria="addRoster"></textarea></label>
+    <button id="addNames" class="primary gap" data-i18n="addNow"></button>
+    <div class="notice amber" data-i18n="payrollAdvice"></div>
+    <p class="muted" data-i18n="demoLocal" id="rosterDemo" hidden></p>
+  </div>
+  <div class="panel padded"><h2 id="nameTotal"></h2><label class="input"><input id="findName" autocomplete="off" type="search" data-i18n-aria="findName" data-i18n-ph="findName"></label><div id="nameList" class="gap"></div></div>
+ </div>
+</section>
 <section id="dashboard">
  <div class="toolbar">
    <div><h1 data-i18n="dashboard"></h1><p class="subtitle" data-i18n="dashSub"></p></div>
@@ -207,6 +269,7 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
    </div>
  </div>
  <div id="stats" class="stats" aria-live="polite"></div>
+ <div id="claimTotals" class="panel" hidden></div>
  <div id="verification" class="notice amber" hidden></div>
  <div id="intro" class="panel" hidden>
    <div class="illustration" aria-hidden="true"><i data-icon="paper"></i><i data-icon="mail"></i><i data-icon="check"></i></div>
@@ -243,6 +306,7 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
  </div>
 </section>
 <section id="start" hidden>
+<div id="modeNotice" class="notice" hidden></div>
 <div class="sectionTitle"><h1 data-i18n="startTitle"></h1><p class="subtitle" data-i18n="startSub"></p></div>
 <div class="hero">
 <div class="panel padded">
@@ -252,18 +316,18 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
 <button class="primary" onclick="$('files').click()" data-i18n="pickFiles"></button><small data-i18n="pickNote"></small>
 <input type="file" accept=".eml,message/rfc822" id="files" multiple hidden>
 </div>
-<div class="row"><div><h3 data-i18n="sampleTitle"></h3><p class="muted" data-i18n="sampleSub"></p></div><button id="sample" onclick="loadFiles(null)" data-i18n="runSample"></button></div>
+<div id="sampleRow" class="row"><div><h3 data-i18n="sampleTitle"></h3><p class="muted" data-i18n="sampleSub"></p></div><button id="sample" onclick="loadFiles(null)" data-i18n="runSample"></button></div>
 </div>
 <div class="panel padded"><h2 data-i18n="settingsTitle"></h2>
 <label class="setting"><input type="checkbox" id="auto" checked><span><b data-i18n="autoTitle"></b><small data-i18n="autoSub"></small></span></label>
 <label class="setting"><input type="checkbox" id="ocr" checked><span><b data-i18n="ocrTitle"></b><small id="ocrtext"></small></span></label>
-<hr><div class="row"><h3 data-i18n="outTitle"></h3><button class="subtle" onclick="folder()" data-i18n="openFolder"></button></div><code class="path" id="out"></code><p class="muted" data-i18n="outNote"></p></div>
+<hr><div class="row"><h3 data-i18n="outTitle"></h3><button class="subtle" onclick="folder()" data-i18n="openFolder"></button></div><code class="path" id="out"></code><p id="outNote" class="muted" data-i18n="outNote"></p></div>
 </div>
 <div class="policies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 4 5v7c0 5 8 10 8 10s8-5 8-10V5zM8 11l3 3 5-5"/></svg><span data-i18n="policy"></span></div>
 </section>
 <section id="results" hidden>
 <div class="toolbar"><div><h1 data-i18n="navReview"></h1><p class="muted" id="counts"></p></div><div class="group"><button onclick="folder()" data-i18n="openPdfFolder"></button><button class="primary" onclick="go('start')" data-i18n="importMore"></button></div></div>
-<div class="work"><div class="list"><div class="listtop"><input type="search" id="q" data-i18n-ph="searchPh" data-i18n-aria="searchAria" oninput="pickFilter()"><div class="line"><button id="all" onclick="filter(false)"></button><button id="need" onclick="filter(true)"></button></div></div><div class="scroll" id="letters"></div></div><div class="detail" id="detail"></div></div>
+<div class="work"><div class="list"><div class="listtop"><input type="search" id="q" data-i18n-ph="searchPh" data-i18n-aria="searchAria" oninput="pickFilter()"><div class="line"><button id="all" onclick="filter(false)"></button><button id="need" onclick="filter(true)"></button><button id="claimFilter" data-i18n="claimFilter" onclick="showClaims()"></button></div></div><div class="scroll" id="letters"></div></div><div class="detail" id="detail"></div></div>
 </section>
 <section id="history" hidden><div class="toolbar"><div><h1 data-i18n="navHistory"></h1><p class="subtitle" id="totals"></p></div><button onclick="folder()" data-i18n="openFolder"></button></div><div class="panel scroller" id="events"></div></section>
 <section class="connect" id="graph" hidden><div class="sectionTitle"><h1 data-i18n="graphTitle"></h1><p class="subtitle" data-i18n="graphSub"></p></div>
@@ -283,21 +347,112 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
 <dialog id="dialog"></dialog><div class="progress" id="pending" hidden role="status"><i class="spinner"></i><span id="progress"></span></div>
 <script>
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const key=location.hash.slice(1)||sessionStorage.getItem('auto-download');
-if(key){sessionStorage.setItem('auto-download',key);history.replaceState(null,'','/')}
+const gatewaySession='';
+const key=gatewaySession||location.hash.slice(1)||sessionStorage.getItem('auto-download');
+if(key&&!gatewaySession){sessionStorage.setItem('auto-download',key);history.replaceState(null,'','/')}
 // 界面文字 / UI strings. {0} {1} are filled in by t().
 const I18N={
 zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导入邮件',navReview:'复核工作台',navHistory:'处理记录',statusLocal:'本机运行 · 只读',exit:'退出',langSwitch:'EN',
- dashboard:'仪表盘',library:'PDF 文件库',dashSub:'应付账款邮件与本地归档概览',runBatch:'运行 20 封样本',
+ requests:"报销与付款申请",
+ requestCount:"申请单",
+ pendingClaims:"待核申请",
+ mismatchCount:"核对不符",
+ payrollLabel:"薪资暂缓",
+ sessionClaims:"查看本次申请",
+ claimScope:"台账累计，暂缓与待核可重叠。重启后请重新导入原信继续核对。",
+ claimFilter:"申请",
+ navRoster:"复核名单",
+ rosterSub:"可能匹配时暂停归档及下载，需人工记录薪资核实结果。",
+ addRoster:"添加姓名",
+ rosterHint:"每行一人，完整姓氏后加逗号，复姓请勿拆开。名单仅保存在此工作区。",
+ nameExample:"姓, 名及中间名",
+ addNow:"加入复核名单",
+ removeName:"移除",
+ removeConfirm:"确认移除 {0}？已经暂缓的邮件仍需人工核实。",
+ nameTotal:"共 {0} 人",
+ findName:"搜索姓名",
+ noNames:"没有匹配的姓名。",
+ listSaved:"名单已保存，已重新检查本次邮件。原有暂缓仍需人工复核。",
+ payrollAdvice:"请与薪资管理员核实。姓名匹配仅作提醒，不能确认身份。",
+ askReviewer:"请交由复核员完成此操作。",
+ recordCheck:"记录薪资核实",
+ releaseNote:"通过薪资管理员核实人员身份，仅填写核实记录编号。解除后不会付款或自动生成 PDF。",
+ refCode:"核实编号（3–80 个字符）",
+ payConfirm:"我已就本封邮件完成薪资核实。",
+ releaseAction:"记录并解除暂缓",
+ released:"已记录薪资核实。归档前请核对原件。",
+ checkincluded:"收据是否齐全",
+ checkamounts:"收据金额与表单逐笔相符",
+ checktotal:"申请总额与两组加总相符",
+ verdictpass:"通过",
+ verdictfail:"不符",
+ verdictreview:"需人工核对",
+ formSum:"表内明细合计",
+ receiptSum:"收据合计",
+ declared:"申请总额",
+ missingFields:"核对申请编号、付款单位及日期",
+ codeCount:"收据数量不符",
+ codeMissing:"收据缺项",
+ codeExtra:"存在表外收据",
+ codeRepeated:"收据编号重复",
+ codeReference:"缺少收据编号",
+ codeCurrency:"币种不明确或冲突",
+ codeAmount:"逐笔金额不符",
+ codeTotal:"合计不一致",
+ codeMissingTotal:"未识别可靠总额",
+ codePayee:"需确认收款人",
+ codeInvalid:"核对数值和页码",
+ codeAmbiguous:"凭证不明确",
+ codeForm:"确认表单页",
+ codeMany:"请将多张申请分开处理",
+ codeUnreadable:"核对支持凭证页",
+ codeLines:"未识别表内明细",
+ codeReceipts:"缺少收据",
+ codeOcr:"扫描件需对照原件",
+ claimLine:"申请表",
+ receiptLine:"收据",
+ detailsRows:"表内明细与支持凭证页",
+ typeLabel:"来源",
+ refLabel:"编号",
+ amountLabel:"金额",
+ pageLabel:"页码",
+ tentative:"按页列出的候选金额，未纳入核算",
+ checkClaim:"核对凭证",
+ noPayment:"检查结果仅供归档，付款仍须独立审批。",
+ claimHelp:"请分别抄录表单明细和收据金额。每组对应凭证使用同一编号。同一页可有多张收据。核实税额、币种和凭证后再确认。",
+ requestId:"申请编号",
+ requestDate:"申请日期 · YYYY-MM-DD",
+ evidenceView:"对照原件",
+ payee:"收款人",
+ entity:"付款单位",
+ currencyShort:"币种",
+ formPage:"申请表页码",
+ expectedCount:"应有收据张数",
+ linesTitle:"表内明细，每行一笔",
+ receiptsTitle:"收据，每行一张",
+ linesExample:"编号 | 金额，例如 R1 | 10.50",
+ receiptsExample:"编号 | 金额 | 页码，例如 R1 | 10.50 | 2",
+ recalculate:"重新执行三项核对",
+ claimConfirm:"已核实原始表单、收款人、所有收据、金额与页序。",
+ fileClaim:"生成申请 PDF",
+ downloadPdf:"下载 PDF",
+ teamReviewer:"团队 · 复核员",
+ teamEntry:"团队 · 录入员",
+ teamOut:"共享归档",
+ teamNote:"授权团队成员可看到此工作区。原信传至内网服务，请只处理已获准的资料。",
+ teamExit:"关闭此视图后请退出身份网关。团队工作区仍会保留。",
+ reloadTeam:"刷新共享工作区",
+ demoLocal:"这里只回放虚构样本。真实邮件导入、修改名单和下载请使用本机应用或获准的内网站点。",
+ dashboard:'仪表盘',library:'PDF 文件库',dashSub:'应付账款邮件与本地归档概览',runBatch:'运行 26 封样本',
  introTitle:'从虚构邮件开始',introText:'试一试拆票、识别重发邮件和处理异常。样本会写入本机台账，PDF 生成选项沿用导入页的设置。无需登录邮箱。',
  recent:'最近生成的 PDF',viewAll:'查看全部',sessionStatus:'处理状态',session:'本次会话',categories:'邮件分类',multi:'累计统计，一封邮件可有多个标签',
  librarySub:'选择文件逐页查看，已完成的归档在重启后仍可查阅。',findPdf:'搜索文件名、供应商或票号',prev:'上一页',next:'下一页',hasPdf:'已生成 PDF',emails:'封邮件',
  totalMail:'邮件总数',totalPdf:'生成 PDF',totalPages:'归档总页数',unique:'累计去重原信',allTime:'台账累计',
  heldFiles:'累计件数包含 {0} 份待核实的成品。请检查本机原归档件，预览已暂停。',noFiles:'没有匹配的文件',emptyPdfs:'生成的发票 PDF 将显示在这里。',pdfRange:'第 {0}–{1} 项，共 {2} 份',zoom:'缩放',openingPage:'正在核验并渲染本机 PDF…',pageDescription:'{0} 第 {1} 页',
- startTitle:'从本地邮件开始',startSub:'识别发票、报价与工单，按票拆分并生成试用 PDF。',dropTitle:'将 .eml 邮件拖到这里',dropLimit:'一次最多 50 封，每封不超过 32 MiB',pickFiles:'选择本地邮件',pickNote:'可多选。原始文件保持不变。',
- sampleTitle:'先用 20 封虚构邮件试跑',sampleSub:'包括一信多票、重发、修订、缺页及收款资料变更。',runSample:'运行样本',settingsTitle:'本次处理设置',autoTitle:'生成试用 PDF',autoSub:'只处理信息完整、归属明确的发票。关闭后只分析，逐张确认时仍可生成。',
+ startTitle:'从本地邮件开始',startSub:'导入发票、零用金、员工报销或支票申请，核对凭证并生成 PDF。',dropTitle:'将 .eml 邮件拖到这里',dropLimit:'一次最多 50 封，每封不超过 32 MiB',pickFiles:'选择本地邮件',pickNote:'可多选。原始文件保持不变。',
+ sampleTitle:'先用 26 封虚构邮件试跑',sampleSub:'包括一信多票、重发、缺少收据和报销金额错配。',runSample:'运行样本',settingsTitle:'本次处理设置',autoTitle:'生成试用 PDF',autoSub:'自动处理信息完整的发票及通过全部检查的申请。关闭后先核对再生成。',
  ocrTitle:'按需使用本地 OCR',ocrChecking:'检查本机识别组件…',ocrOn:'仅在文本不足时识别。扫描结果必须人工复核。',ocrOff:'未找到本地识别组件。扫描件仍可手工核对并分组。',
- outTitle:'输出目录',openFolder:'打开文件夹 ↗',outNote:'一张发票一份文件，完整正文置于最后。已有文件不会被覆盖。',policy:'本地导入不连接邮箱。程序不会转发、标记、移动或删除原邮件。',
+ outTitle:'输出目录',openFolder:'打开文件夹 ↗',outNote:'每张发票或申请一份文件，完整正文置于最后。已有文件不会被覆盖。',policy:'本地导入不连接邮箱。程序不会转发、标记、移动或删除原邮件。',
  openPdfFolder:'打开试用 PDF 目录',importMore:'继续导入',searchPh:'搜索主题、发件人或票号',searchAria:'搜索邮件',
  graphTitle:'Microsoft 365 只读接入',graphSub:'仅在点击授权按钮后打开 Microsoft 登录页。离线试用无需填写。',graphScope:'收件箱及全部子文件夹 · 上次之后的全部新邮件',graphTag:'只读',
  graphIds:'请向 IT 获取专用桌面应用的两个 ID。无需在此处输入邮箱密码或密钥。这两个 ID 和共享邮箱地址只保存在本机，登录令牌不写入磁盘。',mailboxLabel:'共享 AP 邮箱地址（留空则读取本人邮箱）',tenantLabel:'目录（租户）ID',clientLabel:'应用程序（客户端）ID',
@@ -321,18 +476,108 @@ zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导�
  confirmBox:'我已核实发票、页序和附件归属，确认只生成本地试用 PDF。',confirmBuild:'确认生成',notDuplicate:'已核对：这不是重复发票',back:'返回',building:'正在核对重复记录并装订 PDF',
  totals:'累计 {0} 封原信，{1} 份已登记成品。下表显示最近 250 条事件。',thTime:'时间（本机）',thMail:'邮件摘要',thAction:'动作',thInfo:'说明',noRecords:'尚无记录。',
  exitTitle:'退出本地试用',exitBody:'程序将清理本次会话的临时邮件和附件，保留试用 PDF 和本机处理记录。关闭网页本身不会立即结束程序。',confirmExit:'确认退出',cancel:'取消',exited:'已退出本地试用',canClose:'可以关闭此页面。',checking:'检查本机环境',sep:'、',
- labels:{INVOICE:'发票',QUOTE:'报价','SERVICE ORDER':'工单',STATEMENT:'对账单',INQUIRY:'付款查询',UNKNOWN:'未识别',CREDIT:'贷项',NOTICE:'通知',FLYER:'宣传单',VOICE:'语音','PRO FORMA':'形式发票',RECEIPT:'收据','PURCHASE ORDER':'采购单'}},
+ labels:{PETTY_CASH:'零用金',EMPLOYEE_REIMBURSEMENT:'员工报销',CHEQUE_REQUEST:'支票申请',INVOICE:'发票',QUOTE:'报价','SERVICE ORDER':'工单',STATEMENT:'对账单',INQUIRY:'付款查询',UNKNOWN:'未识别',CREDIT:'贷项',NOTICE:'通知',FLYER:'宣传单',VOICE:'语音','PRO FORMA':'形式发票',RECEIPT:'收据','PURCHASE ORDER':'采购单'}},
 en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImport:'Import email',navReview:'Review',navHistory:'History',statusLocal:'Local · Read-only',exit:'Exit',langSwitch:'中文',
- dashboard:'Dashboard',library:'PDF library',dashSub:'Accounts payable email and local archives',runBatch:'Run 20 samples',
+ requests:"Claims and requests",
+ requestCount:"Requests",
+ pendingClaims:"Awaiting review",
+ mismatchCount:"Failed a check",
+ payrollLabel:"Payroll hold",
+ sessionClaims:"Review this session",
+ claimScope:"Ledger totals · Holds can overlap with review cases. Reimport the original email to resume after a restart.",
+ claimFilter:"Requests",
+ navRoster:"Review list",
+ rosterSub:"A possible match pauses filing and download until a person records a payroll check.",
+ addRoster:"Add names",
+ rosterHint:"One person per line. Use a comma after the full family name, especially for compound names. Names stay in this workspace.",
+ nameExample:"Family name, Given names",
+ addNow:"Add to review list",
+ removeName:"Remove",
+ removeConfirm:"Remove {0} from the list? Existing holds will remain.",
+ nameTotal:"{0} names",
+ findName:"Search names",
+ noNames:"No matching names.",
+ listSaved:"List saved. Open emails were rechecked. Existing holds need an explicit review.",
+ payrollAdvice:"Check with payroll administrator. A name match alone does not establish identity.",
+ askReviewer:"A reviewer must complete this step.",
+ recordCheck:"Record payroll check",
+ releaseNote:"Verify the person through your payroll contact. Record a case reference only. No payment or automatic PDF will follow.",
+ refCode:"Reference (3–80 characters)",
+ payConfirm:"I have completed the payroll check for this email.",
+ releaseAction:"Record and release hold",
+ released:"Payroll check recorded. Verify the original documents before filing.",
+ checkincluded:"All receipts are included",
+ checkamounts:"Receipt amounts match the form",
+ checktotal:"Total reimbursement amount is accurate",
+ verdictpass:"Passed",
+ verdictfail:"Mismatch",
+ verdictreview:"Check manually",
+ formSum:"Form lines",
+ receiptSum:"Receipt total",
+ declared:"Requested total",
+ missingFields:"Verify the reference, entity and date",
+ codeCount:"Receipt count differs",
+ codeMissing:"Missing reference on receipt side",
+ codeExtra:"Unlisted receipt",
+ codeRepeated:"Repeated reference",
+ codeReference:"Missing receipt reference",
+ codeCurrency:"Unclear or conflicting currencies",
+ codeAmount:"Line mismatch",
+ codeTotal:"Incorrect total",
+ codeMissingTotal:"No reliable total",
+ codePayee:"Confirm payee",
+ codeInvalid:"Check values and pages",
+ codeAmbiguous:"Unclear evidence",
+ codeForm:"Confirm the form page",
+ codeMany:"Separate multiple requests",
+ codeUnreadable:"Verify supporting pages",
+ codeLines:"Form rows not identified",
+ codeReceipts:"No receipt evidence",
+ codeOcr:"Scan requires visual review",
+ claimLine:"Form",
+ receiptLine:"Receipt",
+ detailsRows:"Form lines and supporting pages",
+ typeLabel:"Source",
+ refLabel:"Reference",
+ amountLabel:"Amount",
+ pageLabel:"Page",
+ tentative:"Possible totals by page, excluded from sums",
+ checkClaim:"Check evidence",
+ noPayment:"Checks support filing only. Payment approval is separate.",
+ claimHelp:"Transcribe the form and receipts separately. Use the same reference for each matching pair. Several receipts may share a page. Verify tax, currency and evidence before confirming.",
+ requestId:"Request number",
+ requestDate:"Request date · YYYY-MM-DD",
+ evidenceView:"Original pages",
+ payee:"Payee",
+ entity:"Paying entity",
+ currencyShort:"Currency",
+ formPage:"Form page",
+ expectedCount:"Expected receipts",
+ linesTitle:"Form rows · one per line",
+ receiptsTitle:"Receipt evidence · one per line",
+ linesExample:"Ref | amount, e.g. R1 | 10.50",
+ receiptsExample:"Ref | amount | page, e.g. R1 | 10.50 | 2",
+ recalculate:"Run all three checks",
+ claimConfirm:"I checked the original form, payee, all receipts, amounts and page order.",
+ fileClaim:"Create request PDF",
+ downloadPdf:"Download PDF",
+ teamReviewer:"Team · Reviewer",
+ teamEntry:"Team · Data entry",
+ teamOut:"Shared archive",
+ teamNote:"All authorized team members can see this workspace. Emails go to the internal service. Use approved records only.",
+ teamExit:"Close this view and end the identity session at the gateway. The team workspace will remain open.",
+ reloadTeam:"Refresh shared workspace",
+ demoLocal:"Sample preview only. Use the installed app or approved internal site for real email, list edits and downloads.",
+ dashboard:'Dashboard',library:'PDF library',dashSub:'Accounts payable email and local archives',runBatch:'Run 26 samples',
  introTitle:'Start with a sample inbox',introText:'Try splitting invoices, matching resends and reviewing exceptions. Samples enter your local ledger and use the PDF settings on the import page. No sign-in required.',
  recent:'Recent PDFs',viewAll:'View all',sessionStatus:'Processing status',session:'This session',categories:'Email categories',multi:'All time · One email can have several labels',
  librarySub:'Select an archived file to preview its pages, even after a restart.',findPdf:'Search file, vendor or invoice #',prev:'Previous page',next:'Next page',hasPdf:'With PDF',emails:'Emails',
  totalMail:'Total emails',totalPdf:'PDFs generated',totalPages:'Archived pages',unique:'All time · Unique emails',allTime:'All time',
  heldFiles:'Totals include {0} files awaiting verification. Check the original archive. Preview is paused for those files.',noFiles:'No files match your search.',emptyPdfs:'Your invoice PDFs will appear here.',pdfRange:'{0}–{1} of {2} PDFs',zoom:'Zoom',openingPage:'Checking and rendering your local PDF…',pageDescription:'{0}, page {1}',
- startTitle:'Start with local email',startSub:'Find invoices, quotes and service orders, split them per invoice and create trial PDFs.',dropTitle:'Drop .eml files here',dropLimit:'Up to 50 emails at a time, 32 MiB each',pickFiles:'Choose local email',pickNote:'You can select several. Original files are not changed.',
- sampleTitle:'Try 20 fictional emails',sampleSub:'Includes split invoices, resends, revisions and missing pages.',runSample:'Run samples',settingsTitle:'Settings for this run',autoTitle:'Create trial PDFs',autoSub:'Only complete invoices with clear attachments are processed. When off, emails are only analyzed; you can still generate invoices one by one.',
+ startTitle:'Start with local email',startSub:'Drop invoices, petty cash claims, employee reimbursements or cheque requests to check the evidence and create PDFs.',dropTitle:'Drop .eml files here',dropLimit:'Up to 50 emails at a time, 32 MiB each',pickFiles:'Choose local email',pickNote:'You can select several. Original files are not changed.',
+ sampleTitle:'Try 26 fictional emails',sampleSub:'Includes split invoices, resends, missing receipts and mismatched claims.',runSample:'Run samples',settingsTitle:'Settings for this run',autoTitle:'Create trial PDFs',autoSub:'Only unambiguous invoices and requests passing all checks qualify. Turn off to review before filing.',
  ocrTitle:'Use local OCR when needed',ocrChecking:'Checking the local OCR component…',ocrOn:'Runs only when a page has too little text. Scanned results must be reviewed by a person.',ocrOff:'No local OCR component found. Scanned pages can still be checked and grouped by hand.',
- outTitle:'Output folder',openFolder:'Open folder ↗',outNote:'One file per invoice, with the full email body at the end. Existing files are never overwritten.',policy:'Local import does not connect to any mailbox. The program never forwards, flags, moves or deletes the original emails.',
+ outTitle:'Output folder',openFolder:'Open folder ↗',outNote:'One PDF per invoice or request. The email body comes last. Existing files are never overwritten.',policy:'Local import does not connect to any mailbox. The program never forwards, flags, moves or deletes the original emails.',
  openPdfFolder:'Open folder',importMore:'Import more',searchPh:'Subject, sender or invoice #',searchAria:'Search emails',
  graphTitle:'Microsoft 365 read-only connection',graphSub:'The Microsoft sign-in page opens only after you click the button. Not needed for the offline trial.',graphScope:'Inbox and all subfolders · everything new since the last read',graphTag:'Read-only',
  graphIds:'Ask IT for the two IDs of the dedicated desktop app. Do not enter your mailbox password or any secret here. The two IDs and the shared mailbox address are kept only on this computer, and sign-in tokens are never written to disk.',mailboxLabel:'Shared AP mailbox address (leave blank to read your own mailbox)',tenantLabel:'Directory (tenant) ID',clientLabel:'Application (client) ID',
@@ -356,7 +601,7 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  confirmBox:'I have checked the invoice, page order and attachments, and confirm creating a local trial PDF only.',confirmBuild:'Generate',notDuplicate:'Checked: this is not a duplicate invoice',back:'Back',building:'Checking for duplicates and assembling the PDF',
  totals:'{0} original email(s) and {1} registered output file(s) in total. The table shows the latest 250 events.',thTime:'Time (local)',thMail:'Email digest',thAction:'Action',thInfo:'Details',noRecords:'No records yet.',
  exitTitle:'Exit the local trial',exitBody:'The program will clear this session’s temporary emails and attachments, and keep the trial PDFs and local records. Closing the web page alone does not stop the program right away.',confirmExit:'Exit now',cancel:'Cancel',exited:'Local trial has exited',canClose:'You can close this page.',checking:'Checking the local environment',sep:', ',
- labels:{INVOICE:'Invoice',QUOTE:'Quote','SERVICE ORDER':'Service order',STATEMENT:'Statement',INQUIRY:'Payment inquiry',UNKNOWN:'Unknown',CREDIT:'Credit',NOTICE:'Notice',FLYER:'Flyer',VOICE:'Voice','PRO FORMA':'Pro forma',RECEIPT:'Receipt','PURCHASE ORDER':'Purchase order'}}};
+ labels:{PETTY_CASH:'Petty Cash',EMPLOYEE_REIMBURSEMENT:'Employee Reimbursement',CHEQUE_REQUEST:'Cheque Request',INVOICE:'Invoice',QUOTE:'Quote','SERVICE ORDER':'Service order',STATEMENT:'Statement',INQUIRY:'Payment inquiry',UNKNOWN:'Unknown',CREDIT:'Credit',NOTICE:'Notice',FLYER:'Flyer',VOICE:'Voice','PRO FORMA':'Pro forma',RECEIPT:'Receipt','PURCHASE ORDER':'Purchase order'}}};
 const pickLang=v=>/^zh/i.test(v||'')?'zh':/^en/i.test(v||'')?'en':'';
 let lang=pickLang(localStorage.getItem('ap-lang'))||'en';
 const t=(k,...a)=>String(I18N[lang][k]??I18N.zh[k]??k).replace(/\{(\d)\}/g,(_,i)=>a[i]??'');
@@ -373,9 +618,10 @@ async function toggleLang(){
  lang=lang==='zh'?'en':'zh';localStorage.setItem('ap-lang',lang);applyLang();msg('');
  // 重新取回当前会话，使服务端提示也换成新语言 / reload the session so server messages switch too.
  try{const r=await call('info');mails=r.session||mails}catch(e){}
- if(current==='results')show();if(current==='history')run(t('readingHistory'),historyPage);if(current==='graph')graphNote();autoView();refreshArchive();
+ if(current==='results')show();if(current==='history')run(t('readingHistory'),historyPage);if(current==='graph')graphNote();if(current==='roster')paintRoster();autoView();modeView();refreshArchive();
 }
 const tag=(name,color='')=>'<span class="tag '+color+'">'+esc(name)+'</span>';
+let claimsOnly=false;
 let conf={}, mails=[], selected=0,only=false,loading=false, current='dashboard',editIndex=0;
 const opts=()=>({auto:$('auto').checked,ocr:$('ocr').checked});
 async function call(path,data={},binary=false){
@@ -392,6 +638,7 @@ async function run(text,fn){
 }
 // All icons, chart data and page previews stay on this computer.
 const paths={
+ people:'M4 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M6 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0M16 4a3 3 0 1 1 0 6m1 3c3 1 4 3 4 6',
  download:'M12 3v12m-5-5 5 5 5-5M4 14v5q0 2 2 2h12q2 0 2-2v-5',
  dashboard:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  import:'M3 8v12h18V8M3 8l5 4m13-4-5 4M12 3v11m-3-3 3 3 3-3',
@@ -419,7 +666,7 @@ function updateBadge(){
  return n
 }
 function queue(){
- $('q').value='';only=true;selected=mails.findIndex(waiting);go('results')
+ $('q').value='';claimsOnly=false;only=true;selected=mails.findIndex(waiting);go('results')
 }
 function metric(symbol,label,n,scope,action=''){
  const content='<span class="key"><span class="mark">'+icon(symbol)+'</span>'+esc(t(label))+'</span><strong>'+n.toLocaleString()+'</strong><small>'+esc(t(scope))+'</small>';
@@ -427,7 +674,7 @@ function metric(symbol,label,n,scope,action=''){
 }
 function drawSession(){
  const groups=[['hasPdf','#2968dc',0],['needReview','#e99b27',0],['linked','#8656cd',0],['classified','#149878',0]];
- for(const m of mails)groups[waiting(m)?1:m.filesMade.length?0:m.invoices.some(i=>i.result)?2:3][2]++;
+ for(const m of mails)groups[waiting(m)?1:m.filesMade.length?0:(m.claimLinked||m.invoices.some(i=>i.result))?2:3][2]++;
  let at=0,arcs='',legend='';
  for(const [k,c,n] of groups){
   const a=n*100/(mails.length||1);
@@ -440,10 +687,11 @@ function drawSession(){
 async function dashboard(){
  const d=await call('dashboard'), pending=updateBadge();
  $('stats').innerHTML=metric('mail','totalMail',d.mail,'unique')+metric('paper','totalPdf',d.files,'allTime',"go('library')")+metric('sheets','totalPages',d.pages,'allTime')+metric('review','needReview',pending,'session',pending?'queue()':'');
+ claimOverview(d.claims);
  $('verification').hidden=!d.held;
  $('verification').textContent=t('heldFiles',d.held);
- $('intro').hidden=!!d.mail;
- $('homeSample').hidden=!d.mail;
+ $('intro').hidden=shared()||!!d.mail;
+ $('homeSample').hidden=shared()||!d.mail;
  $('category').hidden=!d.labels.length;
  $('breakdown').innerHTML=d.labels.map(s=>'<div><div class="row"><span>'+esc(lab(s.label))+'</span><b>'+s.n+'</b></div><progress aria-label="'+esc(lab(s.label))+'" value="'+s.n+'" max="'+d.mail+'"></progress></div>').join('');
  drawSession();
@@ -463,9 +711,9 @@ function fileButtons(container,files){
   const title=standard?p[2].replaceAll('-',' ')+' · '+p[3]:f.name;
   const money=standard&&p[4]!=='XXX'&&p[5]!=='NA'?p[4]+' '+p[5]:'';
   const extra=container==='recent'?t('pageCount',f.pages)+' · '+(standard?p[1].replaceAll('-',' '):f.source):f.name;
-  const held=f.review==='WAIT';
+  const held=['PAYROLL','WAIT'].includes(f.review);
   b.className='pdfrow';b.title=f.name;b.disabled=held;
-  b.innerHTML='<span class="doc">'+icon('paper')+'</span><span class="file"><b>'+esc(title)+'</b><small>'+esc(extra)+'</small></span>'+(held?tag(t('toVerify'),'amber'):'<span class="money">'+esc(money)+'</span>'+icon('eye'));
+  b.innerHTML='<span class="doc">'+icon('paper')+'</span><span class="file"><b>'+esc(title)+'</b><small>'+esc(extra)+'</small></span>'+(held?tag(t(f.review==='PAYROLL'?'payrollLabel':'toVerify'),'amber'):'<span class="money">'+esc(money)+'</span>'+icon('eye'));
   b.onclick=()=>openPdf(f);
   node.append(b)
  }
@@ -492,6 +740,9 @@ function openPdf(file){
  modal(file.name,'<div id="canvas" tabindex="0" role="region" aria-label="'+esc(t('library'))+'"></div>');
  d.className='viewer';
  d.querySelector('.modalhead').insertAdjacentHTML('beforeend','<div class="tools"><button id="previousPage" aria-label="'+esc(t('prev'))+'">'+icon('left')+'</button><output id="pageCounter"></output><button id="nextPage" aria-label="'+esc(t('next'))+'">'+icon('right')+'</button><button id="zoom" aria-pressed="false">'+icon('zoom')+esc(t('zoom'))+'</button></div>');
+ d.querySelector('.tools').insertAdjacentHTML('beforeend','<button id="downloadPdf" class="primary">'+icon('download')+esc(t('downloadPdf'))+'</button>');
+ $('downloadPdf').disabled=demo();$('downloadPdf').onclick=()=>savePdf(file);
+ d.querySelector('.modalhead').insertAdjacentHTML('beforeend','<div class="notice bad" role="alert" id="downloadError" hidden></div>');
  const canvas=$('canvas'),left=$('previousPage'),right=$('nextPage');
  let currentPage=0,busy=false;
  async function turn(page){
@@ -527,6 +778,187 @@ function refreshArchive(){
  if(current==='library')library().catch(readFailed)
 }
 
+// Request reviews never authorize a payment. All decisions are validated by the server.
+const reviewer=()=>conf.role!=='entry', shared=()=>Boolean(gatewaySession), demo=()=>conf.demo===true;
+function modeView(){
+ if(shared()){
+  document.querySelector('header .status').textContent=t(reviewer()?'teamReviewer':'teamEntry');
+  document.querySelectorAll('[data-route="graph"],button[onclick="folder()"],#intro,#homeSample,#sampleRow').forEach(n=>n.hidden=true);
+  document.querySelector('[data-route="roster"]').hidden=!reviewer();
+  $('out').textContent=t('teamOut');
+  $('outNote').textContent=t('teamNote');
+  $('modeNotice').hidden=false;
+  $('modeNotice').textContent=t('teamNote');
+  $('sessionRefresh').hidden=false
+ }
+ if(demo()){
+  $('modeNotice').hidden=false;
+  $('modeNotice').textContent=t('demoLocal');
+  $('addNames').disabled=true;
+  $('rosterInput').disabled=true
+ }
+}
+async function reloadWorkspace(){
+ const info=await call('info');
+ mails=info.session||[];
+ if(current==='results')pickFilter();
+ if(current==='history')await historyPage();
+ refreshArchive()
+}
+function showClaims(){
+ $('q').value='';only=false;claimsOnly=true;selected=mails.findIndex(matches);go('results')
+}
+function claimOverview(counts){
+ const box=$('claimTotals');
+ box.hidden=!counts||(!counts.requests&&!counts.payroll);
+ if(box.hidden)return;
+ const items=[['requestCount',counts.requests],['pendingClaims',counts.pending],['mismatchCount',counts.mismatches],['payrollLabel',counts.payroll]];
+ box.innerHTML='<div class="row"><h2>'+esc(t('requests'))+'</h2><button class="subtle" onclick="showClaims()">'+esc(t('sessionClaims'))+icon('arrow')+'</button></div><div class="claimMetrics">'+items.map(([key,n])=>'<div><strong>'+n+'</strong><small>'+esc(t(key))+'</small></div>').join('')+'</div><small>'+esc(t('claimScope'))+'</small>'
+}
+let rosterNames=[];
+async function loadRoster(){
+ rosterNames=(await call('roster')).names;
+ paintRoster()
+}
+function paintRoster(){
+ const list=$('nameList');list.replaceChildren();
+ $('nameTotal').textContent=t('nameTotal',rosterNames.length);
+ for(const name of rosterNames){
+  if(!name.toLowerCase().includes($('findName').value.trim().toLowerCase()))continue;
+  const div=document.createElement('div'),btn=document.createElement('button');
+  div.className='row rosterRow';div.append(document.createTextNode(name));
+  btn.textContent=t('removeName');btn.className='subtle';btn.disabled=demo();
+  btn.onclick=()=>{if(confirm(t('removeConfirm',name)))updateRoster('remove',{name})};
+  div.append(btn);list.append(div)
+ }
+ if(!list.childElementCount)list.textContent=t('noNames')
+}
+function updateRoster(op,data){
+ run(t('checking'),async()=>{
+  rosterNames=(await call('roster-'+op,data)).names;
+  $('findName').value='';$('rosterInput').value='';paintRoster();
+  await reloadWorkspace();msg(t('listSaved'),'green')
+ })
+}
+$('addNames').onclick=()=>updateRoster('add',{names:$('rosterInput').value.split(/\r?\n/)});
+$('findName').oninput=paintRoster;
+function payrollPanel(m){
+ if(!m.payrollHold)return '';
+ const matches=(m.matches||[]).map(esc).join(' · ');
+ return '<div class="notice amber"><div class="row"><b>'+esc(t('payrollLabel'))+'</b>'+tag(t('needReview'),'amber')+'</div><p>'+esc(t('payrollAdvice'))+'</p>'+(matches?'<p>'+matches+'</p>':'')+
+ (m.prior||m.fatal?'':reviewer()?'<button id="release" onclick="releaseDialog()" '+(demo()?'disabled':'')+'>'+esc(t('recordCheck'))+'</button>':'<small>'+esc(t('askReviewer'))+'</small>')+'</div>'
+}
+function releaseDialog(){
+ const m=mails[selected];
+ modal(t('recordCheck'),'<p>'+esc(t('releaseNote'))+'</p><label class="input">'+esc(t('refCode'))+'<input id="payRef" maxlength="80" autocomplete="off"></label><label class="setting"><input type="checkbox" id="payConfirm">'+esc(t('payConfirm'))+'</label><div id="editerr" class="notice bad" hidden role="alert"></div><button class="primary" id="payRelease">'+esc(t('releaseAction'))+'</button>');
+ $('payRelease').onclick=()=>run(t('checking'),async()=>{
+  const a=await call('release-hold',{mid:m.mid,confirmed:$('payConfirm').checked,reference:$('payRef').value.trim()});
+  merge(a.report);closeBox();show();msg(t('released'),'green')
+ })
+}
+const extraCodes={
+ COUNT:'codeCount', MISSING:'codeMissing', EXTRA:'codeExtra', DUPLICATE:'codeRepeated', REFERENCE:'codeReference',
+ CURRENCY:'codeCurrency', AMOUNT:'codeAmount', TOTAL:'codeTotal', MISSING_TOTAL:'codeMissingTotal', PAYEE:'codePayee',
+ INVALID:'codeInvalid', AMBIGUOUS:'codeAmbiguous', NO_FORM:'codeForm', MULTIPLE_FORMS:'codeMany', UNREADABLE:'codeUnreadable',
+ NO_LINES:'codeLines', NO_RECEIPTS:'codeReceipts', OCR:'codeOcr'
+};
+function verdict(c){
+ const checks=['included','amounts','total'].map(k=>{
+  const result=c.checks[k];
+  return '<div class="row checkItem"><span>'+esc(t(`check${k}`))+'</span>'+tag(t(`verdict${result}`),result==='pass'?'green':result==='fail'?'red':'amber')+'</div>'
+ }).join('');
+ const sums=[['formSum',c.formSum],['receiptSum',c.receiptSum],['declared',c.total]].map(([k,v])=>'<div><small>'+esc(t(k))+'</small><b>'+esc(v?[c.currency,v].join(' '):'—')+'</b></div>').join('');
+ let issues=c.issues.map(k=>t(extraCodes[k]||'codeAmbiguous'));
+ if(!c.number||!c.buyer||!c.date)issues.push(t('missingFields'));
+ return checks+'<div class="sums">'+sums+'</div>'+(issues.length?'<div class="notice amber">'+issues.map(esc).join(' · ')+'</div>':'')
+}
+function claimPanel(m){
+ const c=m.claim;if(!c)return '';
+ const party=[c.number,c.payee,c.buyer,c.date].filter(Boolean).join(' · ');
+ const rows=[...c.lines.map(v=>[t('claimLine'),v.ref,v.amount,c.formPages.join(', ')]),...c.receipts.map(v=>[t('receiptLine'),v.ref,v.amount,v.page])];
+ const evidence=rows.length?'<details '+(c.issues.length?'open':'')+'><summary>'+esc(t('detailsRows'))+'</summary><div class="scroller"><table class="claimTable"><thead><tr>'+['typeLabel','refLabel','amountLabel','pageLabel'].map(k=>'<th>'+esc(t(k))+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((v,i)=>'<td>'+(i===3&&Number.isInteger(Number(v))&&Number(v)>0?'<button class="subtle" onclick="preview('+Number(v)+')">'+esc(v)+'</button>':esc(v||'—'))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>':'';
+ const hints=c.hints?.length?'<p class="muted">'+esc(t('tentative'))+' '+c.hints.map(v=>esc('P'+v.page+' · '+v.amount)).join(' / ')+'</p>':'';
+ const action=!m.filesMade.length&&!m.claimLinked&&!m.fatal?'<button id="claimEdit" onclick="openClaim()" '+(demo()?'disabled':'')+'>'+esc(t('checkClaim'))+'</button>':'';
+ return '<div class="claimBox"><div class="row"><h3>'+esc(lab(c.kind))+'</h3>'+action+'</div><p class="muted">'+esc(party)+'</p>'+verdict(c)+evidence+hints+'<small>'+esc(t('noPayment'))+'</small></div>'
+}
+// Keep scanned source pages beside the editable evidence without losing draft entries.
+function compareOriginal(m,box){
+ if(!m.pages.length)return;
+ $('dialog').className='compare';
+ const editor=document.createElement('div'),pane=document.createElement('section');
+ editor.className='editor';editor.append(...box.childNodes);
+ pane.className='evidencePane';
+ pane.innerHTML='<div class="row"><label for="evidencePage">'+esc(t('evidenceView'))+'</label><select id="evidencePage">'+m.pages.map(p=>'<option value="'+p.id+'">'+esc(p.id+' · '+p.file+' · P'+p.page)+'</option>').join('')+'</select><button id="evidenceZoom" aria-pressed="false"></button></div><div id="evidenceImage" tabindex="0"></div>';
+ box.append(pane,editor);
+ const picker=$('evidencePage'),view=$('evidenceImage'),zoom=$('evidenceZoom');
+ const scale=large=>{
+  view.classList.toggle('enlarged',large);
+  zoom.setAttribute('aria-pressed',String(large));
+  zoom.textContent=large?'− 100%':'+ 190%'
+ };
+ scale(false);
+ zoom.onclick=()=>scale(!view.classList.contains('enlarged'));
+ let generation=0;
+ picker.onchange=async()=>{
+  const request=++generation;
+  view.textContent=t('rendering');view.scrollTo(0,0);
+  try{
+   const page=await call('page',{mid:m.mid,page:Number(picker.value)});
+   if(request!==generation||!box.isConnected)return;
+   const img=new Image();img.alt=picker.selectedOptions[0].text;
+   img.src='data:image/jpeg;base64,'+page.image;
+   img.onclick=zoom.onclick;view.replaceChildren(img)
+  }catch(e){if(request===generation)view.textContent=e.message}
+ };
+ picker.value=String(m.claim.formPages[0]||m.pages[0].id);
+ picker.onchange()
+}
+function openClaim(){
+ const m=mails[selected],c=m.claim;
+ let token='';
+ const entry=(id,label,v,type='text')=>'<label class="input">'+esc(t(label))+'<input type="'+type+'" autocomplete="off" id="cl_'+id+'" value="'+esc(v??'')+'"></label>';
+ const base=[['number','requestId',c.number],['payee','payee',c.payee],['buyer','entity',c.buyer],['date','requestDate',c.date],['currency','currencyShort',c.currency],['total','declared',c.total],['form','formPage',c.formPages[0],'number'],['expected','expectedCount',c.expected,'number']];
+ modal(t('checkClaim'),'<p class="subtitle">'+esc(t('claimHelp'))+'</p><div class="form">'+base.map(e=>entry(...e)).join('')+'</div><div class="form">'+['lines','receipts'].map(k=>'<label class="input">'+esc(t(k+'Title'))+'<textarea rows="5" id="cl_'+k+'" spellcheck="false" placeholder="'+esc(t(k+'Example'))+'">'+esc(c[k].map(v=>[v.ref,v.amount,...(k==='receipts'?[v.page]:[])].join(' | ')).join('\n'))+'</textarea><small>'+esc(t(k+'Example'))+'</small></label>').join('')+'</div><button id="calculate">'+esc(t('recalculate'))+'</button><div id="calculated" aria-live="polite"></div><div id="editerr" class="notice bad" role="alert" hidden></div><div id="claimReady" hidden><label class="setting"><input id="claimConfirm" type="checkbox">'+esc(t('claimConfirm'))+'</label><button id="publishClaim" class="primary">'+esc(t('fileClaim'))+'</button></div>');
+ const reset=()=>{token='';$('calculated').replaceChildren();$('claimConfirm').checked=false;$('claimReady').hidden=true;$('editerr').hidden=true};
+ const box=$('dialog').querySelector('.modalbody');
+ compareOriginal(m,box);
+ let revision=0;
+ box.oninput=e=>{if(e.target.id.startsWith('cl_')){revision++;reset()}};
+ $('calculate').onclick=()=>run(t('checking'),async()=>{
+  reset();
+  const data=Object.fromEntries(base.map(([k,,,type])=>[k,type==='number'?Number($('cl_'+k).value):$('cl_'+k).value.trim()]));
+  for(const k of ['lines','receipts']){
+   data[k]=$('cl_'+k).value.split(/\r?\n/).filter(v=>v.trim()).map(v=>{
+    const row=v.split(/[|｜]/).map(s=>s.trim());
+    if(row.length!==(k==='lines'?2:3))throw Error(t(k+'Example'));
+    return k==='lines'?{ref:row[0],amount:row[1]}:{ref:row[0],amount:row[1],page:Number(row[2])}
+   })
+  }
+  const checked=revision;
+  const res=await call('claim-check',{mid:m.mid,data});merge(res.report);show();
+  if(!box.isConnected||checked!==revision)return;
+  token=res.token;
+  $('calculated').innerHTML=verdict(res.claim)+(res.report.payrollHold?'<div class="notice amber">'+esc(t('payrollAdvice'))+'</div>':!reviewer()?'<p>'+esc(t('askReviewer'))+'</p>':'');
+  $('claimReady').hidden=!token||!reviewer();$('calculate').scrollIntoView({block:'nearest'});$('dialog').scrollTop=$('dialog').scrollHeight
+ });
+ $('publishClaim').onclick=()=>run(t('building'),async()=>{
+  const a=await call('claim-publish',{mid:m.mid,token,confirmed:$('claimConfirm').checked});
+  merge(a.report);closeBox();show();msg(a.message,'green');window.scrollTo(0,0)
+ })
+}
+async function savePdf(file){
+ const btn=$('downloadPdf'),error=$('downloadError');
+ btn.disabled=true;error.hidden=true;
+ try{
+  const res=await fetch('/download',{method:'POST',cache:'no-store',headers:{'X-AP-Key':key||'','X-Lang':lang,'Content-Type':'application/json'},body:JSON.stringify({id:file.id})});
+  if(!res.ok)throw Error((await res.json()).error||t('disconnected'));
+  if(res.headers.get('Content-Type')!=='application/pdf')throw Error(t('disconnected'));
+  const href=URL.createObjectURL(await res.blob()),a=document.createElement('a');
+  a.href=href;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),30000)
+ }catch(e){error.hidden=false;error.textContent=e.message;refreshArchive()}
+ finally{btn.disabled=false}
+}
+
 function graphNote(){$('graphout').textContent=opts().auto?t('graphAuto'):t('graphManual')}
 function go(page){
  current=page;
@@ -538,13 +970,13 @@ function go(page){
  refreshArchive();
  msg('');if(page==='results')show();
  if(page==='history')run(t('readingHistory'),historyPage);
- if(page==='graph')graphNote();
+ if(page==='graph')graphNote();if(page==='roster')run(t('checking'),loadRoster);
  window.scrollTo(0,0)
 }
 function folder(){run(t('openingFolder'),()=>call('open'))}
 function merge(r){let n=mails.findIndex(m=>m.mid===r.mid);if(n===-1){mails.push(r);return mails.length-1}mails[n]=r;return n}
 function done(ids,note=[],rec=null){
- if(ids.length){selected=ids[0];only=false;$('q').value='';go('results')}
+ if(ids.length){selected=ids[0];only=false;claimsOnly=false;$('q').value='';go('results')}
  if(note.length)msg(note.join('　'),rec?(rec.ok?'green':'bad'):'amber')
 }
 function loadFiles(files){run(t('preparing'),async()=>{
@@ -602,7 +1034,7 @@ function autoView(a){
  autoInfo=a||autoInfo;a=autoInfo;
  $('autoStartBtn').hidden=a.on;$('autoStopBtn').hidden=!a.on;$('every').disabled=a.on;
  $('graphGo').textContent=a.on?t('graphNow'):t('graphGo');
- document.querySelector('header .status').textContent=a.on?t('headerAuto'):t('statusLocal');
+ if(!shared())document.querySelector('header .status').textContent=a.on?t('headerAuto'):t('statusLocal');
  const lines=[a.on?t('autoOn',a.every,Math.max(1,Math.round(a.nextIn/60))):(a.message||t('autoOff'))];
  if(a.last)lines.push(t('autoLast',a.last.at,a.last.imported,a.last.review)+(a.last.notes.length?'　'+a.last.notes.join('　'):''));
  $('autoState').className='notice '+(a.message&&!a.on?'bad':a.last&&!a.last.ok?'amber':a.on?'green':'');
@@ -630,16 +1062,16 @@ async function autoStart(){
 }
 function autoStop(){run(t('autoStop'),async()=>{const a=await call('auto-stop');autoRuns=a.runs;autoView(a);msg(t('autoStopped'),'green')})}
 function waiting(m){return m.needsReview}
-function status(m){return waiting(m)?tag(t('needReview'),'amber'):m.filesMade.length?tag(t('pdfCount',m.filesMade.length),'green'):m.invoices.some(i=>i.result)?tag(t('linked'),'blue'):tag(m.repeated?t('registered'):t('classified'))}
-function matches(m){return (!only||waiting(m))&&[m.headers.Subject,m.headers.From,...m.labels.map(lab),...m.invoices.flatMap(i=>[i.number,i.vendor,i.buyer,i.property])].join(' ').toLowerCase().includes($('q').value.trim().toLowerCase())}
-function filter(value){only=value;pickFilter()}
+function status(m){return m.payrollHold?tag(t('payrollLabel'),'amber'):m.claimLinked?tag(t('linked'),'blue'):waiting(m)?tag(t('needReview'),'amber'):m.filesMade.length?tag(t('pdfCount',m.filesMade.length),'green'):m.invoices.some(i=>i.result)?tag(t('linked'),'blue'):tag(m.repeated?t('registered'):t('classified'))}
+function matches(m){return (!only||waiting(m))&&(!claimsOnly||m.claim||m.payrollHold||m.labels.some(l=>['PETTY_CASH','EMPLOYEE_REIMBURSEMENT','CHEQUE_REQUEST'].includes(l)))&&[m.claim?.payee,m.claim?.number,m.headers.Subject,m.headers.From,...m.labels.map(lab),...m.invoices.flatMap(i=>[i.number,i.vendor,i.buyer,i.property])].join(' ').toLowerCase().includes($('q').value.trim().toLowerCase())}
+function filter(value){claimsOnly=false;only=value;pickFilter()}
 function pickFilter(){selected=mails.findIndex(matches);show()}
 function selectMail(i){selected=i;show();if(window.innerWidth>760)window.scrollTo(0,0)}
 function show(){
  let n=updateBadge();
  $('counts').textContent=t('counts',mails.length,mails.reduce((s,x)=>s+x.filesMade.length,0),n);
  $('all').textContent=t('all',mails.length);$('need').textContent=t('need',n);
- $('all').className=only?'':'on';$('need').className=only?'on':'';
+ $('claimFilter').className=claimsOnly?'on':'';$('all').className=only||claimsOnly?'':'on';$('need').className=only?'on':'';
  $('letters').innerHTML=mails.map((m,i)=>matches(m)?'<button class="letter '+(selected===i?'on':'')+'" onclick="selectMail('+i+')"><b>'+esc(m.headers.Subject||t('noSubject'))+'</b><small>'+esc(m.headers.From||m.mid.slice(0,10))+'</small><div class="row">'+status(m)+'<small>'+esc(m.labels.map(lab).join(' · '))+'</small></div></button>':'').join('')||'<div class="padded muted">'+esc(t('noMatch'))+'</div>';
  const m=mails[selected];if(!m){$('detail').innerHTML='<h2>'+esc(t('noneSelected'))+'</h2><p>'+esc(t('noneSelectedSub'))+'</p><button class="primary" onclick="go(\'start\')">'+esc(t('goImport'))+'</button>';return}
  const warnings=[...m.warnings,...m.errors],notes=[...m.notes],sep=t('sep');
@@ -649,8 +1081,9 @@ function show(){
  const pages=m.pages.length?'<details open><summary>'+esc(t('pagesTitle',m.pages.length))+'</summary><div class="tiles">'+m.pages.map(p=>'<button class="tile" onclick="preview('+p.id+')"><b>'+p.id+'　'+esc(lab(p.kind))+(p.ocr?' · OCR':'')+'</b><small>'+esc(p.file)+'　P'+p.page+'</small></button>').join('')+'</div></details>':'';
  const candidates=m.invoices.map((v,i)=>'<div class="call"><div class="row"><h3>'+esc(v.number||t('numberPending'))+'</h3><span class="amount">'+esc([v.currency,v.amount].join(' '))+'</span></div><p class="muted">'+esc([v.vendor,v.buyer,v.date].filter(Boolean).join('　/　'))+'</p><p>'+esc(t('invPages',v.pages.join(sep)||t('bodyBlock')))+(v.support.length?esc(t('supportPages',v.support.join(sep))):'')+esc(t('toBody'))+'</p>'+(v.warnings.length?'<div class="notice amber">'+v.warnings.map(esc).join('<br>')+'</div>':'')+'<div class="row"><small>'+esc((v.evidence||[]).join(' · '))+'</small><button onclick="edit('+i+')">'+esc(t('checkBuild'))+'</button></div>'+(v.result&&(v.linked||v.accepted)?'<p class="muted">'+esc(v.result)+'</p>':'')+'</div>').join('');
  const files=m.filesMade.length?'<div class="reviewbox"><b>'+esc(t('outputs'))+'</b><div id="reviewFiles"></div></div>':'';
- const more='<div class="group gap">'+(!m.prior&&!m.fatal?'<button onclick="edit(-1)">'+esc(t('manualOne'))+'</button>':'')+'<button onclick="again()">'+esc(t('reanalyze'))+'</button><button class="subtle" onclick="hold()">'+esc(t('hold'))+'</button></div>';
- $('detail').innerHTML=main+warn+(notes.length?'<p class="muted">'+notes.map(esc).join('<br>')+'</p>':'')+(m.prior?'':orig)+files+pages+candidates+more;
+ const more='<div class="group gap">'+(!m.prior&&!m.fatal&&!m.claim&&!m.payrollHold&&reviewer()?'<button onclick="edit(-1)">'+esc(t('manualOne'))+'</button>':'')+'<button onclick="again()">'+esc(t('reanalyze'))+'</button><button class="subtle" onclick="hold()">'+esc(t('hold'))+'</button></div>';
+ $('detail').innerHTML=main+payrollPanel(m)+warn+(notes.length?'<p class="muted">'+notes.map(esc).join('<br>')+'</p>':'')+(m.prior?'':orig)+files+claimPanel(m)+pages+candidates+more;
+ if(!reviewer()||m.payrollHold)$('detail').querySelectorAll('button[onclick^="edit("]').forEach(n=>n.disabled=true);
  if(m.filesMade.length)fileButtons('reviewFiles',m.filesMade)
 }
 function modal(title,body,big=false){
@@ -677,7 +1110,7 @@ async function historyPage(){
  const r=await call('history');$('totals').textContent=t('totals',r.mail,r.files);
  $('events').innerHTML='<table><thead><tr><th>'+esc(t('thTime'))+'</th><th>'+esc(t('thMail'))+'</th><th>'+esc(t('thAction'))+'</th><th>'+esc(t('thInfo'))+'</th></tr></thead><tbody>'+r.events.map(e=>'<tr><td>'+esc(new Date(e.created.replace(' ','T')+'Z').toLocaleString(lang==='zh'?'zh-CN':'en-CA'))+'</td><td><code>'+esc(e.id)+'</code></td><td>'+esc(e.action)+'</td><td>'+esc(e.info)+'</td></tr>').join('')+'</tbody></table>'+(!r.events.length?'<div class="padded">'+esc(t('noRecords'))+'</div>':'')
 }
-function stopAsk(){modal(t('exitTitle'),'<p>'+esc(t('exitBody'))+'</p><div class="group gap"><button class="primary" onclick="stopNow()">'+esc(t('confirmExit'))+'</button><button onclick="closeBox()">'+esc(t('cancel'))+'</button></div>')}
+function stopAsk(){if(shared()){if(confirm(t('teamExit')))document.body.textContent=t('canClose');return}modal(t('exitTitle'),'<p>'+esc(t('exitBody'))+'</p><div class="group gap"><button class="primary" onclick="stopNow()">'+esc(t('confirmExit'))+'</button><button onclick="closeBox()">'+esc(t('cancel'))+'</button></div>')}
 async function stopNow(){await call('stop');sessionStorage.removeItem('auto-download');document.body.innerHTML='<main><h2>'+esc(t('exited'))+'</h2><p>'+esc(t('canClose'))+'</p></main>'}
 $('files').onchange=e=>{let files=Array.from(e.target.files);e.target.value='';loadFiles(files)};
 $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('active')};
@@ -685,7 +1118,7 @@ $('drop').ondragleave=()=>$('drop').classList.remove('active');
 $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('active');loadFiles(Array.from(e.dataTransfer.files))};
 $('auto').onchange=()=>{if(current==='graph')graphNote()};
 window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
-applyLang();autoView();setInterval(autoPoll,15000);autoPoll();run(t('checking'),async()=>{conf=await call('info');$('ver').textContent=conf.version?'v'+conf.version:'';$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;applyLang();mails=conf.session||[];
+applyLang();autoView();if(!shared()){setInterval(autoPoll,15000);autoPoll();}run(t('checking'),async()=>{conf=await call('info');$('ver').textContent=conf.version?'v'+conf.version:'';$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;applyLang();mails=conf.session||[];modeView();$('rosterDemo').hidden=!demo();
  for(const n of routes)if(n.dataset.route===current){n.classList.add('current');n.setAttribute('aria-current','page')}
  await dashboard();
  // 本机保存的 ID 和共享邮箱地址 / IDs and shared mailbox address saved on this computer.
