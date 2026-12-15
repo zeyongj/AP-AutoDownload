@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent
 PDFS = ['AP-AutoDownload_Documentation_EN.pdf', 'AP-AutoDownload_Documentation_ZH.pdf',
         'AP-AutoDownload_User-Manual_EN.pdf', 'AP-AutoDownload_User-Manual_ZH.pdf',
         'AP-AutoDownload_Report_for_Management.pdf']
-EMAIL = re.compile(r'[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)')
+EMAIL = re.compile(r'(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)')
 SAFE = ('example.com', 'example.org', 'example.net', 'users.noreply.github.com', 'anthropic.com')
 SAFE_TLDS = ('.example', '.invalid', '.test', '.localhost')
 TEXT = {'.py', '.md', '.html', '.txt', '.yml', '.yaml', '.bat', '.command', '.m', '.eml', '.json', ''}
@@ -67,8 +67,10 @@ class Docs(unittest.TestCase):
         self.assertIn('AP-AutoDownload/test', page)
         self.assertIn('connect-src \'none\'', page)
         self.assertIn('case \'pdf-page\'', page)
-        self.assertIn('"sampleCount": 20', page)
-        self.assertIn('"files": 8, "pages": 21', page)
+        self.assertIn('"sampleCount": 26', page)
+        self.assertIn('"files": 10, "pages": 29', page)
+        self.assertIn('"demo": true', page)
+        self.assertIn('"requests": 6, "pending": 4, "mismatches": 3, "payroll": 1', page)
         self.assertNotIn('/Users/', page)
 
     def test_sources_exist_for_every_pdf(self):
