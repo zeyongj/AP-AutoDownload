@@ -230,6 +230,84 @@ class GraphReaderTest(TestCase):
                 self.get(since=bad)
         self.assertFalse(g._filter_ok("receivedDateTime ge 2026-12-14T23:10:00Z", "2026-12-14T23:11:00Z"))
 
+    def renewing(self, **extra):
+        body = {"access_token": "first-access", "token_type": "Bearer", "scope": "Mail.Read offline_access",
+                "expires_in": 3600, "refresh_token": "first-refresh"}
+        body.update(extra)
+        return Response(body)
+
+    def test_timed_session_renews_in_memory_before_expiry(self):
+        now = [1000.0]
+        self.open.side_effect = [self.renewing()]
+        session = g.Session(TENANT, CLIENT, self.messages.append, renew=True, clock=lambda: now[0])
+        first = parse_qs(self.open.call_args.args[0].data.decode())
+        self.assertEqual(first["scope"], [g._GRAPH + "/Mail.Read offline_access"])
+        self.assertEqual(session.token(), "first-access")
+        self.assertEqual(self.open.call_count, 1)
+        now[0] += 3600 - 200  # inside the 5-minute margin
+        self.open.side_effect = [Response({"access_token": "second-access", "token_type": "Bearer",
+                                           "scope": "Mail.Read", "expires_in": 3600,
+                                           "refresh_token": "second-refresh"})]
+        self.assertEqual(session.token(), "second-access")
+        renew = self.open.call_args.args[0]
+        self.assertEqual(renew.get_method(), "POST")
+        self.assertEqual(urlsplit(renew.full_url).path, "/" + TENANT + "/oauth2/v2.0/token")
+        form = parse_qs(renew.data.decode())
+        self.assertEqual(form["grant_type"], ["refresh_token"])
+        self.assertEqual(form["refresh_token"], ["first-refresh"])
+        self.assertNotIn("client_secret", form)
+        self.assertEqual(session._refresh, "second-refresh")  # the newest one only
+        self.assertEqual(self.begin.call_count, 1)  # no second browser sign-in
+        for secret in ["first-refresh", "second-refresh", "first-access", "second-access"]:
+            self.assertNotIn(secret, str(self.messages))
+        session.close()
+        self.assertIsNone(session._refresh)
+        self.assertIsNone(session._access)
+
+    def test_timed_session_needs_offline_access(self):
+        self.open.side_effect = [login("Mail.Read")]
+        with self.assertRaisesRegex(g.GraphError, "offline_access"):
+            g.Session(TENANT, CLIENT, self.messages.append, renew=True)
+
+    def test_manual_sign_in_never_asks_for_or_keeps_renewal(self):
+        now = [0.0]
+        self.open.side_effect = [Response({"access_token": "a", "token_type": "Bearer", "scope": "Mail.Read",
+                                           "expires_in": 3600, "refresh_token": "unexpected"})]
+        session = g.Session(TENANT, CLIENT, self.messages.append, clock=lambda: now[0])
+        self.assertEqual(parse_qs(self.open.call_args.args[0].data.decode())["scope"], [g._GRAPH + "/Mail.Read"])
+        self.assertFalse(session.renewable)
+        now[0] = 3600
+        with self.assertRaises(g.SignInNeeded):
+            session.token()
+        self.open.side_effect = [login("Mail.Read offline_access")]
+        with self.assertRaisesRegex(g.GraphError, "超出"):
+            g.Session(TENANT, CLIENT, self.messages.append)
+
+    def test_rejected_renewal_pauses_but_network_trouble_keeps_sign_in(self):
+        now = [0.0]
+        self.open.side_effect = [self.renewing()]
+        session = g.Session(TENANT, CLIENT, self.messages.append, renew=True, clock=lambda: now[0])
+        now[0] = 3500
+        self.open.side_effect = [OSError("offline")]
+        with self.assertRaises(g.GraphError) as caught:
+            session.token()
+        self.assertNotIsInstance(caught.exception, g.SignInNeeded)
+        self.assertTrue(session.renewable)
+        self.open.side_effect = [HTTPError("u", 400, "invalid_grant", {}, BytesIO(b"{}"))]
+        with self.assertRaises(g.SignInNeeded):
+            session.token()
+        self.assertFalse(session.renewable)
+
+    def test_fetch_reuses_a_signed_in_session(self):
+        self.open.side_effect = [self.renewing()]
+        session = g.Session(TENANT, CLIENT, self.messages.append, renew=True)
+        self.open.side_effect = [rows("A"), Response(MIME)]
+        got = list(g.fetch("", "", "", 3, self.messages.append, session=session))
+        self.assertEqual(got, [("A", MIME)])
+        self.assertEqual(self.begin.call_count, 1)
+        for req in [c.args[0] for c in self.open.call_args_list[1:]]:
+            self.assertEqual(req.get_header("Authorization"), "Bearer first-access")
+
     def test_read_status_never_affects_selection_and_nothing_is_changed(self):
         since = "2026-12-14T23:10:00Z"
         mixed = Response({"value": [

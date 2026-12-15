@@ -14,6 +14,22 @@ LANGS = ('zh', 'en')
 
 # Exact message -> English.
 EN = {
+    '定时读取': 'Timed reads',
+    '未确认开启定时读取。': 'Timed reads were not confirmed.',
+    '定时读取已开启。': 'Timed reads are already on.',
+    '请选择 15、30 或 60 分钟。': 'Choose 15, 30 or 60 minutes.',
+    '续期登录未通过（组织可能要求重新验证），定时读取已暂停，请重新登录后再开启。':
+        'The sign-in could not be renewed (your organization may require you to verify again). Timed reads are paused; sign in again to turn them back on.',
+    '程序已退出，定时读取已停止，内存中的登录已清除。':
+        'The program has exited. Timed reads stopped and the in-memory sign-in was cleared.',
+    '已停止，内存中的登录已清除': 'Stopped; the in-memory sign-in was cleared',
+    '本机处理出错，本轮定时读取未完成，下一轮会再试。':
+        'A local processing error stopped this timed read. The next round will try again.',
+    '未取得续期授权，无法定时读取。请让 IT 为该桌面应用批准 offline_access 委托权限。':
+        'No renewable sign-in was granted, so timed reads cannot run. Ask IT to approve the offline_access delegated permission for this desktop app.',
+    '登录已过期，请重新登录。': 'The sign-in has expired. Please sign in again.',
+    '续期登录未通过（组织可能要求重新验证），自动读取已暂停，请重新登录。':
+        'The sign-in could not be renewed (your organization may require you to verify again). Reading is paused; please sign in again.',
     # app.py
     '本机服务没有该操作。': 'The local service does not support this action.',
     '无效输入。': 'Invalid input.',
@@ -277,6 +293,10 @@ def _list(s, sep='、'):
 
 # Messages built from parts: (pattern, builder). Captured business data stays as is.
 RULES = [
+    (r'已开启，每 (\d+) 分钟读取一次，最长 (\d+) 小时',
+     lambda m: f'Turned on: reads every {m[1]} minutes, for up to {m[2]} hours'),
+    (r'已连续定时读取 (\d+) 小时，已自动停止并清除登录，请重新登录后再开启。',
+     lambda m: f'Timed reads ran for {m[1]} hours and stopped automatically; the sign-in was cleared. Sign in again to turn them back on.'),
     (r'(报价|工单) (.+?) 待人工分配（(.+)）',
      lambda m: f'{_word(m[1])} {_ident(m[2])} needs manual assignment ({_list(m[3])})'),
     (r'(报价|工单) (.+?)（(.+)）', lambda m: f'{_word(m[1])} {_ident(m[2])} ({_list(m[3])})'),

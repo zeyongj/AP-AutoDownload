@@ -99,61 +99,171 @@ def api(server,path,raw,headers):
     if path=='/graph':
         if arg.get('intent')!='READ_PERSONAL_INBOX_SINCE_LAST':
             raise Problem('未确认本次登录和读取。')
-        messages=[]
-        reports=[]
-        state={'batch':None,'listed':[],'info':None,'retries':[]}
-        since=t.read_from()
+        a=server.auto
+        if a is not None:
+            # 定时读取已开启时立即读一轮，沿用内存中的登录，不再打开浏览器。
+            result=read_inbox(server,'','',a.ocr,a.pdf,a.session)
+            a.record(result)
+            server.auto_runs+=1
+            if result['signin']:
+                auto_end(server,'续期登录未通过（组织可能要求重新验证），定时读取已暂停，请重新登录后再开启。')
+        else:
+            result=read_inbox(server,arg.get('tenant',''),arg.get('client',''),arg.get('ocr') is True,arg.get('auto') is True)
+        result.pop('signin')
+        return result
+    if path=='/auto-start':
+        if arg.get('intent')!='AUTO_READ_PERSONAL_INBOX_WHILE_OPEN':
+            raise Problem('未确认开启定时读取。')
+        if server.auto is not None:
+            raise Problem('定时读取已开启。')
+        every=arg.get('every')
+        if every not in AUTO_EVERY:
+            raise Problem('请选择 15、30 或 60 分钟。')
+        ocr,pdf=arg.get('ocr') is True,arg.get('auto') is True
         def progress(text):
             server.progress=text
-            if '没有找到' in text:
-                messages.append(text)
-        def on_listed(ids,info):
-            state['listed'],state['info']=ids,info
-            state['batch']=t.begin_batch(ids)
-        def on_skip(eid,reason,outcome='skipped'):
-            t.record_item(state['batch'],eid,outcome,reason)
-            messages.append(reason)
-        def on_retry(attempt,wait,reason):
-            state['retries'].append(f'第 {attempt} 次自动重试（等待 {wait} 秒）：{reason}')
-        stopped=''
         try:
-            for eid, data in graph_reader.fetch(arg.get('tenant',''),arg.get('client',''),'',50,progress,
-                                                since=since,on_listed=on_listed,on_skip=on_skip,
-                                                on_retry=on_retry):
-                try:
-                    report=t.import_mail(data,source='graph:'+eid,ocr=arg.get('ocr') is True,
-                                         auto=arg.get('auto') is True)
-                except Problem as exc:
-                    t.record_item(state['batch'],eid,'failed',str(exc))
-                    messages.append(str(exc))
-                except Exception:
-                    # One bad message must not end the batch or vanish without a record.
-                    reason='本机处理出错，未完成分析，需人工核对。'
-                    t.record_item(state['batch'],eid,'failed',reason)
-                    messages.append(reason)
-                else:
-                    t.record_item(state['batch'],eid,'imported',mid=report['mid'])
-                    reports.append(report)
+            session=graph_reader.Session(arg.get('tenant',''),arg.get('client',''),progress,renew=True)
         except graph_reader.GraphError as exc:
-            stopped=str(exc)
-            messages.append(stopped)
+            raise Problem(str(exc)) from None
         finally:
             server.progress=''
-        reconcile=None
-        if state['batch'] is not None:
-            for line in state['retries']:
-                t.log(f"batch-{state['batch']}",'自动重试',line)
-            reconcile=t.finish_batch(state['batch'],state['listed'],stopped,info=state['info'],since=since)
-            messages.extend(reconcile['notes'])
-        else:
-            for line in state['retries']:
-                t.log('batch-list','自动重试',line)
-        return dict(reports=reports,notes=messages,reconcile=reconcile)
+        server.auto=Auto(session,every,ocr,pdf)
+        server.auto_paused=''
+        t.log('auto','定时读取',f'已开启，每 {every} 分钟读取一次，最长 {AUTO_HOURS} 小时')
+        result=read_inbox(server,'','',ocr,pdf,session)
+        server.auto.record(result)
+        server.auto_runs+=1
+        if result['signin']:
+            auto_end(server,'续期登录未通过（组织可能要求重新验证），定时读取已暂停，请重新登录后再开启。')
+        result.pop('signin')
+        result['autoState']=auto_status(server)
+        return result
+    if path=='/auto-stop':
+        auto_end(server)
+        return auto_status(server)
     if path=='/stop':
         server.stopping=True
         threading.Thread(target=server.shutdown,daemon=True).start()
         return {'ok':True}
     raise Problem('本机服务没有该操作。')
+
+
+AUTO_EVERY=(15,30,60)
+AUTO_HOURS=12
+
+
+def read_inbox(server,tenant,client,ocr,pdf,session=None):
+    """Read everything new since the last read and record one outcome per email."""
+    t=server.trial
+    messages=[]
+    reports=[]
+    state={'batch':None,'listed':[],'info':None,'retries':[]}
+    since=t.read_from()
+    def progress(text):
+        server.progress=text
+        if '没有找到' in text:
+            messages.append(text)
+    def on_listed(ids,info):
+        state['listed'],state['info']=ids,info
+        state['batch']=t.begin_batch(ids)
+    def on_skip(eid,reason,outcome='skipped'):
+        t.record_item(state['batch'],eid,outcome,reason)
+        messages.append(reason)
+    def on_retry(attempt,wait,reason):
+        state['retries'].append(f'第 {attempt} 次自动重试（等待 {wait} 秒）：{reason}')
+    stopped=''
+    signin=False
+    try:
+        for eid, data in graph_reader.fetch(tenant,client,'',50,progress,
+                                            since=since,on_listed=on_listed,on_skip=on_skip,
+                                            on_retry=on_retry,session=session):
+            try:
+                report=t.import_mail(data,source='graph:'+eid,ocr=ocr,auto=pdf)
+            except Problem as exc:
+                t.record_item(state['batch'],eid,'failed',str(exc))
+                messages.append(str(exc))
+            except Exception:
+                # One bad message must not end the batch or vanish without a record.
+                reason='本机处理出错，未完成分析，需人工核对。'
+                t.record_item(state['batch'],eid,'failed',reason)
+                messages.append(reason)
+            else:
+                t.record_item(state['batch'],eid,'imported',mid=report['mid'])
+                reports.append(report)
+    except graph_reader.GraphError as exc:
+        stopped=str(exc)
+        messages.append(stopped)
+        signin=isinstance(exc,graph_reader.SignInNeeded)
+    finally:
+        server.progress=''
+    reconcile=None
+    if state['batch'] is not None:
+        for line in state['retries']:
+            t.log(f"batch-{state['batch']}",'自动重试',line)
+        reconcile=t.finish_batch(state['batch'],state['listed'],stopped,info=state['info'],since=since)
+        messages.extend(reconcile['notes'])
+    else:
+        for line in state['retries']:
+            t.log('batch-list','自动重试',line)
+    return dict(reports=reports,notes=messages,reconcile=reconcile,signin=signin)
+
+
+class Auto:
+    """Timed reads while the app is open. The sign-in lives only in memory."""
+    def __init__(self,session,every,ocr,pdf):
+        self.session,self.every,self.ocr,self.pdf=session,every,ocr,pdf
+        self.deadline=time.monotonic()+AUTO_HOURS*3600
+        self.next=time.monotonic()+every*60
+        self.runs=0
+        self.last=None
+
+    def record(self,result):
+        self.runs+=1
+        reports=result['reports']
+        rec=result.get('reconcile')
+        self.last=dict(at=time.strftime('%H:%M'),imported=len(reports),
+                       review=sum(1 for r in reports if r.get('warnings') or r.get('errors')),
+                       ok=bool(rec and rec.get('ok')) and not result.get('signin'),notes=list(result['notes']))
+        self.next=time.monotonic()+self.every*60
+
+
+def auto_status(server):
+    a=server.auto
+    if a is None:
+        return dict(on=False,message=server.auto_paused,last=server.auto_last,runs=server.auto_runs)
+    return dict(on=True,every=a.every,nextIn=max(0,int(a.next-time.monotonic())),last=a.last,runs=server.auto_runs)
+
+
+def auto_end(server,reason=''):
+    a=server.auto
+    if a is None:
+        return
+    a.session.close()
+    server.auto=None
+    server.auto_last=a.last
+    server.auto_paused=reason
+    server.trial.log('auto','定时读取',reason or '已停止，内存中的登录已清除')
+
+
+def auto_round(server):
+    """One scheduled read. Called with server.lock held."""
+    a=server.auto
+    if a is None or server.stopping:
+        return
+    if time.monotonic()>a.deadline:
+        auto_end(server,f'已连续定时读取 {AUTO_HOURS} 小时，已自动停止并清除登录，请重新登录后再开启。')
+        return
+    try:
+        result=read_inbox(server,'','',a.ocr,a.pdf,a.session)
+    except Exception:
+        result=dict(reports=[],notes=['本机处理出错，本轮定时读取未完成，下一轮会再试。'],reconcile=None,signin=False)
+    if server.auto is not a:
+        return
+    a.record(result)
+    server.auto_runs+=1
+    if result['signin']:
+        auto_end(server,'续期登录未通过（组织可能要求重新验证），定时读取已暂停，请重新登录后再开启。')
 
 
 class Server(ThreadingHTTPServer):
@@ -164,6 +274,10 @@ class Server(ThreadingHTTPServer):
         self.lock=threading.Lock()
         self.stopping=False
         self.progress=''
+        self.auto=None
+        self.auto_last=None
+        self.auto_paused=''
+        self.auto_runs=0
         self.touched=time.monotonic()
         super().__init__(('127.0.0.1',0),Local)
         self.host=f'127.0.0.1:{self.server_port}'
@@ -219,6 +333,9 @@ class Local(BaseHTTPRequestHandler):
             raw=self.rfile.read(size)
             if len(raw)!=size:
                 raise Problem('未读完整，已跳过。')
+            if self.path=='/auto-status':
+                # 轮询状态不算操作，不会让闲置的程序一直开着。
+                return self.answer(auto_status(s))
             s.touched=time.monotonic()
             if self.path=='/progress':
                 return self.answer(dict(text=s.progress))
@@ -245,10 +362,19 @@ def serve(t,launch=True):
         def expire():
             while not s.stopping:
                 time.sleep(30)
-                if time.monotonic()-s.touched>3600 and not s.lock.locked():
+                if time.monotonic()-s.touched>3600 and not s.lock.locked() and s.auto is None:
                     s.stopping=True
                     s.shutdown()
         threading.Thread(target=expire,daemon=True).start()
+        def schedule():
+            while not s.stopping:
+                time.sleep(5)
+                a=s.auto
+                if a is not None and time.monotonic()>=min(a.next,a.deadline):
+                    with s.lock:
+                        if s.auto is a:
+                            auto_round(s)
+        threading.Thread(target=schedule,daemon=True).start()
         if launch:
             threading.Timer(.4,lambda:webbrowser.open(link)).start()
         try:
@@ -256,7 +382,8 @@ def serve(t,launch=True):
         finally:
             s.stopping=True
             with s.lock:
-                pass
+                if s.auto is not None:
+                    auto_end(s,'程序已退出，定时读取已停止，内存中的登录已清除。')
 
 
 def main():

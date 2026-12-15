@@ -1,7 +1,8 @@
-"""只读 Microsoft Graph 邮件源。仅使用 Python 标准库，单次登录，不缓存令牌。
+"""只读 Microsoft Graph 邮件源。仅使用 Python 标准库，从不把令牌写入磁盘。
 
-组织批准的单租户桌面应用需注册 http://localhost，使用委托 Mail.Read。
-无密钥、无刷新令牌。仅取登录者本人收件箱的最新 1 至 50 封，按收件时间倒序。
+组织批准的单租户桌面应用需注册 http://localhost，使用委托 Mail.Read。无密钥。
+手动读取不请求续期令牌。开着程序时定时读取（Session(renew=True)）额外请求 offline_access，
+续期令牌只保存在本进程内存中，停止自动读取或退出程序即丢弃。
 """
 from __future__ import annotations
 
@@ -45,6 +46,10 @@ class GraphError(RuntimeError):
 
 class _Skip(GraphError):
     pass
+
+
+class SignInNeeded(GraphError):
+    """续期登录未通过（例如组织要求重新做 MFA）：需要操作员重新登录。"""
 
 
 class _Transient(GraphError):
@@ -280,28 +285,109 @@ def _json(req):
     return payload
 
 
-def _login(tenant, client, progress):
-    authority = f"{_LOGIN}/{tenant}/oauth2/v2.0"
-    permission = "Mail.Read"
-    scope = _GRAPH + "/" + permission
-    verifier = secrets.token_urlsafe(64)
-    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
-    redirect, code = _begin_login(authority, client, scope, challenge, progress)
-    form = dict(client_id=client, code=code, code_verifier=verifier, scope=scope,
-                redirect_uri=redirect, grant_type="authorization_code")
-    req = Request(authority + "/token", data=urlencode(form).encode(), method="POST",
-                  headers={"Content-Type": "application/x-www-form-urlencoded"})
-    info = _json(req)
-    token = info.get("access_token")
-    scopes = {x.removeprefix(_GRAPH + "/").casefold() for x in str(info.get("scope", "")).split()}
-    # 不复用具备额外邮箱权限的授权。仅接受可选的基础身份范围。
-    allowed = {permission.casefold(), "openid", "profile", "email", "user.read"}
-    if permission.casefold() not in scopes or not scopes <= allowed:
-        raise GraphError("返回权限超出本次只读范围或缺少指定权限，请使用专用只读应用。")
-    if (str(info.get("token_type", "")).casefold() != "bearer" or not isinstance(token, str)
-            or not re.fullmatch(r"[\x21-\x7e]+", token)):
-        raise GraphError("未取得有效的只读访问令牌。")
-    return token
+_RENEW_MARGIN = 300  # 访问令牌到期前 5 分钟换新
+_MAX_LIFETIME = 86400
+
+
+def _check_ids(tenant, client):
+    if not isinstance(tenant, str) or not isinstance(client, str):
+        raise GraphError("请检查租户和应用程序客户端 ID。")
+    tenant, client = tenant.strip(), client.strip()
+    if not _UUID.fullmatch(tenant) or not _UUID.fullmatch(client):
+        raise GraphError("请填写租户 GUID 和应用程序客户端 GUID，无需密码或密钥。")
+    return tenant, client
+
+
+class Session:
+    """一次组织登录。访问令牌和续期令牌只保存在内存中，从不写入磁盘或日志。
+
+    renew=False（手动读取）：只请求 Mail.Read，不取续期令牌，访问令牌过期后需重新登录。
+    renew=True（开着时定时读取）：额外请求 offline_access，在访问令牌到期前用内存中的续期令牌换新。
+    续期被拒（如组织要求重新做 MFA）时抛出 SignInNeeded。close() 立即丢弃全部令牌。
+    """
+
+    PERMISSION = "Mail.Read"
+
+    def __init__(self, tenant, client, progress, *, renew=False, clock=time.monotonic):
+        tenant, client = _check_ids(tenant, client)
+        self._authority = f"{_LOGIN}/{tenant}/oauth2/v2.0"
+        self._client = client
+        self._renew = renew
+        self._clock = clock
+        self._access, self._expires, self._refresh = None, 0.0, None
+        scope = self._scope()
+        verifier = secrets.token_urlsafe(64)
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+        redirect, code = _begin_login(self._authority, client, scope, challenge, progress)
+        self._exchange(dict(client_id=client, code=code, code_verifier=verifier, scope=scope,
+                            redirect_uri=redirect, grant_type="authorization_code"))
+        if renew and not self._refresh:
+            self.close()
+            raise GraphError("未取得续期授权，无法定时读取。请让 IT 为该桌面应用批准 offline_access 委托权限。")
+
+    def _scope(self):
+        scope = _GRAPH + "/" + self.PERMISSION
+        return scope + " offline_access" if self._renew else scope
+
+    def _exchange(self, form):
+        req = Request(self._authority + "/token", data=urlencode(form).encode(), method="POST",
+                      headers={"Content-Type": "application/x-www-form-urlencoded"})
+        info = _json(req)
+        token = info.get("access_token")
+        scopes = {x.removeprefix(_GRAPH + "/").casefold() for x in str(info.get("scope", "")).split()}
+        # 不复用具备额外邮箱权限的授权。仅接受可选的基础身份范围（定时读取另加 offline_access）。
+        permission = self.PERMISSION.casefold()
+        allowed = {permission, "openid", "profile", "email", "user.read"}
+        if self._renew:
+            allowed.add("offline_access")
+        if permission not in scopes or not scopes <= allowed:
+            self.close()
+            raise GraphError("返回权限超出本次只读范围或缺少指定权限，请使用专用只读应用。")
+        if (str(info.get("token_type", "")).casefold() != "bearer" or not isinstance(token, str)
+                or not re.fullmatch(r"[\x21-\x7e]+", token)):
+            self.close()
+            raise GraphError("未取得有效的只读访问令牌。")
+        life = info.get("expires_in")
+        try:
+            life = int(life)
+        except (TypeError, ValueError):
+            life = 3600
+        life = min(max(life, 60), _MAX_LIFETIME)
+        refresh = info.get("refresh_token") if self._renew else None
+        if refresh is not None and (not isinstance(refresh, str) or not re.fullmatch(r"[\x21-\x7e]+", refresh)):
+            refresh = None
+        self._access, self._expires = token, self._clock() + life
+        if self._renew:
+            # 续期令牌可能轮换：始终只保留最新一个。
+            self._refresh = refresh or self._refresh
+
+    @property
+    def renewable(self):
+        return self._refresh is not None
+
+    def token(self):
+        """返回有效的访问令牌；临近到期时用内存中的续期令牌换新。"""
+        if self._access and self._clock() < self._expires - _RENEW_MARGIN:
+            return self._access
+        if not self._refresh:
+            if self._access and self._clock() < self._expires:
+                return self._access
+            self.close()
+            raise SignInNeeded("登录已过期，请重新登录。")
+        try:
+            self._exchange(dict(client_id=self._client, grant_type="refresh_token",
+                                refresh_token=self._refresh, scope=self._scope()))
+        except SignInNeeded:
+            raise
+        except GraphError as exc:
+            if str(exc).startswith("连接失败"):
+                raise  # 网络问题：保留登录，稍后再试。
+            self.close()
+            raise SignInNeeded("续期登录未通过（组织可能要求重新验证），自动读取已暂停，请重新登录。") from None
+        return self._access
+
+    def close(self):
+        self._access, self._expires, self._refresh = None, 0.0, None
 
 
 def _get(url, token):
@@ -317,7 +403,7 @@ def _id(value):
     return quote(value, safe="")
 
 
-def _items(token, top, since=None, on_retry=None):
+def _items(session, top, since=None, on_retry=None):
     base = _GRAPH + _INBOX
     query = {"$select": _SELECT, "$orderby": "receivedDateTime desc", "$top": top}
     if since is not None:
@@ -329,7 +415,7 @@ def _items(token, top, since=None, on_retry=None):
         if url in seen:
             raise GraphError("邮件服务返回重复分页，已停止读取。")
         seen.add(url)
-        info = _patient(lambda: _json(_get(url, token)), on_retry)
+        info = _patient(lambda: _json(_get(url, session.token())), on_retry)
         rows = info.get("value")
         if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
             raise GraphError("邮件列表格式异常。")
@@ -368,7 +454,8 @@ def fetch(tenant: str, client: str, mailbox: str, limit: int,
           progress: Callable[[str], None], *, since: str | None = None, cap: int = CAP,
           on_listed: Callable[[list[str], dict], None] | None = None,
           on_skip: Callable[..., None] | None = None,
-          on_retry: Callable[[int, int, str], None] | None = None) -> Iterator[tuple[str, bytes]]:
+          on_retry: Callable[[int, int, str], None] | None = None,
+          session: Session | None = None) -> Iterator[tuple[str, bytes]]:
     """逐封产出 (Graph ImmutableId, 原始 MIME)。
 
     仅限商业公有云工作账户本人收件箱。mailbox 必须为空字符串。
@@ -378,12 +465,10 @@ def fetch(tenant: str, client: str, mailbox: str, limit: int,
     on_listed 在下载前收到本批全部标识及 {complete, newest}；on_skip(标识, 原因, 结果) 收到
     每封跳过（skipped）或重试后仍失败（failed）的邮件；on_retry(第几次, 等待秒数, 原因) 收到每次自动重试。
     progress 仅接收不含邮件和账户数据的简短状态。网络中断、限流和服务暂不可用会自动重试。
+    session 为已登录的 Session 时复用它（定时读取），不再打开浏览器；为空时本次单独登录一次。
     """
-    if not isinstance(tenant, str) or not isinstance(client, str):
-        raise GraphError("请检查租户和应用程序客户端 ID。")
-    tenant, client = tenant.strip(), client.strip()
-    if not _UUID.fullmatch(tenant) or not _UUID.fullmatch(client):
-        raise GraphError("请填写租户 GUID 和应用程序客户端 GUID，无需密码或密钥。")
+    if session is None:
+        _check_ids(tenant, client)
     if not isinstance(mailbox, str) or mailbox != "":
         raise GraphError("仅可读取登录者本人收件箱，邮箱参数必须留空。")
     if type(limit) is not int or not 1 <= limit <= _MAX_MESSAGES:
@@ -396,12 +481,13 @@ def fetch(tenant: str, client: str, mailbox: str, limit: int,
         progress(f"邮件服务暂时不可用，{wait} 秒后第 {attempt} 次自动重试。")
         if on_retry:
             on_retry(attempt, wait, reason)
-    token = _login(tenant, client, progress)
+    if session is None:
+        session = Session(tenant, client, progress)
     progress("已完成只读登录，正在获取本人收件箱邮件列表。")
     # 先取完整列表再下载，调用方据此知道本批应有多少封，任何一封都不会无记录地遗漏。
     listed, newest, complete = [], None, True
     quota = limit if since is None else cap
-    for row, last in _items(token, limit if since is None else _MAX_MESSAGES, since, retry):
+    for row, last in _items(session, limit if since is None else _MAX_MESSAGES, since, retry):
         mid = row.get("id")
         _id(mid)
         if mid in listed:
@@ -421,14 +507,14 @@ def fetch(tenant: str, client: str, mailbox: str, limit: int,
         progress(f"只读获取第 {number} / {len(listed)} 封邮件。")
         url = _GRAPH + _INBOX + "/" + _id(mid) + "/$value"
         try:
-            data = _patient(lambda: _read(_get(url, token), MAX_MIME, mime=True), retry)
+            data = _patient(lambda: _read(_get(url, session.token()), MAX_MIME, mime=True), retry)
         except _Skip as exc:
             progress(f"第 {number} 封已跳过。{exc}")
             if on_skip:
                 on_skip(mid, str(exc), "skipped")
         except GraphError as exc:
             text = str(exc)
-            if "授权" in text or "权限" in text:
+            if isinstance(exc, SignInNeeded) or "授权" in text or "权限" in text:
                 raise
             # 自动重试后仍失败：记为失败待核，继续读取其余邮件。
             progress(f"第 {number} 封读取失败。{text}")

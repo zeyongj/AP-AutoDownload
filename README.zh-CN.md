@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Tests: 83 passing][tests-shield]][tests-url]
+[![Tests: 95 passing][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
 [![Read-only][readonly-shield]](#zh-about)
@@ -151,7 +151,7 @@ AP AutoDownload 是一款在本机运行的应付账款邮件只读试用程序�
 4. **生成 PDF。** “生成试用 PDF”默认开启。没有识别警告、归属明确且必要字段完整的发票才会自动生成。可先关闭这个选项，只看分票建议。切换设置不会重跑曾经处理过的邮件。
 5. **复核。** 在“复核工作台”核对邮件头、正文、附件原页与页序。点击“核对与生成”编辑字段，或用“手动指定一张发票”处理未知版式。使用全信统一页码。若 1、2 是第一张发票的正反页，4 是报价，5 是工单，发票填 `1,2`，支持页填 `4,5`。正文会自动附上。明确共用的支持页可以被多张发票引用。
 6. **正文中的发票。** 如果发票直接写在正文内，打开“核对与生成”，展开“仅当发票写在邮件正文时展开”，清空发票原页编号，把原文的连续发票区块粘贴进去。程序先输出该区块，最后保留邮件头和完整文字。不得用一句普通附言替代缺失的发票。
-7. **退出。** 完成后点击页顶“退出”。仅关网页不会立即关闭后台进程，本机进程闲置约 60 分钟后退出。正常退出会清理临时原信与附件。强制结束或断电可能留下操作系统临时文件。
+7. **退出。** 完成后点击页顶“退出”。仅关网页不会立即关闭后台进程，本机进程闲置约 60 分钟后退出（开着定时读取时不会自动退出）。正常退出会清理临时原信与附件。强制结束或断电可能留下操作系统临时文件。
 
 <a id="zh-language"></a>
 ### 界面语言（中文 / English）
@@ -175,7 +175,9 @@ AP AutoDownload 是一款在本机运行的应付账款邮件只读试用程序�
 <a id="zh-m365"></a>
 ### 稍后接入 Microsoft 365
 
-等公司 IT 完成桌面应用注册后，打开“Microsoft 365”，在本机填租户 ID 和客户端 ID。确认后再点“登录 Microsoft 并读取本批”，在 Microsoft 页面完成组织登录和 MFA。每次仅针对当前登录者的收件箱。首次读取最近 50 封；之后每次读取上次之后收到的全部新邮件，从最早的开始，单次最多 1000 封，超出部分下次接着读。按收件时间和处理台账挑选邮件，不看已读/未读，所以在 Outlook 里已点开的邮件照样会被处理；本程序也不会把邮件标为已读或移动邮件。不会读取共享邮箱和子文件夹。不会后台定时读取或自动续登。不保存密码、密钥或令牌。
+等公司 IT 完成桌面应用注册后，打开“Microsoft 365”，在本机填租户 ID 和客户端 ID。确认后再点“登录 Microsoft 并读取本批”，在 Microsoft 页面完成组织登录和 MFA。每次仅针对当前登录者的收件箱。首次读取最近 50 封；之后每次读取上次之后收到的全部新邮件，从最早的开始，单次最多 1000 封，超出部分下次接着读。按收件时间和处理台账挑选邮件，不看已读/未读，所以在 Outlook 里已点开的邮件照样会被处理；本程序也不会把邮件标为已读或移动邮件。不会读取共享邮箱和子文件夹。从不把密码、密钥或令牌写入磁盘。
+
+**开着时定时读取（可选）。** 在同一页选好间隔（15、30 或 60 分钟），点“登录并开启定时读取”。登录并做一次 MFA 后，程序立即读一轮，之后程序开着期间按间隔自动读取，最长 12 小时。登录只保存在内存中，点“停止定时读取”或“退出”即清除。组织要求重新验证时，定时读取会暂停，页面变红，等你重新登录。开启后主按钮变为“立即读取一轮”，关掉浏览器标签页不会停止程序，请用“退出”。此功能需要 IT 批准 `offline_access` 权限（见 [IT-Graph.zh-CN.md](IT-Graph.zh-CN.md)）。不开定时读取时，后台不会自动运行，每次读取都由你点按钮开始。
 
 只读能力由当前程序和组织应用注册共同限定。`Mail.Read` 授权范围比应用实际读取的更宽，只读收件箱和单次上限由应用代码执行。这条路径只用模拟响应测试过，未连接真实租户。注册说明见 [IT-Graph.zh-CN.md](IT-Graph.zh-CN.md)。无需把密码、验证码、密钥、访问令牌或邮件内容交给开发者。
 
@@ -210,7 +212,7 @@ Windows PowerShell：
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-共 83 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取以及中英文界面。
+共 95 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取以及中英文界面。
 
 ---
 
@@ -300,7 +302,7 @@ Zeyong Jin · [@zeyongj](https://github.com/zeyongj)
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[tests-shield]: https://img.shields.io/badge/tests-83%20passing-brightgreen.svg?style=for-the-badge
+[tests-shield]: https://img.shields.io/badge/tests-95%20passing-brightgreen.svg?style=for-the-badge
 [tests-url]: #zh-tests
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge
 [ui-shield]: https://img.shields.io/badge/UI-%E4%B8%AD%E6%96%87%20%7C%20English-orange.svg?style=for-the-badge

@@ -17,6 +17,8 @@ def mail(n):
 
 class FakeServer:
     progress = ''
+    auto = None
+    auto_runs = 0
 
     def __init__(self, trial):
         self.trial = trial
@@ -34,7 +36,7 @@ class MailCoverageTests(unittest.TestCase):
                   complete=True, retries=0):
         self.since_seen = []
         def fake_fetch(tenant, client, mailbox, limit, progress, *, since=None, on_listed=None,
-                       on_skip=None, on_retry=None):
+                       on_skip=None, on_retry=None, session=None):
             self.since_seen.append(since)
             for n in range(retries):
                 on_retry(n + 1, 2 ** (n + 1), '邮件服务暂时限流，请稍后手动重试。')
