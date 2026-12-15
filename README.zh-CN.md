@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.6.0][version-shield]][version-url]
+[![Version 0.7.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
@@ -23,7 +23,7 @@
 <!-- PROJECT HEADER -->
 <br />
 <div align="center">
-  <h1 align="center">AP AutoDownload</h1>
+  <h1 align="center">Auto Download</h1>
 
   <p align="center">
     本机运行的应付账款邮件只读试用工具，为每张发票生成一份 PDF。
@@ -40,7 +40,13 @@
 
 ---
 
-<details open>
+**[下载 v0.7.0](https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.7.0)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
+
+![使用虚构样本的 Auto Download 仪表盘](docs/dashboard.zh-CN.png)
+
+**首次试用**　双击对应平台启动器，在仪表盘点 **运行 20 封样本**。空台账应显示 20 封邮件、8 份 PDF、21 页和 7 封待复核。点最近生成的文件即可逐页查看，点待复核卡片进入异常队列。
+
+<details>
   <summary>目录</summary>
   <ol>
     <li>
@@ -69,7 +75,7 @@
     </li>
     <li><a href="#zh-tests">运行测试</a></li>
     <li><a href="#zh-size">代码规模</a></li>
-    <li><a href="#zh-samples">六封样本的验收结果</a></li>
+    <li><a href="#zh-samples">20 封样本的验收结果</a></li>
     <li><a href="#zh-files">项目文件</a></li>
     <li><a href="#zh-roadmap">路线图与限制</a></li>
     <li><a href="#zh-license">许可</a></li>
@@ -83,7 +89,7 @@
 <a id="zh-about"></a>
 ## 关于项目
 
-AP AutoDownload 是一款在本机运行的应付账款邮件只读试用程序。它对供应商来信分类、按票拆分，并为每张发票生成一份 PDF，附上相关报价单、工单和原邮件正文。所有处理都在本机完成，界面是一个只在 `127.0.0.1` 上提供的小网页。
+Auto Download 是一款在本机运行的应付账款邮件只读试用程序。它对供应商来信分类、按票拆分，并为每张发票生成一份 PDF，附上相关报价单、工单和原邮件正文。所有处理都在本机完成，界面是一个只在 `127.0.0.1` 上提供的小网页。
 
 | 邮件内容 | 程序处理 |
 | --- | --- |
@@ -152,11 +158,13 @@ AP AutoDownload 是一款在本机运行的应付账款邮件只读试用程序�
 <a id="zh-demo"></a>
 ## 演示
 
-**[打开演示](https://zeyongj.github.io/AP-AutoDownload/demo/)**：真实的程序界面，在你的浏览器里用 6 封虚构样本邮件运行。点 **运行样本**，再打开 **复核工作台**，就能看到拆好的发票、生成的 PDF 和需要复核的邮件。右上角可以切换中英文。
+[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.7.0/Auto-Download-demo.html)。演示仅回放虚构数据，不能连接邮箱、导入个人文件、发送邮件或写入归档。
 
-演示版没有后台服务，不能读取邮箱、登录、保存文件或发送任何东西；点这些按钮时会说明真实程序会做什么。里面所有名称、地址和金额都是虚构的。
+1. 运行 20 封样本，比较左侧复核数和仪表盘。累计邮件和 PDF 来自完整台账。本次待核仅统计当前会话。分类标签可重叠。
+2. 在 **PDF 文件库** 搜索 `000817`。两家不同供应商用了同一票号，一张欧元，一张加元。点开后用左右键或翻页按钮查看原件和最后的邮件正文。
+3. 在 **复核工作台** 搜索 `AM-0058`，对照原件、重发和修订。重发关联已有文件，修订待核。切换语言不会翻译业务原文。
 
-没有网络时，下载 [`docs/demo/index.html`](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/demo/index.html) 后双击即可打开。修改程序或样本后，运行 `python docs/build_demo.py` 重新生成。
+修改程序后，用 `python docs/build_demo.py` 从指定虚构样本重建。发布前检查样本目录和录制内容。
 
 <p align="right">(<a href="#readme-top">回到顶部</a>)</p>
 
@@ -183,25 +191,27 @@ AP AutoDownload 是一款在本机运行的应付账款邮件只读试用程序�
 ## 使用方法
 
 1. **启动。** Mac 上在 Finder 中打开程序文件夹，双击“启动只读试用.command”；Windows 11 上双击“启动只读试用.bat”。保留终端窗口。若浏览器没有自动打开，把终端显示的完整本地链接粘贴到本机浏览器。不要转发这个带有临时会话凭证的链接。
-2. **运行样本。** 先点“运行样本”。预期 6 封邮件、2 份 PDF、1 封待复核。样本完全虚构。已验收的同一批次会沿用已有文件。
+2. **运行样本。** 在“导入邮件”点“运行样本”。在空台账中预期 20 封邮件、8 份 PDF、21 页、7 封待复核。样本完全虚构。已验收的同一批次会沿用已有文件。
 3. **导入自己的邮件。** 点“选择本地邮件”或拖入 .eml 文件。每批 1 至 50 封，单封最大 32 MiB。一次只在一台电脑、一个实例运行。请将 .msg 等格式先在获准的本机应用中另存为原始 EML。
 4. **生成 PDF。** “生成试用 PDF”默认开启。没有识别警告、归属明确且必要字段完整的发票才会自动生成。可先关闭这个选项，只看分票建议。切换设置不会重跑曾经处理过的邮件。
 5. **复核。** 在“复核工作台”核对邮件头、正文、附件原页与页序。点击“核对与生成”编辑字段，或用“手动指定一张发票”处理未知版式。使用全信统一页码。若 1、2 是第一张发票的正反页，4 是报价，5 是工单，发票填 `1,2`，支持页填 `4,5`。正文会自动附上。明确共用的支持页可以被多张发票引用。
 6. **正文中的发票。** 如果发票直接写在正文内，打开“核对与生成”，展开“仅当发票写在邮件正文时展开”，清空发票原页编号，把原文的连续发票区块粘贴进去。程序先输出该区块，最后保留邮件头和完整文字。不得用一句普通附言替代缺失的发票。
-7. **退出。** 完成后点击页顶“退出”。仅关网页不会立即关闭后台进程，本机进程闲置约 60 分钟后退出（开着定时读取时不会自动退出）。正常退出会清理临时原信与附件。强制结束或断电可能留下操作系统临时文件。
+7. **退出。** 完成后点击导航栏的“退出”。仅关网页不会立即关闭后台进程，本机进程闲置约 60 分钟后退出（开着定时读取时不会自动退出）。正常退出会清理临时原信与附件。强制结束或断电可能留下操作系统临时文件。
 
 <a id="zh-language"></a>
 ### 界面语言（中文 / English）
 
 * 网页默认显示英文。
-* 点右上角 **EN** / **中文** 切换，本机会记住选择。
+* 点导航栏的 **EN** / **中文** 切换，本机会记住选择。
 * 程序提示（警告、复核说明、处理记录）一起切换。邮件内容、文件名和票据数据不会被翻译。
 * 终端提示默认英文，可用 `python app.py --lang zh` 改成中文，也可设置 `AP_LANG=zh`。
 
 <a id="zh-data"></a>
 ### 本地数据与输出
 
-* **输出目录。** 默认输出为程序文件夹同级的“试用PDF”目录，点“打开文件夹”可直接查看。目录及台账应放在仅授权人员可访问的本机磁盘，并核实该目录未被云盘同步。程序不控制操作系统的同步、备份、默认浏览器插件及设备策略。
+* **升级与隔离。** 启动前备份原台账和归档。新版本不搬动旧文件。沿用旧 `--state` 时原路径仍有效。首次运行样本会写入所选台账。真实测试和样本请使用不同的 `--state` 与 `--out`。切换个人 Microsoft 账户时也要分开存放。
+* **网页预览。** 在复核工作台或文件库点击成品。预览按台账标识请求，程序核对实际文件的 SHA-256 后返回单页图像。文件丢失、被替换或暂停时请先核对备份。累计生成数包含随后被暂停的历史件，不能当作已付款或已审批数量。
+* **输出目录。** 默认输出为项目内的 `test/` 目录，例如 `AP-AutoDownload/test`，点“打开文件夹”可直接查看。目录及台账应放在仅授权人员可访问的本机磁盘，并核实该目录未被云盘同步。程序不控制操作系统的同步、备份、默认浏览器插件及设备策略。
 * **文件名。** 按开票日、物业或购方、供应商、票号、币种、金额、业务键短摘要、版本排列，例如 `20261210_Harbour-Court-P017_Northline-Mechanical_NM-1048_CAD_1260.00_2157e927_R01.pdf`。无法判断的非关键字段可能显示 `NO-DATE`、`XXX`、`NA`。发票号中的前导零保留。PDF 名称含业务信息。
 * **台账。** `.state/history.sqlite3` 是持久台账，保留原信摘要、处理动作、归档路径、文件指纹、页码及状态，不会将完整原文和附件存入台账。不要删除或重置 `.state` 来解决重复问题。需连同 PDF 一并保护和备份。程序未自行加密磁盘，请使用组织批准的受限位置和设备加密。
 * **防重。** 跨信防重使用购方、供应商、票号及附件和页次证据。字节相同的原信跳过自动分析。重发旧票会保留独立的邮件记录，证据一致时关联原文件，内容冲突暂停。重新扫描、不同法人简称等近似重发仍可能需要人工核查。
@@ -214,7 +224,7 @@ AP AutoDownload 是一款在本机运行的应付账款邮件只读试用程序�
 
 等公司 IT 完成桌面应用注册后，打开“Microsoft 365”，在本机填租户 ID、客户端 ID 和共享 AP 邮箱地址（例如 `ap@example.com`；留空则读取本人邮箱）。这三项设置只保存在本机的 `.state` 文件夹里，不会上传。确认后再点“登录 Microsoft 并读取本批”，在 Microsoft 页面完成组织登录和 MFA。每次读取该邮箱的收件箱及其全部子文件夹。首次读取最近 50 封；之后每次读取上次之后收到的全部新邮件，从最早的开始，单次最多 1000 封，超出部分下次接着读。按收件时间和处理台账挑选邮件，不看已读/未读，所以在 Outlook 里已点开的邮件照样会被处理；本程序也不会把邮件标为已读或移动邮件。从不把密码、密钥或令牌写入磁盘。
 
-**读取在后台进行。** 点按钮后页面仍可使用：读取期间可以继续核对其他邮件，进度显示在页面底部。月初一次 1000 封也不会让页面卡住。同一时间只进行一轮读取；定时读取遇到正在进行的读取时，会等一分钟再读。
+**读取在后台进行。** 点按钮后页面仍可使用：读取期间可以继续核对其他邮件，进度显示在页面底部。同一时间只进行一轮读取；定时读取遇到正在进行的读取时，会等一分钟再读。
 
 **每周回扫。** 每周有一轮读取会另外回看收件箱及全部子文件夹里过去 7 天的邮件，补上程序读过之后才被人移进子文件夹、或拖回收件箱的邮件。已经导入过的邮件会被认出来，不会重复处理。
 
@@ -227,6 +237,8 @@ AP AutoDownload 是一款在本机运行的应付账款邮件只读试用程序�
 程序会记住读到了哪里，只有本批列出的每封邮件都有记录后，才把这个位置往后移。读取中途停止时，下次会重新读这一段（前后多读 15 分钟），已处理过的邮件会被识别，不会重复生成。遇到限流或网络、服务暂时故障时自动重试，最多 3 次，按 Microsoft 要求的时间等待，每次重试都写进“处理记录”。重试后仍下载不到的邮件记为失败待核，其余邮件继续读取。
 
 无法保证的部分：程序只读收件箱及其子文件夹，垃圾邮件、存档、已删除邮件或收件箱以外文件夹里的邮件不会被看到。收到超过 7 天后才被移进收件箱或子文件夹的邮件，每周回扫也找不到。首次读取之前就已在收件箱、又早于最近 50 封的邮件不会被读取。读到哪里是按每个程序文件夹里的每个邮箱分别记录的，所以一个程序文件夹请只用一个 Microsoft 账户。
+
+**复核读取异常。** 优先处理未导入的新邮件，回扫达到上限时保留起点。跳过、失败和延期重试均需对照 Outlook。旧版批次没有邮箱范围标识，升级后在重叠窗口可能再次下载，仍按邮件内容防重。
 
 <a id="zh-options"></a>
 ### 高级选项
@@ -253,34 +265,30 @@ Windows PowerShell：
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-共 118 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取、中英文界面，以及 PDF 文档和演示（版本号正确、没有真实邮箱地址）。每次推送都会在 macOS、Windows 和 Ubuntu 上自动运行。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
+自动化测试覆盖分析、PDF 装订、台账、Microsoft Graph 读取、中英文界面，以及 PDF 文档和演示（版本号正确、没有真实邮箱地址）。提交 PR、更新 main 或发布版本标签时，会在 macOS、Windows 和 Ubuntu 上自动运行。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
 <a id="zh-size"></a>
 ## 代码规模
 
-以下是 0.6.0 版本里 git 跟踪的文件行数。重新统计请运行 `python docs/count_lines.py`。
+在 Git 克隆目录中运行 `python docs/count_lines.py` 查看当前版本统计。实现细节、风险及验证方法见[代码审查](docs/REVIEW-v0.6.md)。
 
 | 类别 | 文件 | 行数 | 不含空行 |
 | --- | ---: | ---: | ---: |
-| 程序（Python） | 8 | 3,209 | 2,929 |
-| 界面（HTML、CSS、JavaScript） | 1 | 326 | 326 |
+| 程序（Python） | 8 | 3,512 | 3,216 |
+| 界面（HTML、CSS、JavaScript） | 1 | 693 | 692 |
 | macOS 文字识别（Objective-C） | 1 | 21 | 21 |
 | 启动器（macOS、Windows） | 2 | 115 | 113 |
-| 自动测试（Python） | 9 | 1,827 | 1,599 |
-| PDF 和演示生成（Python） | 3 | 426 | 373 |
-| 文档（Markdown） | 10 | 1,542 | 1,125 |
-| **程序合计** | **12** | **3,671** | **3,389** |
-
-界面文件写得很紧凑（平均每行约 150 个字符），所以它的行数偏低，不代表工作量小。"不含空行"一列去掉了空白行。
-
-<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+| 自动测试（Python） | 11 | 2,281 | 2,009 |
+| PDF、演示和样本生成（Python） | 4 | 725 | 640 |
+| 文档（Markdown） | 11 | 1,455 | 1,056 |
+| **程序合计** | **12** | **4,341** | **4,042** |
 
 ---
 
 <a id="zh-samples"></a>
-## 六封样本的验收结果
+## 20 封样本的验收结果
 
 | 输入 | 预期 |
 | --- | --- |
@@ -290,6 +298,12 @@ Windows PowerShell：
 | `4-garden.eml` | HTML 宣传单，不访问其中的外链 |
 | `5-bay.eml` | 中文付款查询，不发信 |
 | `6-office.eml` | 中文通知，不生成人工票据 |
+| 7–8 | 工单在前仍先装订发票。同号不同供应商分别归档。 |
+| 9 | 同名附件含两张不同发票，生成两份。 |
+| 10–12 | 原件生成一份，重发关联旧件，修订待核。 |
+| 13–15 | 收款资料变更、正文票、工单归属不清，均待核。 |
+| 16 | 对账单与发票同信，仅发票和邮件正文进入成品。 |
+| 17–20 | 币种含糊和缺页待核，贷项与语音仅分类。 |
 
 重复运行不增加 PDF。样本通过仅证明以上测试情形，不能推断真实供应商的识别准确率。首批真实来信建议先检查全部分票建议、税额、物业归属和正文完整性。
 
@@ -313,7 +327,7 @@ Windows PowerShell：
 | `IT-Graph.zh-CN.md`、`IT-Graph.md` | 给 IT 的 Microsoft 365 应用注册说明（中文、英文） |
 | `docs/` | 说明文档、操作手册和管理层报告的 PDF；源文件在 `docs/src/`，由 `docs/build_pdfs.py` 生成 |
 | `README.zh-CN.md`、`README.md` | 本说明的中文版和英文版 |
-| `example.eml`、`examples/` | 六封虚构样本邮件 |
+| `example.eml`、`examples/` | 20 封虚构样本邮件 |
 | `test_*.py` | 测试 |
 
 <p align="right">(<a href="#readme-top">回到顶部</a>)</p>
@@ -326,7 +340,7 @@ Windows PowerShell：
 - [x] 每张发票一份 PDF，附报价、工单和邮件正文
 - [x] 本机台账与防重
 - [x] 中英文界面
-- [x] 六封虚构样本验收通过
+- [x] 20 封虚构样本验收通过
 - [ ] 用真实供应商版式测试
 - [ ] 用真实租户测试 Microsoft 365 登录
 - [ ] Windows 实机验收
@@ -356,6 +370,7 @@ Zeyong Jin · [@zeyongj](https://github.com/zeyongj)
 <a id="zh-ack"></a>
 ## 致谢
 
+* [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) 用于设计参考，应用运行时不加载外部组件。
 * [Best-README-Template](https://github.com/othneildrew/Best-README-Template)：本 README 的版式参考
 * [Shields.io](https://shields.io)：徽章
 * [pypdf](https://github.com/py-pdf/pypdf)、[pypdfium2](https://github.com/pypdfium2-team/pypdfium2)、[ReportLab](https://www.reportlab.com/) 和 [Pillow](https://python-pillow.org/)
@@ -366,8 +381,8 @@ Zeyong Jin · [@zeyongj](https://github.com/zeyongj)
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.6.0-informational.svg?style=for-the-badge
-[version-url]: CHANGELOG.md
+[version-shield]: https://img.shields.io/badge/version-0.7.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.7.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

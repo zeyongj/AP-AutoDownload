@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import app
 import graph_reader
@@ -50,7 +50,8 @@ class MailCoverageTests(unittest.TestCase):
         self.since_seen = []
         self.caps = []
         def fake_fetch(tenant, client, mailbox, limit, progress, *, since=None, on_listed=None,
-                       on_skip=None, on_retry=None, session=None, already=None, cap=None, subfolders=False):
+                       on_skip=None, on_retry=None, session=None, already=None, attempted=None,
+                       cap=None, subfolders=False):
             self.since_seen.append(since)
             self.caps.append(cap)
             self.assertTrue(subfolders)  # the inbox and all its subfolders
@@ -111,6 +112,53 @@ class MailCoverageTests(unittest.TestCase):
         self.assertTrue(c['ok'])
         self.assertEqual((c['listed'], c['recorded'], c['imported']), (2, 2, 2))
 
+    def test_skipped_is_accounted_for_but_does_not_reconcile_cleanly(self):
+        c = self.run_batch(['m1'], skip={'m1'})['reconcile']
+        self.assertTrue(c['advanced'])
+        self.assertFalse(c['ok'])
+        self.assertTrue(any('人工核对' in n for n in c['notes']))
+
+    def test_more_exceptions_than_cap_do_not_block_new_mail(self):
+        self.run_batch(['m1', 'm2', 'm3'], skip={'m1', 'm2'}, crash={'m3'})
+        rows = [{'id': 'm%d' % i, 'receivedDateTime': '2026-12-15T00:00:00Z'} for i in range(1, 6)]
+        with patch.object(graph_reader, 'CAP', 2), \
+             patch.object(graph_reader, '_folders', return_value=['inbox']), \
+             patch.object(graph_reader, '_items', return_value=iter(rows)), \
+             patch.object(graph_reader, '_get') as read, \
+             patch.object(graph_reader, '_read', side_effect=[mail(4), mail(5)]):
+            result = app.read_inbox(self.server, '', '', False, False, session=Mock(shared=False))
+        self.assertEqual([c.args[0].split('/')[-2] for c in read.call_args_list], ['m4', 'm5'])
+        c = result['reconcile']
+        self.assertEqual((c['listed'], c['imported'], c['deferred']), (2, 2, 3))
+        self.assertFalse(c['ok'])
+        self.assertTrue(any('另有 3 封' in n for n in c['notes']))
+        self.assertTrue(any('另有 3 封' in e['info'] for e in self.trial.history()['events']))
+        self.assertEqual(self.trial.attempted_sources(['m1', 'm2', 'm3', 'm4', 'm5']),
+                         dict(m1='skipped', m2='skipped', m3='failed', m4='imported', m5='imported'))
+
+    def test_coverage_is_scoped_and_incomplete_imports_remain_unseen(self):
+        self.run_batch(['m1'])
+        other = 'ap@example.com'
+        self.assertTrue(self.trial.known_imports(['m1']))
+        self.assertFalse(self.trial.known_imports(['m1'], mailbox=other))
+        ids = ['m1', 'm2', 'm3']
+        batch = self.trial.begin_batch(ids, mailbox=other)
+        self.trial.record_item(batch, 'm1', 'skipped')
+        self.trial.record_item(batch, 'm2', 'imported', mid='missing-summary')
+        self.trial.finish_batch(batch, ids, stopped='stopped', mailbox=other)
+        self.assertEqual(self.trial.attempted_sources(ids, mailbox=other.upper()), {'m1': 'skipped'})
+        self.assertEqual(self.trial.attempted_sources(ids), {'m1': 'imported'})
+        self.assertFalse(any('example' in key for key, in self.trial.db.execute(
+            'SELECT scope FROM graph_batch_scope')))
+
+    def test_legacy_unscoped_import_is_preserved_without_guessing_the_mailbox(self):
+        self.run_batch(['m1'])
+        with self.trial.db:
+            self.trial.db.execute('DELETE FROM graph_batch_scope')
+        self.assertFalse(self.trial.known_imports(['m1']))
+        self.assertFalse(self.trial.known_imports(['m1'], mailbox='ap@example.com'))
+        self.assertEqual(self.trial.db.execute('SELECT count(*) FROM graph_items').fetchone()[0], 1)
+
     def test_watermark_moves_only_after_a_complete_batch(self):
         self.assertTrue(self.run_batch(['m1'], newest='2026-12-15T00:00:00Z')['reconcile']['advanced'])
         self.assertEqual(self.trial.watermark(), '2026-12-15T00:00:00Z')
@@ -130,21 +178,26 @@ class MailCoverageTests(unittest.TestCase):
         self.assertTrue(any('超过单次上限' in n for n in r['notes']))
 
     def test_weekly_look_back_covers_the_last_seven_days(self):
-        self.run_batch(['m1'], newest='2026-12-15T00:00:00Z')
-        self.run_batch(['m2'], newest='2026-12-15T00:10:00Z')
+        # Keep the simulated messages within the actual scan window regardless of the test date.
+        first = datetime.now(timezone.utc) - timedelta(minutes=30)
+        def stamp(minutes):
+            return (first + timedelta(minutes=minutes)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        self.run_batch(['m1'], newest=stamp(0))
+        self.run_batch(['m2'], newest=stamp(10))
         self.assertEqual(self.caps, [1000])  # not due yet: the week starts at the first full read
         week_ago = (datetime.now(timezone.utc) - timedelta(days=8)).strftime('%Y-%m-%dT%H:%M:%SZ')
         self.trial._set_state('rescan', week_ago)
-        r = self.run_batch(['m1', 'm4'], newest='2026-12-15T00:20:00Z')
+        r = self.run_batch(['m1', 'm4'], newest=stamp(20))
         since = datetime.strptime(self.since_seen[0], '%Y-%m-%dT%H:%M:%SZ')
-        self.assertLess(abs(datetime.now() - since - timedelta(days=7)), timedelta(days=1))
+        self.assertLess(abs(datetime.now(timezone.utc).replace(tzinfo=None) - since - timedelta(days=7)),
+                        timedelta(minutes=1))
         self.assertEqual(self.caps, [app.RESCAN_CAP])
         self.assertEqual(len(r['reports']), 1)  # m1 was already imported, only m4 is new
         self.assertTrue(r['reconcile']['ok'] and r['reconcile']['rescan'])
         self.assertTrue(any('回扫' in n for n in r['notes']))
-        self.run_batch(['m5'], newest='2026-12-15T00:30:00Z')
-        self.assertEqual(self.since_seen, ['2026-12-15T00:05:00Z'])  # back to normal for another week
-        self.assertEqual(self.trial.watermark(), '2026-12-15T00:30:00Z')
+        self.run_batch(['m5'], newest=stamp(30))
+        self.assertEqual(self.since_seen, [stamp(5)])  # back to normal for another week
+        self.assertEqual(self.trial.watermark(), stamp(30))
 
     def test_each_mailbox_keeps_its_own_position(self):
         self.run_batch(['m1'], newest='2026-12-15T00:00:00Z')
@@ -154,6 +207,25 @@ class MailCoverageTests(unittest.TestCase):
         self.assertEqual(self.trial.read_from(), '2026-12-14T23:45:00Z')
         keys = [k for (k,) in self.trial.db.execute('SELECT key FROM mailbox_state')]
         self.assertFalse(any('example' in k for k in keys))  # the address itself is not a key
+
+    def test_capped_weekly_scan_pins_its_start_until_complete(self):
+        t = self.trial
+        t._set_state('watermark', '2026-12-15T00:00:00Z')
+        previous = '2026-12-05T00:00:00Z'
+        t._set_state('rescan', previous)
+        start = '2026-12-08T00:00:00Z'
+        check_at = datetime(2026, 12, 16)
+        for complete in (False, True):
+            batch = t.begin_batch([])
+            c = t.finish_batch(batch, [], info={'complete': complete, 'newest': None},
+                               since=start, rescan_at='2026-12-15T00:00:00Z')
+            if not complete:
+                self.assertTrue(c['capped'])
+                self.assertEqual(t._state('rescan'), previous)
+                self.assertEqual(t.rescan_from(now=check_at), start)
+                self.assertTrue(any('下次将继续回扫' in n for n in c['notes']))
+        self.assertIsNone(t.rescan_from(now=check_at))
+        self.assertEqual(t._state('rescan'), '2026-12-15T00:00:00Z')
 
     def test_closing_the_app_mid_read_records_the_rest(self):
         r = self.run_batch(['m1', 'm2', 'm3'], exit_after=1)

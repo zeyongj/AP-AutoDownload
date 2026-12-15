@@ -13,20 +13,43 @@ import threading
 import time
 import webbrowser
 
-from store import HERE, Trial, Problem, MAX
+from store import HERE, Trial, Problem, MAX, needs_review
 import graph_reader
 import i18n
 
-VERSION='0.6.0'
+VERSION='0.7.0'
 CLI_LANG=i18n.system_lang()
 
 
 def say(text):
     print(i18n.tr(text,CLI_LANG),flush=True)
 
-OUT=HERE.parent/'试用PDF'
+OUT=HERE/'test'
+
 def examples():
-    return [HERE/'example.eml', *sorted((HERE/'examples').glob('*.eml'))]
+    # Do not accidentally process other mail copied into examples/ or include it in a public demo.
+    return [
+        HERE/'example.eml',
+        HERE/'examples'/'2-oak.eml',
+        HERE/'examples'/'3-coast.eml',
+        HERE/'examples'/'4-garden.eml',
+        HERE/'examples'/'5-bay.eml',
+        HERE/'examples'/'6-office.eml',
+        HERE/'examples'/'7-work-order-first.eml',
+        HERE/'examples'/'8-other-vendor.eml',
+        HERE/'examples'/'9-same-name.eml',
+        HERE/'examples'/'10-original.eml',
+        HERE/'examples'/'11-resend.eml',
+        HERE/'examples'/'12-revision.eml',
+        HERE/'examples'/'13-remittance-change.eml',
+        HERE/'examples'/'14-body-only.eml',
+        HERE/'examples'/'15-unassigned-order.eml',
+        HERE/'examples'/'16-mixed-statement.eml',
+        HERE/'examples'/'17-ambiguous-currency.eml',
+        HERE/'examples'/'18-credit.eml',
+        HERE/'examples'/'19-missing-page.eml',
+        HERE/'examples'/'20-voicemail.eml',
+    ]
 
 
 def acquire(state):
@@ -73,6 +96,13 @@ def api(server,path,raw,headers):
         if result.get('prior'):
             return t.reopen(result['mid'],arg.get('ocr') is True)
         return result
+    if path=='/dashboard':
+        return t.dashboard()
+    if path=='/outputs':
+        return t.outputs(arg.get('search',''),arg.get('offset',0))
+    if path=='/pdf-page':
+        image=t.pdf_page(arg.get('id'),arg.get('page'))
+        return {'image':base64.b64encode(image).decode()}
     if path=='/history':
         return t.history()
     if path=='/page':
@@ -258,9 +288,9 @@ def read_inbox(server,tenant,client,ocr,pdf,session=None,mailbox=''):
             messages.append(text)
     def on_listed(ids,info):
         state['listed'],state['info']=ids,info
-        state['batch']=t.begin_batch(ids)
+        state['batch']=t.begin_batch(ids,mailbox=mailbox)
         # 读取窗口有重叠（15 分钟，或每周回扫的 7 天）：之前已导入的邮件直接记为已导入，不再下载。
-        state['known']=t.known_imports(ids)
+        state['known']=t.known_imports(ids,mailbox=mailbox)
         for eid,mid in state['known'].items():
             t.record_item(state['batch'],eid,'imported','此前已导入，未重复下载',mid=mid)
     def on_skip(eid,reason,outcome='skipped'):
@@ -272,7 +302,8 @@ def read_inbox(server,tenant,client,ocr,pdf,session=None,mailbox=''):
     signin=False
     mails=graph_reader.fetch(tenant,client,mailbox,50,progress,since=since,cap=cap,
                              on_listed=on_listed,on_skip=on_skip,on_retry=on_retry,session=session,
-                             already=lambda eid:eid in state['known'],subfolders=True)
+                             already=lambda eid:eid in state['known'],
+                             attempted=lambda ids:t.attempted_sources(ids,mailbox=mailbox),subfolders=True)
     try:
         for eid, data in mails:
             if server.stopping:
@@ -328,7 +359,7 @@ class Auto:
         rec=result.get('reconcile')
         fresh=[r for r in reports if not r.get('repeated')]
         self.last=dict(at=time.strftime('%H:%M'),imported=len(fresh),
-                       review=sum(1 for r in fresh if r.get('warnings') or r.get('errors')),
+                       review=sum(1 for r in fresh if needs_review(r)),
                        ok=bool(rec and rec.get('ok')) and not result.get('signin'),notes=list(result['notes']))
         self.next=time.time()+self.every*60
 
@@ -479,7 +510,7 @@ def serve(t,launch=True):
         link=s.origin+'/#'+s.key
         say('应付账款 · 本地只读试用。退出请点网页的退出按钮或按 Ctrl+C。')
         say('仅在本机使用，请勿转发此链接。')
-        print('AP AutoDownload v'+VERSION,flush=True)
+        print('Auto Download v'+VERSION,flush=True)
         print(link,flush=True)
         def expire():
             while not s.stopping:
@@ -517,7 +548,7 @@ def main():
     parser.add_argument('--state',type=Path,default=HERE/'.state',help='本机台账目录 / local ledger folder')
     parser.add_argument('--no-browser',action='store_true',help='只显示本机地址 / only print the local address')
     parser.add_argument('--sample',action='store_true',help='本地样本验收，不打开网页 / run the fictional samples without the web page')
-    parser.add_argument('--version',action='version',version='AP AutoDownload '+VERSION)
+    parser.add_argument('--version',action='version',version='Auto Download '+VERSION)
     parser.add_argument('--lang',choices=i18n.LANGS,help='控制台语言，默认英文 / console language, defaults to English')
     args=parser.parse_args()
     CLI_LANG=args.lang or CLI_LANG
@@ -529,7 +560,7 @@ def main():
                 for sample in examples():
                     r=t.import_mail(sample.read_bytes(),'example',has_ocr(),True)
                     review,repeat=('待核','重复') if CLI_LANG=='zh' else ('to review','repeated')
-                    print(sample.name,','.join(r['labels']),'PDF',len(r['filesMade']),review,len(r['warnings'])+len(r['errors']),repeat,r['repeated'])
+                    print(sample.name,','.join(r['labels']),'PDF',len(r['filesMade']),review,int(r['needsReview']),repeat,r['repeated'])
             else:
                 serve(t,not args.no_browser)
         finally:

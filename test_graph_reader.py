@@ -241,6 +241,51 @@ class GraphReaderTest(TestCase):
         body.update(extra)
         return Response(body)
 
+    def test_same_second_overlap_does_not_starve_later_ids(self):
+        stamp = "2026-12-15T00:00:00Z"
+        known, rounds = {}, []
+        for _ in range(2):
+            page = Response({"value": [{"id": x, "receivedDateTime": stamp} for x in "ABC"]})
+            self.open.side_effect = [login(), page, Response(MIME), Response(MIME)]
+            got = self.get(since=stamp, cap=2,
+                           attempted=lambda ids: {x: known[x] for x in ids if x in known},
+                           already=known.__contains__,
+                           on_listed=lambda ids, info: rounds.append(info["complete"]))
+            known.update({mid: "imported" for mid, _ in got})
+        self.assertEqual(rounds, [False, True])
+        self.assertEqual(got, [("C", MIME)])
+        self.assertEqual(set(known), set("ABC"))
+
+    def test_pages_past_a_full_previously_attempted_page(self):
+        stamp = "2026-12-15T00:00:00Z"
+        first = ["m%d" % i for i in range(50)]
+        nxt = g._GRAPH + "/v1.0/me/mailFolders/inbox/messages?" + (
+            "%24select=id%2CreceivedDateTime&%24orderby=receivedDateTime+asc&%24top=50"
+            "&%24filter=receivedDateTime+ge+" + stamp + "&%24skip=50")
+        page = {"value": [{"id": x, "receivedDateTime": stamp} for x in first], "@odata.nextLink": nxt}
+        self.open.side_effect = [login(), Response(page), Response({"value": [
+            {"id": "new", "receivedDateTime": stamp}]}), Response(MIME)]
+        info = {}
+        got = self.get(since=stamp, cap=1, attempted=lambda ids: {x: "failed" for x in ids if x in first},
+                       on_listed=lambda ids, i: info.update(i))
+        self.assertEqual(got, [("new", MIME)])
+        self.assertTrue(info["complete"])
+        self.assertEqual(info["deferred"], 50)
+
+    def test_retry_pressure_does_not_displace_new_mail_in_another_folder(self):
+        stamp, later = "2026-12-15T00:00:00Z", "2026-12-15T00:01:00Z"
+        self.open.side_effect = [login(), Response({"value": [
+            {"id": "AAMkFolder1aaaaaaaaaaaaaaa", "childFolderCount": 0}]}),
+            Response({"value": [{"id": x, "receivedDateTime": stamp} for x in "ABCDE"]}),
+            Response({"value": [{"id": "F", "receivedDateTime": later}]}), Response(MIME), Response(MIME)]
+        prior = dict(A="imported", B="failed", C="skipped", D="failed", E="skipped")
+        info = {}
+        got = self.get(since=stamp, cap=2, subfolders=True,
+                       attempted=lambda ids: {x: prior[x] for x in ids if x in prior},
+                       on_listed=lambda ids, i: info.update(i))
+        self.assertEqual(got, [("B", MIME), ("F", MIME)])
+        self.assertEqual((info["complete"], info["deferred"], info["newest"]), (True, 3, later))
+
     def test_timed_session_renews_in_memory_before_expiry(self):
         now = [1000.0]
         self.open.side_effect = [self.renewing()]

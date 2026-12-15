@@ -4,7 +4,7 @@ Usage:  python docs/build_pdfs.py [--font PATH_TO_CHINESE_FONT]
 
 The sources use a small Markdown subset: "% title", "%% subtitle",
 "%%% meta" header lines, "## " headings, paragraphs, "- " bullets,
-"1. " numbered lists, "> " callouts, "|" tables and **bold**.
+"1. " numbered lists, "> " callouts, "|" tables, **bold** and standalone "---" page breaks.
 """
 import argparse, html, re, sys
 from pathlib import Path
@@ -16,7 +16,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import (KeepTogether, ListFlowable, ListItem, Paragraph,
+from reportlab.platypus import (PageBreak, ListFlowable, ListItem, Paragraph,
                                 SimpleDocTemplate, Spacer, Table, TableStyle)
 
 DOCS = Path(__file__).resolve().parent
@@ -32,9 +32,11 @@ CJK_FONTS = ['/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',
              '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
              'C:/Windows/Fonts/msyh.ttc',
              '/System/Library/Fonts/STHeiti Light.ttc']
-ACCENT = colors.HexColor('#1f4e79')
-MUTED = colors.HexColor('#555555')
-SOFT = colors.HexColor('#eef3f8')
+ACCENT = colors.HexColor('#086553')
+INK = colors.HexColor('#183447')
+RULE = colors.HexColor('#cddfdb')
+MUTED = colors.HexColor('#486177')
+SOFT = colors.HexColor('#eef7f4')
 
 
 def version():
@@ -51,17 +53,17 @@ def cjk_font(extra):
 
 
 def styles(font, bold):
-    base = dict(fontName=font, textColor=colors.black, alignment=TA_LEFT)
+    base = dict(fontName=font, textColor=INK, alignment=TA_LEFT)
     cjk = font != 'Helvetica'
-    lead = 1.55 if cjk else 1.4
+    lead = 1.6 if cjk else 1.38
     def s(name, size, **kw):
         return ParagraphStyle(name, fontSize=size, leading=size * lead,
                               wordWrap='CJK' if cjk else None, **{**base, **kw})
     return dict(
-        title=s('title', 26, fontName=bold, textColor=ACCENT, spaceAfter=8),
-        subtitle=s('subtitle', 15, fontName=bold, spaceAfter=6),
-        meta=s('meta', 9.5, textColor=MUTED, spaceAfter=18),
-        h2=s('h2', 14, fontName=bold, textColor=ACCENT, spaceBefore=14, spaceAfter=6),
+        title=s('title', 27, fontName=bold, spaceAfter=2),
+        subtitle=s('subtitle', 16, fontName=bold, textColor=ACCENT, spaceAfter=5),
+        meta=s('meta', 9.5, textColor=MUTED, spaceAfter=14),
+        h2=s('h2', 14, fontName=bold, textColor=ACCENT, spaceBefore=12, spaceAfter=6, keepWithNext=True),
         body=s('body', 10.5, spaceAfter=6),
         item=s('item', 10.5),
         cell=s('cell', 9.5),
@@ -74,7 +76,10 @@ def inline(text, bold):
     text = html.escape(text, quote=False)
     # Chinese fonts here have no bold weight, so bold text is shown in the accent colour.
     tag = f'<font name="{bold}">' if bold.startswith('Helvetica') else f'<font color="#{ACCENT.hexval()[2:]}">'
-    return re.sub(r'\*\*(.+?)\*\*', lambda m: f'{tag}{m.group(1)}</font>', text)
+    markup = re.sub(r'\*\*(.+?)\*\*', lambda m: f'{tag}{m.group(1)}</font>', text)
+    if bold.startswith('Helvetica'):
+        markup = re.sub(r'[一-鿿]+', lambda m: f'<font name="CJK">{m.group()}</font>', markup)
+    return markup
 
 
 def blocks(lines):
@@ -83,6 +88,10 @@ def blocks(lines):
     while i < len(lines):
         line = lines[i]
         if not line.strip():
+            i += 1
+            continue
+        if line.strip() == '---':
+            out.append(('break', []))
             i += 1
             continue
         for kind, pat in (('h2', r'^## '), ('bullet', r'^- '), ('number', r'^\d+\. '),
@@ -100,7 +109,7 @@ def blocks(lines):
                 break
         else:
             group = []
-            while i < len(lines) and lines[i].strip() and not re.match(r'^(## |- |\d+\. |> |\|)', lines[i]):
+            while i < len(lines) and lines[i].strip() and not re.match(r'^(---$|## |- |\d+\. |> |\|)', lines[i]):
                 group.append(lines[i].strip())
                 i += 1
             out.append(('para', group))
@@ -118,7 +127,7 @@ def table(rows, st, bold, width):
     t.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), ACCENT),
         ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, SOFT]),
-        ('GRID', (0, 0), (-1, -1), 0.4, colors.HexColor('#b8c7d6')),
+        ('GRID', (0, 0), (-1, -1), 0.4, RULE),
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
     ]))
@@ -133,12 +142,15 @@ def build(src, dest, font, ver):
         head[mark] = text.strip()
     bold = font if font != 'Helvetica' else 'Helvetica-Bold'
     st = styles(font, bold)
-    width = LETTER[0] - 2 * inch
+    margin = 0.78 * inch
+    width = LETTER[0] - 2 * margin - 12
     story = [Paragraph(inline(head.get('%', ''), bold), st['title']),
              Paragraph(inline(head.get('%%', ''), bold), st['subtitle']),
              Paragraph(inline(head.get('%%%', ''), bold), st['meta'])]
     for kind, group in blocks(lines):
-        if kind == 'h2':
+        if kind == 'break':
+            story.append(PageBreak())
+        elif kind == 'h2':
             story.append(Paragraph(inline(group[0], bold), st['h2']))
         elif kind == 'para':
             story.append(Paragraph('<br/>'.join(inline(g, bold) for g in group), st['body']))
@@ -163,19 +175,31 @@ def build(src, dest, font, ver):
             story += [table(group, st, bold, width), Spacer(1, 8)]
 
     footer_title = head.get('%%', '')
-    def footer(canvas, doc):
+    def frame(canvas, doc):
         canvas.saveState()
-        canvas.setFont(font, 8)
+        x = margin + 6
+        right = LETTER[0] - x
+        canvas.setFillColor(ACCENT)
+        canvas.roundRect(x, 749, 10, 10, 2, fill=1, stroke=0)
+        canvas.setFont('Helvetica-Bold', 9)
+        canvas.drawString(x + 16, 750, 'AUTO DOWNLOAD')
+        canvas.setFont(font, 9)
         canvas.setFillColor(MUTED)
-        canvas.drawString(inch, 0.6 * inch, f'AP AutoDownload {ver} · {footer_title}')
-        canvas.drawRightString(LETTER[0] - inch, 0.6 * inch, str(doc.page))
+        canvas.drawRightString(right, 750, footer_title)
+        canvas.setStrokeColor(RULE)
+        canvas.line(x, 738, right, 738)
+        canvas.line(x, 52, right, 52)
+        canvas.setFont('Helvetica', 8.5)
+        canvas.drawString(x, 36, f'Auto Download   /   v{ver}')
+        canvas.setFont('Helvetica-Bold', 9)
+        canvas.drawRightString(right, 36, f'{doc.page:02}')
         canvas.restoreState()
 
-    doc = SimpleDocTemplate(str(dest), pagesize=LETTER, leftMargin=inch, rightMargin=inch,
-                            topMargin=0.9 * inch, bottomMargin=0.9 * inch,
-                            title=f"AP AutoDownload - {footer_title}", author='AP AutoDownload',
+    doc = SimpleDocTemplate(str(dest), pagesize=LETTER, leftMargin=margin, rightMargin=margin,
+                            topMargin=0.9 * inch, bottomMargin=0.9 * inch, invariant=1,
+                            title=f"Auto Download - {footer_title}", author='Auto Download',
                             subject=f'Version {ver}', creator='docs/build_pdfs.py')
-    doc.build(story, onFirstPage=footer, onLaterPages=footer)
+    doc.build(story, onFirstPage=frame, onLaterPages=frame)
 
 
 def main():
@@ -183,10 +207,8 @@ def main():
     ap.add_argument('--font', help='path to a font with Chinese characters (.ttf or .ttc)')
     args = ap.parse_args()
     ver = version()
-    zh = None
+    zh = cjk_font(args.font)
     for name, out in SOURCES.items():
-        if 'zh' in name and zh is None:
-            zh = cjk_font(args.font)
         build(DOCS / 'src' / name, DOCS / out, zh if 'zh' in name else 'Helvetica', ver)
         print('wrote', 'docs/' + out)
 

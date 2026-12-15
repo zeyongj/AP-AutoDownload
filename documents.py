@@ -18,7 +18,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
-from analyze import analyze
+from analyze import BANK_NOTICE, analyze, bank_alert
 
 HERE = Path(__file__).resolve().parent
 MAX_MAIL = 32 * 1024**2
@@ -73,28 +73,39 @@ class PlainHTML(HTMLParser):
 
 
 def parse_content(msg):
-    part = msg.get_body(preferencelist=('plain', 'html'))
+    plain = msg.get_body(preferencelist=('plain',))
+    html = msg.get_body(preferencelist=('html',))
     body, warnings, notes = '', [], []
-    if part is not None:
-        try:
-            body = part.get_content()
-            if part.get_content_type() == 'text/html':
+    try:
+        if plain is not None:
+            body = plain.get_content()
+        if html is not None:
+            # Keep one body for the archive. Check the version displayed by
+            # rich mail clients even when the plain part looks harmless.
+            source = html.get_content()
+            if body.strip() and len(source) > 180_000:
+                warnings.append('正文或邮件头过长，请人工检查。')
+            else:
                 parser = PlainHTML()
-                parser.feed(body)
+                parser.feed(source)
                 parser.close()
-                body = parser.output()
-                notes.append('HTML 已转为可见文字，链接和远程图片未加载。')
-                if parser.images and len(body) < 60:
-                    warnings.append('正文主要为图片，请核对原信。')
-            if not body.strip() and part.get_content_type()=='text/plain' and msg.get_body(preferencelist=('html',)) is not None:
-                parser=PlainHTML()
-                parser.feed(msg.get_body(preferencelist=('html',)).get_content())
-                parser.close()
-                body=parser.output()
-                notes.append('纯文本为空，已使用 HTML 正文的可见文字。')
-            if '\ufffd' in body:
-                warnings.append('部分正文字符无法解码，请核对原信。')
-        except Exception:
+                visible = parser.output()
+                if not body.strip():
+                    body = visible
+                    notes.append('纯文本为空，已使用 HTML 正文的可见文字。' if plain is not None
+                                 else 'HTML 已转为可见文字，链接和远程图片未加载。')
+                    if parser.images and len(body) < 60:
+                        warnings.append('正文主要为图片，请核对原信。')
+                elif bank_alert(visible):
+                    warnings.append(BANK_NOTICE)
+                if '\ufffd' in visible:
+                    warnings.append('部分正文字符无法解码，请核对原信。')
+        if '\ufffd' in body:
+            warnings.append('部分正文字符无法解码，请核对原信。')
+    except Exception:
+        if body.strip():
+            warnings.append('部分正文字符无法解码，请核对原信。')
+        else:
             warnings.append('邮件正文无法解码，不生成成品。')
             body = ''
     return clean(body), warnings, notes
@@ -257,7 +268,8 @@ def analyze_mail(raw, cache, use_ocr=True):
             warnings.append(name+' 无法读取，可能加密、损坏或格式不支持。')
     if any(p['ocr'] for p in pages):
         warnings.append('存在扫描件或低文字量页面，请人工确认页码、字段和附件后再生成。')
-    result = analyze(headers['Subject'],body,pages,headers['From'])
+    result = analyze(headers['Subject'], body, pages, headers['From'],
+                     alternate_bank_alert=BANK_NOTICE in warnings)
     labels=set(result['labels'])|more
     if more and len(labels)>1:
         labels.discard('UNKNOWN')
@@ -355,7 +367,7 @@ def email_pdf(report, body_only=False, text_override=None):
     fields=[(k,printable(font,v)[0]) for k,v in fields]
     stream=io.BytesIO()
     c=canvas.Canvas(stream,pagesize=(612,792),invariant=1)
-    c.setTitle('Accounts payable | local trial')
+    c.setTitle('Auto Download | Local trial')
     number=0
     def new():
         nonlocal number
@@ -367,7 +379,7 @@ def email_pdf(report, body_only=False, text_override=None):
         if not body_only:
             c.setFillColorRGB(.05,.36,.34)
             c.setFont('Helvetica-Bold',11)
-            c.drawString(42,751,'SOURCE EMAIL  /  LOCAL TRIAL')
+            c.drawString(42,751,'SOURCE EMAIL  /  Auto Download  /  LOCAL TRIAL')
             c.drawRightString(568,751,str(number))
             c.setStrokeColorRGB(.68,.78,.8)
             c.line(42,738,568,738)
@@ -412,6 +424,7 @@ def make_package(report, cache, invoice_ids, supporting, body_invoice=''):
         if sha((cache/str(part)).read_bytes()) != expected_hash:
             raise ValueError('附件缓存已改变，请重新载入原信。')
     writer=PdfWriter()
+    writer.add_metadata({'/Creator': 'Auto Download', '/Title': 'Auto Download | Local trial'})
     def append(data):
         reader=PdfReader(io.BytesIO(data))
         for page in reader.pages:

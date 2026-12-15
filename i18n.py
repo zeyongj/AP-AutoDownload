@@ -14,6 +14,12 @@ LANGS = ('zh', 'en')
 
 # Exact message -> English.
 EN = {
+    '正文与附件中的同号发票信息不一致，请核对原件': 'The same invoice number has conflicting details in the email and attachment. Compare the originals.',
+    '发票合计与待付余额不同，请核实已付款项及抵扣': 'Invoice total and balance due differ. Verify any prior payments or credits.',
+    '过去 7 天的邮件超过回扫上限，下次将继续回扫未处理的邮件。': 'The seven-day scan reached its limit. The next read will continue with unprocessed email.',
+    '成品核验失败': 'PDF verification failed',
+    '成品不可用，请核实原归档件。': 'PDF unavailable. Check the original archive file.',
+    '预览页码无效。': 'Invalid preview page.',
     '定时读取': 'Timed reads',
     '未确认开启定时读取。': 'Timed reads were not confirmed.',
     '定时读取已开启。': 'Timed reads are already on.',
@@ -37,7 +43,7 @@ EN = {
     '人工暂缓': 'Put on hold manually',
     '保留待核，不自动重试': 'Kept for review; will not be retried automatically',
     '应付账款 · 本地只读试用。退出请点网页的退出按钮或按 Ctrl+C。':
-        'AP AutoDownload · local read-only trial. To exit, click Exit on the web page or press Ctrl+C.',
+        'Auto Download · local read-only trial. To exit, click Exit on the web page or press Ctrl+C.',
     '仅在本机使用，请勿转发此链接。': 'For use on this computer only. Do not share this link.',
     '该目录已有程序运行，请使用原窗口或先退出原实例。':
         'The program is already running for this folder. Use the existing window or exit that instance first.',
@@ -359,6 +365,8 @@ RULES = [
                f'(imported {m[3]}, skipped {m[4]}, failed {m[5]}, not read {m[6]}).'),
     (r'有 (\d+) 封未能处理，请在 Outlook 中人工核对。',
      lambda m: f'{m[1]} email(s) could not be processed. Please check them in Outlook.'),
+    (r'另有 (\d+) 封此前失败或跳过的邮件未在本批重试，请在 Outlook 中核对。',
+     lambda m: f'{m[1]} previously failed or skipped emails were not retried in this batch. Check them in Outlook.'),
     (r'本批未读完：(\d+) 封未取得原信，请稍后重新读取。',
      lambda m: f'This batch did not finish: {m[1]} email(s) were not downloaded. Please read again later.'),
     (r'疑似重复：同一供应商已有同票号的成品 (.+)。如已核对不是重复，请勾选“已核对：这不是重复发票”后再生成。',

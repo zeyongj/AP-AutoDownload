@@ -106,6 +106,17 @@ class Ledger:
                 WHERE mail_id=? AND business_key=?""", (mail_id, business_key))
         return True
 
+    def verify(self, job):
+        owner, key = job["mail_id"], job["business_key"]
+        if job["phase"] != "DONE" or self._hold(owner, key):
+            return False
+        try:
+            _check(Path(job["target"]), job["digest"])
+        except OSError as exc:
+            self.pause(owner, key, exc)
+            return False
+        return True
+
     def reserve(self, mail_id: str, business_key: str, evidence_hash: str, target: Path):
         hold = self._hold(mail_id, business_key)
         if hold:
@@ -119,14 +130,15 @@ class Ledger:
         if job:
             if job["evidence_hash"] != evidence_hash:
                 return self._record(mail_id, business_key, "CONFLICT", "同一业务键的证据不同")
-            if job["mail_id"] != mail_id:
-                return self._record(mail_id, business_key, "DUPLICATE", job["mail_id"])
             if job["phase"] == "DONE":
-                try:
-                    _check(Path(job["target"]), job["digest"])
-                except OSError as exc:
-                    return self._record(mail_id, business_key, "WAIT", str(exc))
+                owner = job["mail_id"]
+                if not self.verify(job):
+                    return "WAIT"
+                if owner != mail_id:
+                    return self._record(mail_id, business_key, "DUPLICATE", owner)
                 return "DONE"
+            if job["mail_id"] != mail_id:
+                return "WAIT"
             if job["phase"] == "STAGED":
                 return "WAIT"  # 先执行 recover()，不要再次写入。
             if job["path_key"] != path_key:

@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.6.0][version-shield]][version-url]
+[![Version 0.7.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
@@ -23,7 +23,7 @@
 <!-- PROJECT HEADER -->
 <br />
 <div align="center">
-  <h1 align="center">AP AutoDownload</h1>
+  <h1 align="center">Auto Download</h1>
 
   <p align="center">
     A local, read-only trial tool that turns accounts payable emails into one PDF per invoice.
@@ -40,7 +40,13 @@
 
 ---
 
-<details open>
+**[Download v0.7.0](https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.7.0)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
+
+![Auto Download dashboard with synthetic data](docs/dashboard.png)
+
+**First run** — Start the local app and select **Run 20 samples** on the dashboard. A clean ledger shows 20 emails, 8 PDFs, 21 pages and 7 emails for review. Open a recent file to browse its pages or select **Needs review** to investigate exceptions.
+
+<details>
   <summary>Table of Contents</summary>
   <ol>
     <li>
@@ -69,7 +75,7 @@
     </li>
     <li><a href="#en-tests">Running the tests</a></li>
     <li><a href="#en-size">Code size</a></li>
-    <li><a href="#en-samples">Expected results for the six samples</a></li>
+    <li><a href="#en-samples">Expected results for the 20 samples</a></li>
     <li><a href="#en-files">Project files</a></li>
     <li><a href="#en-roadmap">Roadmap and limits</a></li>
     <li><a href="#en-license">License</a></li>
@@ -83,7 +89,7 @@
 <a id="en-about"></a>
 ## About The Project
 
-AP AutoDownload is a local, read-only trial tool for an accounts payable mailbox. It classifies vendor emails, splits invoices and builds one PDF per invoice, with the related quote, service order and the original email body. Everything runs on your own computer, through a small web page served only on `127.0.0.1`.
+Auto Download is a local, read-only trial tool for an accounts payable mailbox. It classifies vendor emails, splits invoices and builds one PDF per invoice, with the related quote, service order and the original email body. Everything runs on your own computer, through a small web page served only on `127.0.0.1`.
 
 | Email content | What the program does |
 | --- | --- |
@@ -152,11 +158,13 @@ AP AutoDownload is a local, read-only trial tool for an accounts payable mailbox
 <a id="en-demo"></a>
 ## Demo
 
-**[Open the demo](https://zeyongj.github.io/AP-AutoDownload/demo/)**: the real interface, running in your browser on the six fictional sample emails. Click **Run samples**, then open **Review** to see the invoices, the PDFs and the email that needs review. Switch between English and Chinese at the top right.
+[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.7.0/Auto-Download-demo.html). The demo replays fictional data. It cannot sign in, read your files, send email or write to your archive.
 
-The demo has no server. It cannot read a mailbox, sign in, save files or send anything; those buttons explain what they would do. Every name, address and amount in it is fictional.
+1. Select **Run 20 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
+2. In **PDF library**, search for `000817`. Different suppliers used the same number, one in EUR and one in CAD. Select either file and use the arrow keys or page controls to inspect the invoice and the email at the end.
+3. In **Review**, search for `AM-0058`. Compare the original, linked resend and held revision. Switch languages to check that invoice data stays unchanged.
 
-To show it without internet, download [`docs/demo/index.html`](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/demo/index.html) and double-click it. After changing the program or the samples, rebuild it with `python docs/build_demo.py`.
+Run `python docs/build_demo.py` to rebuild the offline file from the listed fictional samples. Verify the input files and the recording before publication.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -183,25 +191,27 @@ The sources are in `docs/src/`. After changing them or the version, rebuild with
 ## Usage
 
 1. **Start it.** On a Mac, open the program folder in Finder and double-click `启动只读试用.command` ("start read-only trial"). On Windows 11, double-click `启动只读试用.bat`. Keep the Terminal window open. If the browser does not open, paste the full local link shown in Terminal into a browser on this computer. Do not share that link: it carries a temporary session key.
-2. **Run the samples.** Click **Run samples** first. You should see 6 emails, 2 PDFs and 1 email that needs review. All samples are fictional. A batch that was already accepted reuses its existing files.
+2. **Run the samples.** In **Import email** click **Run samples**. Expect 20 emails, 8 PDFs, 21 pages and 7 emails for review on a clean ledger. All samples are fictional. A batch that was already accepted reuses its existing files.
 3. **Load your own email.** Click **Choose local email** or drag in `.eml` files: 1 to 50 per batch, up to 32 MiB each. Run one instance on one computer at a time. Save `.msg` and other formats as original EML first with an approved app on this computer.
 4. **Generate PDFs.** **Create trial PDFs** is on by default. Only invoices with no recognition warnings, clear attachments and all required fields are generated automatically. Turn it off to see the suggested split only. Changing the setting does not re-run emails that were already processed.
 5. **Review.** In **Review**, check the headers, body, original attachment pages and page order. Use **Check and generate** to edit fields, or **Specify one invoice by hand** for unknown layouts. Page numbers are counted across the whole email. Example: pages 1 and 2 are the front and back of the first invoice, 4 is a quote and 5 a service order: enter invoice pages `1,2` and supporting pages `4,5`. The email body is added automatically. Supporting pages that clearly belong to several invoices can be used by each of them.
 6. **Invoices in the email body.** If the invoice is written in the email body, open **Check and generate**, expand **Open only if the invoice is written in the email body**, clear the invoice page numbers and paste the continuous invoice block there. The program outputs that block first and keeps the headers and full text at the end. A short covering note cannot stand in for a missing invoice.
-7. **Exit.** Click **Exit** at the top when done. Closing the tab alone does not stop the background process right away; it stops after about 60 idle minutes (not while timed reads are on). A normal exit cleans up the temporary copies of emails and attachments. A forced stop or power loss may leave operating system temporary files.
+7. **Exit.** Click **Exit** in the navigation area when done. Closing the tab alone does not stop the background process right away; it stops after about 60 idle minutes (not while timed reads are on). A normal exit cleans up the temporary copies of emails and attachments. A forced stop or power loss may leave operating system temporary files.
 
 <a id="en-language"></a>
 ### Interface language (中文 / English)
 
 * The web page opens in English by default.
-* Click **EN** / **中文** at the top right to switch. The choice is remembered on this computer.
+* Click **EN** / **中文** in the navigation area to switch. The choice is remembered on this computer.
 * Program messages (warnings, review notes, history) switch too. Email content, file names and invoice data are never translated.
 * The console is in English by default. Switch it with `python app.py --lang zh`, or set `AP_LANG=zh`.
 
 <a id="en-data"></a>
 ### Local data and output
 
-* **Output folder.** PDFs go to the `试用PDF` ("trial PDF") folder next to the program folder by default. **Open folder** shows it. Keep it, and the ledger, on a local disk that only authorized people can reach, and check that it is not synced to a cloud drive. The program does not control the operating system's sync, backup, default browser extensions or device policies.
+* **Upgrade and isolation.** Back up the ledger and archive together. Old files stay where they are. Reusing a prior `--state` preserves registered paths. Samples enter your selected ledger. Use separate `--state` and `--out` folders for live trials and for each personal Microsoft identity.
+* **Page previews.** Open a finished PDF in Review or PDF library. The app verifies its registered SHA-256 digest and renders one page locally. Check your backups if the file is missing, replaced or on hold. Completed counts include files later placed on hold. They do not measure payments or approvals.
+* **Output folder.** PDFs go to `test/` inside the project, e.g. `AP-AutoDownload/test` by default. **Open folder** shows it. Keep it, and the ledger, on a local disk that only authorized people can reach, and check that it is not synced to a cloud drive. The program does not control the operating system's sync, backup, default browser extensions or device policies.
 * **File names.** Invoice date, property or buyer, vendor, invoice number, currency, amount, a short business key, version, for example `20261210_Harbour-Court-P017_Northline-Mechanical_NM-1048_CAD_1260.00_2157e927_R01.pdf`. Non-critical fields that cannot be determined may show `NO-DATE`, `XXX` or `NA`. Leading zeros in invoice numbers are kept. PDF names contain business information.
 * **Ledger.** `.state/history.sqlite3` is the permanent ledger: email digests, actions, archive paths, file fingerprints, page numbers and status. It does not store full email text or attachments. Do not delete or reset `.state` to "fix" duplicates. Protect and back it up together with the PDFs. The program does not encrypt the disk itself; use an approved restricted location and device encryption.
 * **Duplicates.** Checks across emails use the buyer, vendor, invoice number and attachment and page evidence. Emails with identical bytes skip automatic analysis. A resent old invoice keeps its own email record and links to the original file when the evidence matches; conflicting content is paused. Near-duplicates such as rescans or different short company names may still need a manual check.
@@ -214,7 +224,7 @@ The sources are in `docs/src/`. After changing them or the version, rebuild with
 
 When IT has registered a desktop app, open **Microsoft 365** and enter the tenant ID, the client ID and the shared AP mailbox address (for example `ap@example.com`; leave it blank to read your own mailbox). These three settings are saved only on this computer, in the local `.state` folder, which is never uploaded. Confirm, then click **Sign in to Microsoft and read this batch** and finish the organization sign-in and MFA on Microsoft's page. Each run reads the inbox of that mailbox and all of the inbox's subfolders. The first read takes the latest 50 emails. After that, each read takes everything received since the last read, oldest first, up to 1000 emails per read; if there are more, the next read continues from where this one stopped. Emails are picked by received time and the processing ledger, never by read/unread status, so an email already opened in Outlook is still processed. The app never marks mail as read or moves it. No password, secret or token is ever saved to disk.
 
-**Reads run in the background.** After you click the button, the page stays usable: you can keep reviewing other emails while the read runs, and the progress is shown at the bottom of the page. A start-of-month batch of 1000 emails no longer freezes the page. Only one read runs at a time; a timed read that falls due during another read waits a minute.
+**Reads run in the background.** After you click the button, the page stays usable: you can keep reviewing other emails while the read runs, and the progress is shown at the bottom of the page. Only one read runs at a time; a timed read that falls due during another read waits a minute.
 
 **Weekly look-back.** Once a week, a read also looks back over the last 7 days in the inbox and all its subfolders. This catches emails that someone moved into a subfolder, or dragged back into the inbox, after the app had already read past them. Emails that were already imported are recognised and not processed again.
 
@@ -227,6 +237,8 @@ Read-only behaviour comes from both this program and the organization's app regi
 The program remembers how far it has read, and moves that point forward only after every listed email has a recorded outcome. If a read stops partway, the next read covers the same period again (with a 15-minute overlap); emails already processed are recognised, not duplicated. Throttling and temporary network or service errors are retried automatically up to 3 times, waiting as long as Microsoft asks; each retry is written to **History**. An email that still cannot be downloaded is recorded as failed for review, and the rest of the batch continues.
 
 What this cannot guarantee: only the inbox and its subfolders are read, so mail in Junk Email, Archive, Deleted Items or folders outside the inbox is never seen. An email moved into the inbox or a subfolder more than 7 days after it arrived is not found by the weekly look-back. Mail that was already in the inbox before the first read and is older than the latest 50 is not read. The read position is kept per mailbox in each program folder, so use one Microsoft account per program folder.
+
+**Reconcile exceptions.** Unseen IDs have priority. Capped look-backs retain their starting point. Investigate skipped, failed and deferred items in Outlook. Earlier batches lacked mailbox scope and may download again within overlapping windows after an upgrade. Content-based checks still apply.
 
 <a id="en-options"></a>
 ### Advanced options
@@ -253,34 +265,30 @@ On Windows PowerShell:
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-118 tests cover analysis, PDF building, the ledger, the Microsoft Graph reader, the Chinese/English interface, and the PDF documents and the demo (current version, no real email addresses). They run automatically on macOS, Windows and Ubuntu for every push. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+Automated tests cover analysis, PDF building, the ledger, the Microsoft Graph reader, the Chinese/English interface, and the PDF documents and the demo (current version, no real email addresses). They run automatically on macOS, Windows and Ubuntu on pull requests, main and version tags. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ---
 
 <a id="en-size"></a>
 ## Code size
 
-Lines in the files tracked by git, for version 0.6.0. Recount with `python docs/count_lines.py`.
+Run `python docs/count_lines.py` in a Git checkout to count the current sources. See the [review](docs/REVIEW-v0.6.md#english-review) for implementation findings and test evidence.
 
 | Kind | Files | Lines | Non-blank |
 | --- | ---: | ---: | ---: |
-| Program (Python) | 8 | 3,209 | 2,929 |
-| Interface (HTML, CSS, JavaScript) | 1 | 326 | 326 |
+| Program (Python) | 8 | 3,512 | 3,216 |
+| Interface (HTML, CSS, JavaScript) | 1 | 693 | 692 |
 | macOS text recognition (Objective-C) | 1 | 21 | 21 |
 | Launchers (macOS, Windows) | 2 | 115 | 113 |
-| Automatic tests (Python) | 9 | 1,827 | 1,599 |
-| PDF and demo builders (Python) | 3 | 426 | 373 |
-| Documentation (Markdown) | 10 | 1,542 | 1,125 |
-| **Program total** | **12** | **3,671** | **3,389** |
-
-The interface file is dense (about 150 characters per line), so its line count understates its size. Blank lines are left out of the "non-blank" column.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+| Automatic tests (Python) | 11 | 2,281 | 2,009 |
+| PDF, demo and sample builders (Python) | 4 | 725 | 640 |
+| Documentation (Markdown) | 11 | 1,455 | 1,056 |
+| **Program total** | **12** | **4,341** | **4,042** |
 
 ---
 
 <a id="en-samples"></a>
-## Expected results for the six samples
+## Expected results for the 20 samples
 
 | Input | Expected |
 | --- | --- |
@@ -290,6 +298,12 @@ The interface file is dense (about 150 characters per line), so its line count u
 | `4-garden.eml` | HTML flyer; its external links are not opened |
 | `5-bay.eml` | Chinese payment inquiry; no mail sent |
 | `6-office.eml` | Chinese notice; no invoice generated |
+| 7–8 | Put the invoice before the work order. Keep the same number from different suppliers separate. |
+| 9 | Two identically named attachments yield two distinct PDFs. |
+| 10–12 | One original PDF, one linked resend and one held revision. |
+| 13–15 | Hold a bank change, a body invoice and an unassigned work order. |
+| 16 | Mixed statement and invoice. Only invoice and email pages enter the PDF. |
+| 17–20 | Hold ambiguous currency and a missing page. Classify credit and voicemail. |
 
 Running again adds no PDFs. Passing the samples proves only these cases, not recognition accuracy on real vendors. For the first real emails, check every suggested split, the tax amounts, the property and the completeness of the body.
 
@@ -313,7 +327,7 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 | `IT-Graph.md`, `IT-Graph.zh-CN.md` | Microsoft 365 app registration request for IT (English, Chinese) |
 | `docs/` | Documentation, user manual and management report as PDFs; sources in `docs/src/`, built by `docs/build_pdfs.py` |
 | `README.md`, `README.zh-CN.md` | This guide in English and Chinese |
-| `example.eml`, `examples/` | Six fictional sample emails |
+| `example.eml`, `examples/` | 20 fictional sample emails |
 | `test_*.py` | Tests |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -326,7 +340,7 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 - [x] One PDF per invoice with quote, service order and email body
 - [x] Local ledger with duplicate checks
 - [x] Chinese/English interface
-- [x] Accepted on the six fictional samples
+- [x] Accepted on the 20 fictional samples
 - [ ] Test with real vendor layouts
 - [ ] Test Microsoft 365 sign-in with a real tenant
 - [ ] Test Windows on a real machine
@@ -356,6 +370,7 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 <a id="en-ack"></a>
 ## Acknowledgments
 
+* [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) informed the dashboard design. No external UI assets are loaded at runtime.
 * [Best-README-Template](https://github.com/othneildrew/Best-README-Template) for the layout of this README
 * [Shields.io](https://shields.io) for the badges
 * [pypdf](https://github.com/py-pdf/pypdf), [pypdfium2](https://github.com/pypdfium2-team/pypdfium2), [ReportLab](https://www.reportlab.com/) and [Pillow](https://python-pillow.org/)
@@ -366,8 +381,8 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.6.0-informational.svg?style=for-the-badge
-[version-url]: CHANGELOG.md
+[version-shield]: https://img.shields.io/badge/version-0.7.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.7.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

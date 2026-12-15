@@ -72,13 +72,30 @@ def invoke(path,op,**task):
 def info_for_record(report):
     return dict(labels=report['labels'],warnings=len(report['warnings']),n=len(report['invoices']))
 
+def needs_review(report):
+    """One definition for the review queue, dashboard, command line and timed reads."""
+    made=report.get('filesMade',[])
+    if report.get('errors') or any(f['review']=='WAIT' for f in made):
+        return True
+    invoice_pages=[json.loads(f['inv_ids']) for f in made]
+    if any(not (inv.get('accepted') or inv.get('result') or inv['pages'] in invoice_pages)
+           for inv in report.get('invoices',[])):
+        return True
+    if not report.get('warnings'):
+        return False
+    pages=report.get('pages',[])
+    used={n for f in made for k in ('inv_ids','support') for n in json.loads(f[k])}
+    return not (report.get('manual') and pages and all(p['id'] in used for p in pages)
+                and len(report['files'])==len({p['part'] for p in pages}))
+
+
 class Trial:
     def __init__(self,out,state):
         self.out=Path(out).resolve()
         self.state=Path(state).resolve()
         self.state.mkdir(parents=True,exist_ok=True,mode=0o700)
         self.out.mkdir(parents=True,exist_ok=True,mode=0o700)
-        self.cache=tempfile.TemporaryDirectory(prefix='ap-readonly-')
+        self.cache=tempfile.TemporaryDirectory(prefix='auto-download-')
         self.live={}
         self.ledger=Ledger(self.state/'history.sqlite3')
         self.db=self.ledger.db
@@ -105,14 +122,19 @@ class Trial:
                 CHECK(outcome IN ('imported','skipped','failed','not_read')),
              reason TEXT NOT NULL DEFAULT '', mid TEXT NOT NULL DEFAULT '',
              PRIMARY KEY(batch,source));
+          CREATE INDEX IF NOT EXISTS graph_source_batch ON graph_items(source,batch);
+          CREATE TABLE IF NOT EXISTS graph_batch_scope(
+             batch INTEGER PRIMARY KEY REFERENCES graph_batches(batch), scope TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS mailbox_state(key TEXT PRIMARY KEY, value TEXT NOT NULL);
         """)
         self.ledger.recover()
 
     # Mailbox batches: every message the mail service lists gets exactly one recorded outcome.
-    def begin_batch(self,listed):
+    def begin_batch(self,listed,mailbox=''):
         with self.db:
             cur=self.db.execute('INSERT INTO graph_batches(listed) VALUES (?)',(len(listed),))
+            self.db.execute('INSERT INTO graph_batch_scope VALUES (?,?)',
+                            (cur.lastrowid,self._key('coverage',mailbox)))
         return cur.lastrowid
 
     def record_item(self,batch,source,outcome,reason='',mid=''):
@@ -122,16 +144,32 @@ class Trial:
 
     OVERLAP=timedelta(minutes=15)
 
-    def known_imports(self,listed):
-        """Graph IDs already imported in an earlier batch whose analysis is still on record: {id: mid}."""
-        known={}
-        for source in listed:
-            row=self.db.execute("""SELECT g.mid FROM graph_items g JOIN summaries s ON s.mid=g.mid
-                                   WHERE g.source=? AND g.outcome='imported' ORDER BY g.batch DESC LIMIT 1""",
-                                (digest('graph:'+source),)).fetchone()
-            if row:
-                known[source]=row[0]
-        return known
+    def _prior_attempts(self,listed,mailbox):
+        """Latest attempted outcome in this mailbox. Never infer the scope of pre-upgrade batches."""
+        ids={digest('graph:'+source):source for source in listed}
+        keys=list(ids)
+        for start in range(0,len(keys),400):  # stay within SQLite's variable limit even on a large scan
+            part=keys[start:start+400]
+            placeholders=','.join('?' for _ in part)
+            rows=self.db.execute(f"""
+                SELECT i.source,i.outcome,i.mid FROM graph_items i JOIN (
+                    SELECT g.source,max(g.batch) batch FROM graph_items g
+                    JOIN graph_batch_scope b ON b.batch=g.batch
+                    WHERE b.scope=? AND g.source IN ({placeholders}) AND g.outcome!='not_read'
+                    GROUP BY g.source
+                ) latest ON latest.source=i.source AND latest.batch=i.batch
+                WHERE i.outcome!='imported' OR EXISTS (SELECT 1 FROM summaries s WHERE s.mid=i.mid)
+            """,(self._key('coverage',mailbox),*part))
+            for source,outcome,mid in rows:
+                yield ids[source],outcome,mid
+
+    def attempted_sources(self,listed,mailbox=''):
+        """Unfinished reads and imports without a ledger summary must still get a new-mail slot."""
+        return {src:outcome for src,outcome,_ in self._prior_attempts(listed,mailbox)}
+
+    def known_imports(self,listed,mailbox=''):
+        """Graph IDs with a valid import in the same mailbox: {id: mid}."""
+        return {src:mid for src,outcome,mid in self._prior_attempts(listed,mailbox) if outcome=='imported'}
 
     RESCAN=timedelta(days=7)
 
@@ -166,6 +204,9 @@ class Trial:
         into the inbox after it arrived is still found."""
         if not self.watermark(mailbox):
             return None
+        pending=self._state(self._key('rescan_pending',mailbox))
+        if pending:
+            return pending  # Keep the original lower bound until the entire look-back is accounted for.
         now=now or datetime.now(timezone.utc).replace(tzinfo=None)
         last=self._state(self._key('rescan',mailbox))
         if last and now-datetime.strptime(last,'%Y-%m-%dT%H:%M:%SZ')<self.RESCAN:
@@ -201,19 +242,30 @@ class Trial:
         unrecorded=sum(1 for r in rows if r['outcome']=='imported' and not self.db.execute(
             'SELECT 1 FROM summaries WHERE mid=?',(r['mid'],)).fetchone())
         sources={digest('graph:'+x) for x in listed}
-        earlier=self.db.execute('SELECT count(*) FROM graph_batches WHERE batch<?',(batch,)).fetchone()[0]
-        overlap=sum(1 for x in sources if self.db.execute(
-            'SELECT 1 FROM graph_items WHERE source=? AND batch<?',(x,batch)).fetchone())
+        scope=self._key('coverage',mailbox)
+        matched=self.db.execute("""SELECT 1 FROM graph_batches b JOIN graph_batch_scope s USING(batch)
+                                   WHERE b.batch=? AND b.listed=? AND s.scope=?""",
+                                (batch,len(listed),scope)).fetchone()
+        consistent=bool(matched and len(rows)==len(listed) and sources=={r['source'] for r in rows})
         full=len(listed)>=limit
         window=since is not None
+        earlier=not window and full and self.db.execute(
+            'SELECT 1 FROM graph_batch_scope WHERE scope=? AND batch<? LIMIT 1',(scope,batch)).fetchone()
+        overlap=earlier and self.db.execute("""
+            SELECT 1 FROM graph_items i JOIN graph_items old ON old.source=i.source
+            JOIN graph_batch_scope b ON b.batch=old.batch
+            WHERE i.batch=? AND old.batch<? AND b.scope=? LIMIT 1
+        """,(batch,batch,scope)).fetchone()
         result=dict(listed=len(listed),recorded=len(rows),**counts,unrecorded=unrecorded,
+                    deferred=info.get('deferred',0),
                     stopped=bool(stopped),capped=bool(window and not info['complete']),
                     gap=bool(not window and full and earlier and not overlap),
                     older=bool(not window and full and not earlier))
-        complete_record=(result['recorded']==result['listed'] and not unrecorded and not stopped
-                         and not counts['not_read'])
+        complete_record=(consistent and not unrecorded and not stopped and not counts['not_read'])
+        # An explicit exception is accounted for but not a clean reconciliation. Do not let one
+        # permanently unreadable message hold every later invoice behind the same watermark.
         result['ok']=(complete_record and not result['gap'] and not result['capped']
-                      and not counts['failed'])
+                      and not counts['failed'] and not counts['skipped'] and not result['deferred'])
         result['advanced']=False
         mark=self.watermark(mailbox)
         if complete_record and info.get('newest') and (not mark or info['newest']>mark):
@@ -222,25 +274,31 @@ class Trial:
         result['watermark']=self.watermark(mailbox)
         # 每周回扫：本批完整记录后才算回扫完成，否则下次再回扫一次。
         result['rescan']=bool(rescan_at)
-        if complete_record and (rescan_at or self._state(self._key('rescan',mailbox)) is None):
+        if rescan_at and since and (not complete_record or result['capped']):
+            self._set_state(self._key('rescan_pending',mailbox),since)
+        elif complete_record and (rescan_at or self._state(self._key('rescan',mailbox)) is None):
             # 第一次完整读取后开始计算一周；之后每完成一次回扫重新计算。
             self._set_state(self._key('rescan',mailbox),rescan_at or
                             datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'))
+            if rescan_at:
+                self._set_state(self._key('rescan_pending',mailbox),'')
         notes=[f"对账：邮箱列出 {result['listed']} 封，已记录 {result['recorded']} 封"
                f"（导入 {counts['imported']}，跳过 {counts['skipped']}，失败 {counts['failed']}，未读完 {counts['not_read']}）。"]
-        if result['recorded']!=result['listed'] or unrecorded:
+        if not consistent or unrecorded:
             notes.append('对账不一致：有邮件没有对应的处理记录，请重新读取本批并核对。')
         if counts['skipped'] or counts['failed']:
             notes.append(f"有 {counts['skipped']+counts['failed']} 封未能处理，请在 Outlook 中人工核对。")
+        if result['deferred']:
+            notes.append(f"另有 {result['deferred']} 封此前失败或跳过的邮件未在本批重试，请在 Outlook 中核对。")
         if stopped:
             notes.append(f"本批未读完：{counts['not_read']} 封未取得原信，请稍后重新读取。")
         if rescan_at:
             notes.append('本轮另外回扫了过去 7 天的邮件（含子文件夹），已导入过的不会重复处理。')
         if result['capped'] and rescan_at:
-            notes.append('过去 7 天的邮件超过回扫上限，只回扫了较早的部分，请在 Outlook 中核对子文件夹里较新的邮件。')
+            notes.append('过去 7 天的邮件超过回扫上限，下次将继续回扫未处理的邮件。')
         elif result['capped']:
             notes.append('上次之后的新邮件超过单次上限，本次已从最早的开始读到上限，请再读一次以继续读取其余邮件。')
-        if stopped or result['recorded']!=result['listed'] or counts['not_read']:
+        if not complete_record:
             if self.watermark(mailbox):
                 notes.append('“已读到”的位置没有前移，下次会重新读取这一段。')
         if result['gap']:
@@ -265,6 +323,65 @@ class Trial:
         return dict(events=events,mail=self.db.execute('SELECT count(*) FROM mail').fetchone()[0],
                     files=self.db.execute("SELECT count(*) FROM jobs WHERE phase='DONE'").fetchone()[0])
 
+    _FINISHED = """
+        FROM outputs o JOIN jobs j ON j.business_key=o.key AND j.mail_id=o.mid
+        LEFT JOIN decisions d ON d.business_key=o.key AND d.mail_id=o.mid
+        WHERE j.phase='DONE'"""
+
+    def dashboard(self):
+        """Ledger totals count distinct source bytes and completed packages, never payment approvals."""
+        counts=self.db.execute("""
+            SELECT count(*) files,coalesce(sum(o.n),0) pages,
+                   count(CASE WHEN d.status='WAIT' THEN 1 END) held
+        """+self._FINISHED).fetchone()
+        mail=self.db.execute('SELECT count(*) FROM mail').fetchone()[0]
+        # A message can have several labels. Count each once per message.
+        labels=self.db.execute("""
+            SELECT l.value label,count(DISTINCT s.mid) n
+            FROM summaries s,json_each(s.info,'$.labels') l
+            GROUP BY l.value ORDER BY n DESC,label""")
+        return dict(counts,mail=mail,labels=[dict(r) for r in labels],
+                    recent=self.outputs(limit=5)['items'])
+
+    def outputs(self,search='',offset=0,limit=24):
+        if not isinstance(search,str) or len(search)>200 or type(offset) is not int or not 0<=offset<=10**9:
+            raise Problem('无效输入。')
+        clause=self._FINISHED+" AND instr(lower(o.base),lower(?))>0"
+        total=self.db.execute("SELECT count(*) "+clause,(search.strip(),)).fetchone()[0]
+        rows=self.db.execute("""
+            SELECT o.key id,o.base name,o.n pages,substr(o.mid,1,10) source,
+                   coalesce(d.status,'') review
+            """+clause+" ORDER BY o.rowid DESC LIMIT ? OFFSET ?",(search.strip(),limit,offset))
+        return dict(total=total,items=[dict(r) for r in rows],offset=offset)
+
+    def pdf_page(self,key,page):
+        """Render a bounded, verified snapshot. The web client cannot supply a path."""
+        if not isinstance(key,str) or not re.fullmatch(r'[a-f0-9]{64}',key):
+            raise Problem('无效记录。')
+        row=self.db.execute("SELECT o.mid,o.n,j.digest,j.target,d.status "+self._FINISHED+
+                            " AND o.key=?",(key,)).fetchone()
+        if not row or row['status']=='WAIT':
+            raise Problem('成品不可用，请核实原归档件。')
+        if type(page) is not int or not 1<=page<=row['n']:
+            raise Problem('预览页码无效。')
+        target=Path(row['target'])
+        with tempfile.TemporaryDirectory(dir=self.cache.name) as temp:
+            folder=Path(temp)
+            try:
+                if target.is_symlink() or not target.is_file():
+                    raise OSError
+                with target.open('rb') as source:
+                    data=source.read(128*1024**2+1)
+                if len(data)>128*1024**2 or digest(data)!=row['digest']:
+                    raise OSError
+            except OSError:
+                self.ledger.pause(row['mid'],key,'成品核验失败')
+                self.log(row['mid'],'成品核验失败',target.name)
+                raise Problem('成品不可用，请核实原归档件。') from None
+            (folder/'verified.pdf').write_bytes(data)
+            invoke(folder,'output',page=page)
+            return (folder/'preview.jpg').read_bytes()
+
     def path(self,mid):
         if not re.fullmatch(r'[a-f0-9]{64}',mid):
             raise Problem('无效记录。')
@@ -272,7 +389,7 @@ class Trial:
 
     def generated(self,mid):
         return [dict(r) for r in self.db.execute("""
-            SELECT base name,inv_ids,support,n pages,j.phase,
+            SELECT o.key id,base name,inv_ids,support,n pages,j.phase,
                coalesce(d.status,'') review
               FROM outputs o JOIN jobs j ON j.business_key=o.key
               LEFT JOIN decisions d ON d.business_key=o.key AND d.mail_id=o.mid
@@ -288,6 +405,7 @@ class Trial:
             msg='成品已丢失或被外部修改，请核实原归档件。'
             if msg not in r['errors']:
                 r['errors'].append(msg)
+        r['needsReview']=needs_review(r)
         return r
 
     def preview(self,mid,page):
@@ -334,6 +452,8 @@ class Trial:
         if 'UNKNOWN' in r['labels'] and not r['warnings']:
             r['warnings'].append('文种未确认，请核对内容。')
         self.log(mid,'已分析','、'.join(r['labels'])+' · '+str(len(r['invoices']))+' 张发票候选')
+        if force:
+            self._restore_links(r)
         if auto and not force and not r.get('fatal'):
             for inv in r['invoices']:
                 if r['warnings'] or inv['warnings'] or not inv['pages']:
@@ -353,6 +473,37 @@ class Trial:
     def reopen(self,mid,ocr=True):
         self.get(mid)
         return self.import_mail((self.path(mid)/'mail.eml').read_bytes(),source='review',ocr=ocr,auto=False,force=True)
+
+    @staticmethod
+    def _identity(r,fields,inv,support,body):
+        logical=[norm(fields[k]) for k in ('buyer','vendor','number')]
+        key=digest(json.dumps(logical,ensure_ascii=False))
+        evidence=digest(json.dumps([[(r['pages'][k-1]['sha'],r['pages'][k-1]['page']) for k in group]
+                                  for group in (inv,support)]+[body,fields['amount'],fields['currency'],fields['date']]))
+        return key,evidence
+
+    def _restore_links(self,r):
+        """Reanalysis can restore a confirmed duplicate, but cannot create or replace any file."""
+        links={row['business_key']:row for row in self.db.execute("""
+            SELECT j.* FROM jobs j JOIN decisions d USING(business_key)
+            WHERE d.mail_id=? AND d.status='DUPLICATE' AND j.phase='DONE'""",(r['mid'],))}
+        if not links:
+            return
+        for inv in r['invoices']:
+            if not inv['pages']:
+                continue
+            fields=dict(inv)
+            try:
+                if fields['date']:
+                    fields['date']=date.fromisoformat(fields['date']).strftime('%Y%m%d')
+                if fields['amount']:
+                    fields['amount']=f"{Decimal(fields['amount']):.2f}"
+            except (ValueError,ArithmeticError):
+                continue
+            key,proof=self._identity(r,fields,inv['pages'],inv['support'],'')
+            job=links.get(key)
+            if job and job['evidence_hash']==proof and self.ledger.verify(job):
+                inv['result']='已关联现有文件 · '+Path(job['target']).name
 
     def publish(self,mid,d,manual=True):
         r=self.get(mid)
@@ -389,10 +540,7 @@ class Trial:
             raise Problem('支持文件中含发票页，请核对后分开处理。')
         if manual and d.get('confirm') is not True:
             raise Problem('请确认票据字段和附件归属。')
-        logical=[norm(fields[k]) for k in ('buyer','vendor','number')]
-        key=digest(json.dumps(logical,ensure_ascii=False))
-        evidence=digest(json.dumps([[(r['pages'][k-1]['sha'],r['pages'][k-1]['page']) for k in group]
-                                  for group in (inv,support)]+[body,fields['amount'],fields['currency'],fields['date']]))
+        key,evidence=self._identity(r,fields,inv,support,body)
         fingerprints=[digest(r['pages'][v-1]['sha']+'|'+str(r['pages'][v-1]['page'])) for v in inv]
         if body:
             fingerprints.append(digest('body|'+norm(body)))
@@ -445,10 +593,12 @@ class Trial:
                                     [(fp,key) for fp in fingerprints])
                 self.db.execute('INSERT OR REPLACE INTO outputs VALUES (?,?,?,?,?,?)',
                              (key,mid,name,json.dumps(inv),json.dumps(support),result['count']))
-            self.ledger.publish(key,(path/'file.tmp').read_bytes())
-            with self.db:
-                self.db.executemany('INSERT OR IGNORE INTO dup_index VALUES (?,?,?,?)',
+                # Index before staging. Recovery may finish a STAGED job after a process crash.
+                # Readers join DONE jobs only. Replace stale values on an explicit retry.
+                self.db.execute('DELETE FROM dup_index WHERE business_key=?',(key,))
+                self.db.executemany('INSERT INTO dup_index VALUES (?,?,?,?)',
                                     [(key,kind,value,name) for kind,value in dups])
+            self.ledger.publish(key,(path/'file.tmp').read_bytes())
             self.log(mid,'人工确认生成' if manual else '自动生成试用件',name)
             if manual:
                 # Preserve original warnings alongside the operator's resolution.

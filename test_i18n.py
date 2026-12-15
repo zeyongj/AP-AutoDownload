@@ -120,7 +120,7 @@ class Catalog(unittest.TestCase):
 
 
 class Samples(unittest.TestCase):
-    """Run the six fictional emails and check every message shown in English has no Chinese left."""
+    """Run the fictional emails and check every message shown in English has no Chinese left."""
 
     def test_samples_in_english(self):
         from app import examples
@@ -132,7 +132,11 @@ class Samples(unittest.TestCase):
                 history = t.history()
             finally:
                 t.close()
-        self.assertEqual(sum(len(r['filesMade']) for r in reports), 2)
+        self.assertEqual(len(reports), 20)
+        self.assertEqual(sum(len(r['filesMade']) for r in reports), 8)
+        self.assertEqual(sum(f['pages'] for r in reports for f in r['filesMade']), 21)
+        self.assertEqual([n for n,r in enumerate(reports, 1) if r['needsReview']],
+                         [3, 12, 13, 14, 15, 17, 19])
         shown = []
         for r in i18n.localize({'reports': reports}, 'en')['reports']:
             shown += r['warnings'] + r['errors'] + r['notes']
@@ -156,6 +160,9 @@ class Interface(unittest.TestCase):
         en = script.split('\nen:{', 1)[1].split('}}};', 1)[0]
         keys = lambda block: set(re.findall(r"(?:^|[{,]\s*)([A-Za-z]+):", block))
         self.assertEqual(keys(zh), keys(en))
+        for block in (zh, en):
+            names = re.findall(r"(?:^|[{,]\s*)([A-Za-z]+):", block)
+            self.assertEqual(len(names), len(set(names)), 'duplicate translation key')
         used = set(re.findall(r"data-i18n(?:-ph|-aria)?=\"(\w+)\"", page)) | set(re.findall(r"\bt\('(\w+)'", script))
         self.assertEqual(used - keys(en), set())
         self.assertIn("'X-Lang':lang", script)

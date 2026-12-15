@@ -70,6 +70,7 @@ class DocumentTests(unittest.TestCase):
             out, count = doc.make_package(r, self.cache, inv["pages"], inv["support"])
             pdf = open_pdf(out)
             self.assertEqual((count, len(pdf.pages)), (expected, expected))
+            self.assertEqual(pdf.metadata.creator, "Auto Download")
             # Rasterized derivative pages must visually match the corresponding source pages.
             for k, page_id in enumerate(ids + supporting):
                 source = doc.image_for_page(self.cache, r["pages"][page_id - 1], 1720)
@@ -82,6 +83,7 @@ class DocumentTests(unittest.TestCase):
                 self.assertLess(max(ImageStat.Stat(diff).mean), 1.0)
             mail = pdf.pages[-1].extract_text()
             self.assertIn("SOURCE EMAIL", mail)
+            self.assertIn("Auto Download", mail)
             for field in ("From", "To", "Message-ID", "Subject", "Date"):
                 self.assertIn(str(self.source[field]), mail)
             for line in source_body:
@@ -163,6 +165,25 @@ class DocumentTests(unittest.TestCase):
         self.assertEqual(r["body"], "Plain alternative")
         self.assertEqual(r["files"], [])
         self.assertEqual(r["pages"], [])
+        self.assertEqual(r["warnings"], [])
+
+    def test_html_bank_change_blocks_automatic_processing_with_benign_plain_text(self):
+        msg = message("Invoice attached.")
+        msg.add_alternative("<p>Our new<br>bank details are attached.</p>", subtype="html")
+        attach(msg, self.files["Batch.pdf"], "batch.pdf")
+        r = self.analyze(msg)
+        self.assertEqual(r["body"], "Invoice attached.")
+        self.assertIn(doc.BANK_NOTICE, r["warnings"])
+        self.assertEqual(len(r["invoices"]), 2)
+        for invoice in r["invoices"]:
+            self.assertEqual(invoice["warnings"].count(doc.BANK_NOTICE), 1)
+
+    def test_empty_plain_part_does_not_mask_an_image_only_body(self):
+        msg = message("")
+        msg.add_alternative('<img src="cid:invoice" alt="invoice">', subtype="html")
+        r = self.analyze(msg)
+        self.assertEqual(r["body"], "[invoice]")
+        self.assertIn("正文主要为图片，请核对原信。", r["warnings"])
 
     def test_same_attachment_name_keeps_separate_parts(self):
         msg = message("Two attachments")

@@ -2,3 +2,4 @@
 *.eml binary
 *.bat text eol=crlf
 *.command text eol=lf
+*.pdf binary
