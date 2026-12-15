@@ -124,7 +124,7 @@ en:{title:'AP AutoDownload · Local read-only trial',brand:'Accounts Payable',na
  exitTitle:'Exit the local trial',exitBody:'The program will clear this session’s temporary emails and attachments, and keep the trial PDFs and local records. Closing the web page alone does not stop the program right away.',confirmExit:'Exit now',cancel:'Cancel',exited:'Local trial has exited',canClose:'You can close this page.',checking:'Checking the local environment',sep:', ',
  labels:{INVOICE:'Invoice',QUOTE:'Quote','SERVICE ORDER':'Service order',STATEMENT:'Statement',INQUIRY:'Payment inquiry',UNKNOWN:'Unknown',CREDIT:'Credit',NOTICE:'Notice',FLYER:'Flyer',VOICE:'Voice','PRO FORMA':'Pro forma',RECEIPT:'Receipt','PURCHASE ORDER':'Purchase order'}}};
 const pickLang=v=>/^zh/i.test(v||'')?'zh':/^en/i.test(v||'')?'en':'';
-let lang=pickLang(localStorage.getItem('ap-lang'))||pickLang(navigator.language)||'en';
+let lang=pickLang(localStorage.getItem('ap-lang'))||'en';
 const t=(k,...a)=>String(I18N[lang][k]??I18N.zh[k]??k).replace(/\{(\d)\}/g,(_,i)=>a[i]??'');
 const lab=k=>I18N[lang].labels[k]||k;
 function applyLang(){
@@ -166,9 +166,9 @@ function go(page){
 }
 function folder(){run(t('openingFolder'),()=>call('open'))}
 function merge(r){let n=mails.findIndex(m=>m.mid===r.mid);if(n===-1){mails.push(r);return mails.length-1}mails[n]=r;return n}
-function done(ids,note=[]){
+function done(ids,note=[],rec=null){
  if(ids.length){selected=ids[0];only=false;$('q').value='';go('results')}
- if(note.length)msg(note.join('　'))
+ if(note.length)msg(note.join('　'),rec?(rec.ok?'green':'bad'):'amber')
 }
 function loadFiles(files){run(t('preparing'),async()=>{
  let ids=[],problems=[],total=files?files.length:conf.sampleCount;
@@ -187,7 +187,7 @@ async function connect(){
  if(!$('ok').checked){msg(t('confirmScope'));return}
  run(t('openingMs'),async()=>{
  const ping=setInterval(()=>call('progress').then(r=>r.text&&progress(r.text)).catch(()=>{}),1500);
- try{const r=await call('graph',{tenant:$('tenant').value.trim(),client:$('client').value.trim(),intent:'READ_PERSONAL_INBOX_50',...opts()});done(r.reports.map(merge),r.notes)}
+ try{const r=await call('graph',{tenant:$('tenant').value.trim(),client:$('client').value.trim(),intent:'READ_PERSONAL_INBOX_50',...opts()});done(r.reports.map(merge),r.notes,r.reconcile)}
  finally{clearInterval(ping);$('ok').checked=false}
  })
 }

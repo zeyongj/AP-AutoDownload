@@ -97,8 +97,66 @@ class Trial:
           CREATE TABLE IF NOT EXISTS dup_index(
              business_key TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, name TEXT NOT NULL,
              PRIMARY KEY(kind,value,business_key));
+          CREATE TABLE IF NOT EXISTS graph_batches(
+             batch INTEGER PRIMARY KEY, listed INTEGER NOT NULL DEFAULT 0, stopped TEXT NOT NULL DEFAULT '',
+             created TEXT DEFAULT CURRENT_TIMESTAMP);
+          CREATE TABLE IF NOT EXISTS graph_items(
+             batch INTEGER NOT NULL, source TEXT NOT NULL, outcome TEXT NOT NULL
+                CHECK(outcome IN ('imported','skipped','failed','not_read')),
+             reason TEXT NOT NULL DEFAULT '', mid TEXT NOT NULL DEFAULT '',
+             PRIMARY KEY(batch,source));
         """)
         self.ledger.recover()
+
+    # Mailbox batches: every message the mail service lists gets exactly one recorded outcome.
+    def begin_batch(self,listed):
+        with self.db:
+            cur=self.db.execute('INSERT INTO graph_batches(listed) VALUES (?)',(len(listed),))
+        return cur.lastrowid
+
+    def record_item(self,batch,source,outcome,reason='',mid=''):
+        with self.db:
+            self.db.execute('INSERT OR REPLACE INTO graph_items VALUES (?,?,?,?,?)',
+                            (batch,digest('graph:'+source),outcome,reason,mid))
+
+    def finish_batch(self,batch,listed,stopped='',limit=50):
+        """Fill in any listed message without an outcome, then reconcile counts and coverage."""
+        recorded={r[0] for r in self.db.execute('SELECT source FROM graph_items WHERE batch=?',(batch,))}
+        for source in listed:
+            if digest('graph:'+source) not in recorded:
+                self.record_item(batch,source,'not_read',stopped or '读取中断，未取得原信。')
+        with self.db:
+            self.db.execute('UPDATE graph_batches SET stopped=? WHERE batch=?',(stopped,batch))
+        rows=[dict(r) for r in self.db.execute('SELECT * FROM graph_items WHERE batch=?',(batch,))]
+        counts={k:sum(r['outcome']==k for r in rows) for k in ('imported','skipped','failed','not_read')}
+        unrecorded=sum(1 for r in rows if r['outcome']=='imported' and not self.db.execute(
+            'SELECT 1 FROM summaries WHERE mid=?',(r['mid'],)).fetchone())
+        sources={digest('graph:'+x) for x in listed}
+        earlier=self.db.execute('SELECT count(*) FROM graph_batches WHERE batch<?',(batch,)).fetchone()[0]
+        overlap=sum(1 for x in sources if self.db.execute(
+            'SELECT 1 FROM graph_items WHERE source=? AND batch<?',(x,batch)).fetchone())
+        full=len(listed)>=limit
+        result=dict(listed=len(listed),recorded=len(rows),**counts,unrecorded=unrecorded,
+                    stopped=bool(stopped),gap=bool(full and earlier and not overlap),
+                    older=bool(full and not earlier))
+        result['ok']=(result['recorded']==result['listed'] and not unrecorded and not stopped
+                      and not result['gap'] and not counts['failed'] and not counts['not_read'])
+        notes=[f"对账：邮箱列出 {result['listed']} 封，已记录 {result['recorded']} 封"
+               f"（导入 {counts['imported']}，跳过 {counts['skipped']}，失败 {counts['failed']}，未读完 {counts['not_read']}）。"]
+        if result['recorded']!=result['listed'] or unrecorded:
+            notes.append('对账不一致：有邮件没有对应的处理记录，请重新读取本批并核对。')
+        if counts['skipped'] or counts['failed']:
+            notes.append(f"有 {counts['skipped']+counts['failed']} 封未能处理，请在 Outlook 中人工核对。")
+        if stopped:
+            notes.append(f"本批未读完：{counts['not_read']} 封未取得原信，请稍后重新读取。")
+        if result['gap']:
+            notes.append('本批 50 封都是上次之后的新邮件，两次读取之间可能还有更多邮件没有读到，请在 Outlook 中核对。')
+        if result['older']:
+            notes.append('首次读取只覆盖最近 50 封，更早的邮件未读取。')
+        result['notes']=notes
+        for note in notes if not result['ok'] else notes[:1]:
+            self.log(f'batch-{batch}','邮箱对账',note)
+        return result
 
     def close(self):
         self.ledger.close()

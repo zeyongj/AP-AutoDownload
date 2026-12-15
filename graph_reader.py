@@ -293,12 +293,16 @@ def _items(token, limit):
 
 
 def fetch(tenant: str, client: str, mailbox: str, limit: int,
-          progress: Callable[[str], None]) -> Iterator[tuple[str, bytes]]:
+          progress: Callable[[str], None], *,
+          on_listed: Callable[[list[str]], None] | None = None,
+          on_skip: Callable[[str, str], None] | None = None) -> Iterator[tuple[str, bytes]]:
     """按收件时间倒序逐封产出 (Graph ImmutableId, 原始 MIME)。
 
     仅限商业公有云工作账户本人收件箱。mailbox 必须为空字符串。
     limit 为 1–50，跳过的邮件也占此配额。未知网络状态不自动重试。
     progress 仅接收不含邮件和账户数据的简短状态。
+    on_listed 在下载前收到本批列出的全部标识，on_skip 收到每封跳过邮件的标识和原因，
+    便于调用方为每封邮件记录结果并对账。
     """
     if not isinstance(tenant, str) or not isinstance(client, str):
         raise GraphError("请检查租户和应用程序客户端 ID。")
@@ -311,23 +315,28 @@ def fetch(tenant: str, client: str, mailbox: str, limit: int,
         raise GraphError("试用版每批仅读取 1 至 50 封邮件。")
     token = _login(tenant, client, progress)
     progress("已完成只读登录，正在获取本人收件箱最新邮件列表。")
-    seen = set()
+    # 先取完整列表再下载，调用方据此知道本批应有多少封，任何一封都不会无记录地遗漏。
+    listed = []
     for row in _items(token, limit):
         mid = row.get("id")
-        encoded = _id(mid)
-        if mid in seen:
-            continue
-        seen.add(mid)
-        progress(f"只读获取第 {len(seen)} 封邮件，本批上限 {limit} 封。")
+        _id(mid)
+        if mid not in listed:
+            listed.append(mid)
+        if len(listed) == limit:
+            break
+    if on_listed:
+        on_listed(list(listed))
+    for number, mid in enumerate(listed, 1):
+        progress(f"只读获取第 {number} 封邮件，本批上限 {limit} 封。")
         try:
-            data = _read(_get(_GRAPH + _INBOX + "/" + encoded + "/$value", token),
+            data = _read(_get(_GRAPH + _INBOX + "/" + _id(mid) + "/$value", token),
                          MAX_MIME, mime=True)
         except _Skip as exc:
-            progress(f"第 {len(seen)} 封已跳过。{exc}")
+            progress(f"第 {number} 封已跳过。{exc}")
+            if on_skip:
+                on_skip(mid, str(exc))
         else:
             yield mid, data
             del data
-        if len(seen) == limit:
-            break
-    if not seen:
+    if not listed:
         progress("指定范围内没有找到邮件。")

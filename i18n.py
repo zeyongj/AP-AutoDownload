@@ -7,7 +7,6 @@ Chinese is the internal source language. When the UI is set to English, the loca
 server translates operator-facing messages just before they are returned. Mail
 content, file names, invoice numbers and other business data are never translated.
 """
-import locale
 import os
 import re
 
@@ -90,6 +89,15 @@ EN = {
     '暂停': 'Paused',
     '人工确认生成': 'Generated after manual confirmation',
     '人工确认非重复': 'Operator confirmed not a duplicate',
+    '邮箱对账': 'Mailbox reconciliation',
+    '读取中断，未取得原信。': 'Reading stopped before this email was downloaded.',
+    '本机处理出错，未完成分析，需人工核对。': 'A local error stopped the analysis of this email. Please check it by hand.',
+    '对账不一致：有邮件没有对应的处理记录，请重新读取本批并核对。':
+        'Reconciliation mismatch: some emails have no recorded outcome. Read this batch again and check.',
+    '本批 50 封都是上次之后的新邮件，两次读取之间可能还有更多邮件没有读到，请在 Outlook 中核对。':
+        'All 50 emails in this batch are new since the last read, so more emails may have arrived in between that were not read. Please check in Outlook.',
+    '首次读取只覆盖最近 50 封，更早的邮件未读取。':
+        'The first read covers only the latest 50 emails; older emails were not read.',
     '自动生成试用件': 'Trial file generated automatically',
     '本机发布失败，请检查目录权限、空间和命名冲突。':
         'Local publishing failed. Check folder permissions, disk space and file name conflicts.',
@@ -293,6 +301,13 @@ RULES = [
     (r'第 (\d+) 封已跳过。(.*)', lambda m: f'Email {m[1]} skipped. {tr(m[2], "en")}'.strip()),
     (r'邮件服务返回 HTTP (\d+)，本批读取已停止。',
      lambda m: f'The mail service returned HTTP {m[1]}; reading for this batch stopped.'),
+    (r'对账：邮箱列出 (\d+) 封，已记录 (\d+) 封（导入 (\d+)，跳过 (\d+)，失败 (\d+)，未读完 (\d+)）。',
+     lambda m: f'Reconciliation: the mailbox listed {m[1]} email(s) and {m[2]} have a recorded outcome '
+               f'(imported {m[3]}, skipped {m[4]}, failed {m[5]}, not read {m[6]}).'),
+    (r'有 (\d+) 封未能处理，请在 Outlook 中人工核对。',
+     lambda m: f'{m[1]} email(s) could not be processed. Please check them in Outlook.'),
+    (r'本批未读完：(\d+) 封未取得原信，请稍后重新读取。',
+     lambda m: f'This batch did not finish: {m[1]} email(s) were not downloaded. Please read again later.'),
     (r'疑似重复：同一供应商已有同票号的成品 (.+)。如已核对不是重复，请勾选“已核对：这不是重复发票”后再生成。',
      lambda m: f'Possible duplicate: this supplier already has a finished PDF with the same invoice number, {m[1]}. If you have checked that it is not a duplicate, tick “Checked: this is not a duplicate invoice” and generate again.'),
     (r'疑似重复：同一供应商、同一物业已有同金额同日期的成品 (.+)。如已核对不是重复，请勾选“已核对：这不是重复发票”后再生成。',
@@ -374,13 +389,5 @@ def pick(value):
 
 
 def system_lang():
-    """Default console language: AP_LANG, then the system locale; Chinese locales -> zh, else en."""
-    for value in (os.environ.get('AP_LANG'), os.environ.get('LC_ALL'), os.environ.get('LC_MESSAGES'),
-                  os.environ.get('LANG')):
-        if pick(value):
-            return pick(value)
-    try:
-        current = locale.getlocale()[0] or ''
-    except ValueError:
-        current = ''
-    return pick(current) or ('zh' if 'chinese' in current.lower() else 'en')
+    """Default console language: AP_LANG if set to zh or en, otherwise English."""
+    return pick(os.environ.get('AP_LANG')) or 'en'

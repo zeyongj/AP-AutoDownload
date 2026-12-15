@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Tests: 71 passing][tests-shield]][tests-url]
+[![Tests: 77 passing][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
 [![Read-only][readonly-shield]](#en-about)
@@ -156,10 +156,10 @@ AP AutoDownload is a local, read-only trial tool for an accounts payable mailbox
 <a id="en-language"></a>
 ### Interface language (中文 / English)
 
-* The first time it opens, the web page follows your browser or system language (Chinese if it starts with `zh`, otherwise English).
+* The web page opens in English by default.
 * Click **EN** / **中文** at the top right to switch. The choice is remembered on this computer.
 * Program messages (warnings, review notes, history) switch too. Email content, file names and invoice data are never translated.
-* The console follows the system language. Override it with `python app.py --lang en` (or `zh`), or set `AP_LANG=en`.
+* The console is in English by default. Switch it with `python app.py --lang zh`, or set `AP_LANG=zh`.
 
 <a id="en-data"></a>
 ### Local data and output
@@ -178,6 +178,10 @@ AP AutoDownload is a local, read-only trial tool for an accounts payable mailbox
 When IT has registered a desktop app, open **Microsoft 365**, enter the tenant ID and client ID on this computer, confirm, then click **Sign in to Microsoft and read this batch** and finish the organization sign-in and MFA on Microsoft's page. Each run reads only the signed-in user's own inbox: the latest 50 emails by received time, with skipped items counting toward the 50. Shared mailboxes and subfolders are not read. There is no background polling or automatic re-sign-in. No password, secret or token is stored.
 
 Read-only behaviour comes from both this program and the organization's app registration. The `Mail.Read` permission is broader than 50 emails; the 50-email limit is enforced by the app's code. This path has only been tested with simulated responses, not a real tenant. See [IT-Graph.md](IT-Graph.md) for the registration request. Never give the developer passwords, codes, keys, access tokens or email content.
+
+**Mailbox reconciliation.** Each read first lists the whole batch, then downloads each email. Every listed email ends with one recorded outcome: imported, skipped (for example over 32 MiB or moved away), failed, or not read because reading stopped. After the batch the page shows how many emails the mailbox listed and how many have a recorded outcome. The banner turns red when the counts differ, when the batch stopped early, or when all 50 emails are new since the last read (so more may have arrived in between). Results are also saved in **History**.
+
+What this cannot guarantee: only the inbox itself is read, so mail that rules move into subfolders, Junk Email, Archive or shared mailboxes is never seen. Each read covers only the latest 50 emails, so read at least as often as 50 new emails arrive. The program never retries by itself; read again after a network error or rate limit, and emails already processed are recognised, not duplicated.
 
 <a id="en-options"></a>
 ### Advanced options
@@ -204,7 +208,7 @@ On Windows PowerShell:
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-71 tests cover analysis, PDF building, the ledger, the Microsoft Graph reader, and the Chinese/English interface.
+77 tests cover analysis, PDF building, the ledger, the Microsoft Graph reader, and the Chinese/English interface.
 
 ---
 
@@ -294,7 +298,7 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[tests-shield]: https://img.shields.io/badge/tests-71%20passing-brightgreen.svg?style=for-the-badge
+[tests-shield]: https://img.shields.io/badge/tests-77%20passing-brightgreen.svg?style=for-the-badge
 [tests-url]: #en-tests
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge
 [ui-shield]: https://img.shields.io/badge/UI-%E4%B8%AD%E6%96%87%20%7C%20English-orange.svg?style=for-the-badge

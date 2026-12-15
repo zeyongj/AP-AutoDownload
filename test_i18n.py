@@ -104,6 +104,20 @@ class Catalog(unittest.TestCase):
         finally:
             os.environ.pop('AP_LANG', None) if old is None else os.environ.__setitem__('AP_LANG', old)
 
+    def test_english_is_the_default_everywhere(self):
+        old = {k: os.environ.get(k) for k in ('AP_LANG', 'LANG', 'LC_ALL')}
+        try:
+            os.environ.pop('AP_LANG', None)
+            os.environ['LANG'] = os.environ['LC_ALL'] = 'zh_CN.UTF-8'
+            self.assertEqual(i18n.system_lang(), 'en')
+        finally:
+            for k, v in old.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        ui = (HERE / 'ui.html').read_text(encoding='utf8')
+        self.assertIn("let lang=pickLang(localStorage.getItem('ap-lang'))||'en';", ui)
+        self.assertNotIn('navigator.language', ui)
+        self.assertIn("or 'en'", (HERE / 'app.py').read_text(encoding='utf8'))
+
 
 class Samples(unittest.TestCase):
     """Run the six fictional emails and check every message shown in English has no Chinese left."""

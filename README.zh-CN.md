@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Tests: 71 passing][tests-shield]][tests-url]
+[![Tests: 77 passing][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
 [![Read-only][readonly-shield]](#zh-about)
@@ -156,10 +156,10 @@ AP AutoDownload 是一款在本机运行的应付账款邮件只读试用程序�
 <a id="zh-language"></a>
 ### 界面语言（中文 / English）
 
-* 首次打开时网页跟随浏览器或系统语言（以 `zh` 开头为中文，否则为英文）。
+* 网页默认显示英文。
 * 点右上角 **EN** / **中文** 切换，本机会记住选择。
 * 程序提示（警告、复核说明、处理记录）一起切换。邮件内容、文件名和票据数据不会被翻译。
-* 终端提示跟随系统语言，可用 `python app.py --lang zh`（或 `en`）指定，也可设置 `AP_LANG=zh`。
+* 终端提示默认英文，可用 `python app.py --lang zh` 改成中文，也可设置 `AP_LANG=zh`。
 
 <a id="zh-data"></a>
 ### 本地数据与输出
@@ -178,6 +178,10 @@ AP AutoDownload 是一款在本机运行的应付账款邮件只读试用程序�
 等公司 IT 完成桌面应用注册后，打开“Microsoft 365”，在本机填租户 ID 和客户端 ID。确认后再点“登录 Microsoft 并读取本批”，在 Microsoft 页面完成组织登录和 MFA。每次仅针对当前登录者的收件箱，按收到时间取最近 50 封，跳过项也计入配额。不会读取共享邮箱和子文件夹。不会后台定时读取或自动续登。不保存密码、密钥或令牌。
 
 只读能力由当前程序和组织应用注册共同限定。`Mail.Read` 授权范围比 50 封宽，50 封限制由应用代码执行。这条路径只用模拟响应测试过，未连接真实租户。注册说明见 [IT-Graph.zh-CN.md](IT-Graph.zh-CN.md)。无需把密码、验证码、密钥、访问令牌或邮件内容交给开发者。
+
+**邮箱对账。** 每次读取先拿到整批邮件列表，再逐封下载。列表里的每封邮件都会留下一条结果：已导入、已跳过（例如超过 32 MiB 或已被移走）、失败，或因读取中断而未读完。读完后页面会显示邮箱列出了几封、已记录几封。数量对不上、读取中途停止，或者本批 50 封全是上次之后的新邮件（中间可能还有没读到的）时，提示条会变成红色。结果也会写进“处理记录”。
+
+无法保证的部分：程序只读收件箱本身，被规则移到子文件夹、垃圾邮件、存档或共享邮箱里的邮件不会被看到。每次只读最近 50 封，所以读取间隔内新邮件不要超过 50 封。程序不会自动重试；遇到网络错误或限流时请再读一次，已处理过的邮件会被识别，不会重复生成。
 
 <a id="zh-options"></a>
 ### 高级选项
@@ -204,7 +208,7 @@ Windows PowerShell：
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-共 71 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取以及中英文界面。
+共 77 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取以及中英文界面。
 
 ---
 
@@ -294,7 +298,7 @@ Zeyong Jin · [@zeyongj](https://github.com/zeyongj)
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[tests-shield]: https://img.shields.io/badge/tests-71%20passing-brightgreen.svg?style=for-the-badge
+[tests-shield]: https://img.shields.io/badge/tests-77%20passing-brightgreen.svg?style=for-the-badge
 [tests-url]: #zh-tests
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge
 [ui-shield]: https://img.shields.io/badge/UI-%E4%B8%AD%E6%96%87%20%7C%20English-orange.svg?style=for-the-badge

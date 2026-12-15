@@ -171,6 +171,15 @@ class GraphReaderTest(TestCase):
                 self.assertEqual(self.get(limit=2), [("ok", MIME)])
                 self.assertTrue(any("跳过" in x for x in self.messages))
 
+    def test_whole_batch_is_listed_before_download_and_skips_reported(self):
+        listed, skipped = [], []
+        self.open.side_effect = [login(), rows("big", "ok", "late"), Response(b"x", {"Content-Length": "200"}),
+                                 Response(MIME), HTTPError("https://x", 503, "busy", {}, BytesIO())]
+        with patch.object(g, "MAX_MIME", 100), self.assertRaises(g.GraphError):
+            self.get(on_listed=listed.extend, on_skip=lambda mid, why: skipped.append(mid))
+        self.assertEqual(listed, ["big", "ok", "late"])  # "late" is known even though reading stopped
+        self.assertEqual(skipped, ["big"])
+
     def test_no_server_secrets_in_errors(self):
         for code in [302, 403, 429, 503]:
             self.open.side_effect = [login(), HTTPError("https://sensitive", code, "test-secret", {}, BytesIO())]

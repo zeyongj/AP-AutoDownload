@@ -101,22 +101,45 @@ def api(server,path,raw,headers):
             raise Problem('未确认本次登录和读取。')
         messages=[]
         reports=[]
+        state={'batch':None,'listed':[]}
         def progress(text):
             server.progress=text
-            if '跳过' in text or '没有找到' in text:
+            if '没有找到' in text:
                 messages.append(text)
+        def on_listed(ids):
+            state['listed']=ids
+            state['batch']=t.begin_batch(ids)
+        def on_skip(eid,reason):
+            t.record_item(state['batch'],eid,'skipped',reason)
+            messages.append(reason)
+        stopped=''
         try:
-            for eid, data in graph_reader.fetch(arg.get('tenant',''),arg.get('client',''),'',50,progress):
+            for eid, data in graph_reader.fetch(arg.get('tenant',''),arg.get('client',''),'',50,progress,
+                                                on_listed=on_listed,on_skip=on_skip):
                 try:
-                    reports.append(t.import_mail(data,source='graph:'+eid,ocr=arg.get('ocr') is True,
-                                                 auto=arg.get('auto') is True))
+                    report=t.import_mail(data,source='graph:'+eid,ocr=arg.get('ocr') is True,
+                                         auto=arg.get('auto') is True)
                 except Problem as exc:
+                    t.record_item(state['batch'],eid,'failed',str(exc))
                     messages.append(str(exc))
+                except Exception:
+                    # One bad message must not end the batch or vanish without a record.
+                    reason='本机处理出错，未完成分析，需人工核对。'
+                    t.record_item(state['batch'],eid,'failed',reason)
+                    messages.append(reason)
+                else:
+                    t.record_item(state['batch'],eid,'imported',mid=report['mid'])
+                    reports.append(report)
         except graph_reader.GraphError as exc:
-            messages.append(str(exc))
+            stopped=str(exc)
+            messages.append(stopped)
         finally:
             server.progress=''
-        return dict(reports=reports,notes=messages)
+        reconcile=None
+        if state['batch'] is not None:
+            reconcile=t.finish_batch(state['batch'],state['listed'],stopped)
+            messages.extend(reconcile['notes'])
+        return dict(reports=reports,notes=messages,reconcile=reconcile)
     if path=='/stop':
         server.stopping=True
         threading.Thread(target=server.shutdown,daemon=True).start()
@@ -150,7 +173,7 @@ class Local(BaseHTTPRequestHandler):
         super().setup()
 
     def lang(self):
-        return i18n.pick(self.headers.get('X-Lang','')) or 'zh'
+        return i18n.pick(self.headers.get('X-Lang','')) or 'en'
 
     def answer(self,data,code=200):
         markup=isinstance(data,bytes)
@@ -235,7 +258,7 @@ def main():
     parser.add_argument('--state',type=Path,default=HERE/'.state',help='本机台账目录 / local ledger folder')
     parser.add_argument('--no-browser',action='store_true',help='只显示本机地址 / only print the local address')
     parser.add_argument('--sample',action='store_true',help='本地样本验收，不打开网页 / run the fictional samples without the web page')
-    parser.add_argument('--lang',choices=i18n.LANGS,help='控制台语言，默认跟随系统 / console language, defaults to the system locale')
+    parser.add_argument('--lang',choices=i18n.LANGS,help='控制台语言，默认英文 / console language, defaults to English')
     args=parser.parse_args()
     CLI_LANG=args.lang or CLI_LANG
     os.umask(0o077)
