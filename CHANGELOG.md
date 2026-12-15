@@ -2,6 +2,18 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.9.0] - 2026-12-15
+
+### Management pilot and Express merge / 管理层评估与极速合并
+
+- [#14](https://github.com/zeyongj/AP-AutoDownload/issues/14) Add a separate [external Scanner workspace](https://zeyongj.github.io/AP-AutoDownload/pilot/). One private access file unlocks browser processing, encrypted history and PDF downloads. 新增外网单扫描员试用入口。使用私下提供的访问文件解锁，邮件在浏览器内处理，历史与 PDF 加密保存。
+- [#15](https://github.com/zeyongj/AP-AutoDownload/issues/15) Add opt-in **Express merge** to imported Petty Cash, Employee Reimbursement and Cheque Request EMLs. Preserve attachment order and append the source email. Skip receipt checks and mark every copy unverified. 三类申请可选择按原序合并、邮件在后。跳过 OCR 和财务核验，明确标记为未核验。保留检测到的薪资和收款变更拦截。
+- [#16](https://github.com/zeyongj/AP-AutoDownload/issues/16) Export aggregate management counts from one browser and document [limits and IT handoff](pilot/README.md). 单浏览器导出汇总统计，不含邮件明细。提供内网交接说明。
+
+An external workspace and a new filing mode justify a minor release. Existing configurations remain valid. Back up the local ledger and archive together before upgrading. Browser data stays separate.
+
+新增独立运行方式和出件流程，版本升至 0.9.0。现有配置继续适用。升级前一并备份本机台账和归档。浏览器台账独立保存。
+
 ## [0.8.1] - 2026-12-15
 
 ### Team role names / 团队角色名称

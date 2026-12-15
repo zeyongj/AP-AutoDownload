@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__' blob: 'wasm-unsafe-eval'; worker-src blob:; connect-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Auto Download · Scanner</title>
+<style>__CSS__</style></head>
+<body>
+<header><div class="bar"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M4 14v4q0 2 2 2h12q2 0 2-2v-4"/></svg>Auto Download</div>
+<span class="pill">Scanner <span>·</span> v0.9.0</span>
+<div class="spacer"></div>
+<button id="lang">中文</button><button id="lock" hidden data-en="Lock" data-zh="锁定"></button></div></header>
+<main>
+<section id="gate">
+<div class="gateCopy"><div class="kicker" data-en="ACCOUNTS PAYABLE  /  PILOT" data-zh="应付账款  /  外网试用"></div>
+<h1 data-en="Scanner workspace" data-zh="扫描员工作区"></h1>
+<p data-en="Import real emails, combine attachments and download PDFs. This pilot processes the files in your browser." data-zh="导入真实邮件，合并附件并下载 PDF。文件在当前浏览器内处理。"></p>
+<ul>
+<li data-en="Use one approved device and browser profile." data-zh="请使用同一台获准电脑和同一个浏览器用户配置。"></li>
+<li data-en="The browser keeps the encrypted archive and counts." data-zh="加密的归档文件和统计记录保存在该浏览器中。"></li>
+<li data-en="Export totals for management without email details." data-zh="导出管理层汇总，报表不含邮件明细。"></li>
+</ul>
+</div>
+<div class="card login"><div class="keyicon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v1"/></svg></div>
+<h2 data-en="Unlock with your access file" data-zh="使用访问文件解锁"></h2>
+<p data-en="Choose the private .scanner file issued to you. Keep this file separate from the emails." data-zh="选择单独发给你的 .scanner 文件。请将它与邮件分开保管。"></p>
+<input type="file" id="credential" accept=".scanner" hidden>
+<button class="primary" id="unlock" data-en="Choose .scanner file" data-zh="选择 .scanner 文件"></button>
+<div id="loginStatus" role="status"></div>
+</div>
+</section>
+<section id="workspace" hidden></section>
+<div class="foot"><span class="dot"></span><span data-en="Browser processing · No mailbox connection · No payment authorization" data-zh="浏览器处理 · 不连接邮箱 · 不构成付款授权"></span></div>
+<details class="licenses"><summary data-en="Software notices" data-zh="软件许可说明"></summary><pre>__NOTICES__</pre></details>
+</main>
+<script type="application/octet-stream" id="sealed">__BUNDLE__</script>
+<script>__BOOT__</script>
+</body></html>

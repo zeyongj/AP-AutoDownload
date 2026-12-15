@@ -15,7 +15,7 @@ def main():
     op=task['op']
     try:
         if op=='read':
-            result=analyze_mail((path/'mail.eml').read_bytes(),path,task['ocr'])
+            result=analyze_mail((path/'mail.eml').read_bytes(),path,task['ocr'],task.get('express',False))
             (path/'report.json').write_text(json.dumps(result,ensure_ascii=False),'utf-8')
             return {}
         if op=='output':

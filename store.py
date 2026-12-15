@@ -68,7 +68,8 @@ def invoke(path,op,**task):
     return result
 
 def info_for_record(report):
-    return dict(labels=report['labels'],warnings=len(report['warnings']),n=len(report['invoices']))
+    return dict(labels=report['labels'],warnings=len(report['warnings']),n=len(report['invoices']),
+                expressKind=report.get('expressKind'))
 
 def needs_review(report):
     """One definition for the review queue, dashboard, command line and timed reads."""
@@ -77,6 +78,10 @@ def needs_review(report):
         return True
     if report.get('payrollHold'):
         return True
+    if report.get('expressKind'):
+        return not made or report.get('pendingCheck',False)
+    # Express copies never close a separate accounting review.
+    made=[f for f in made if not f.get('express')]
     if report.get('claim'):
         return not (made or report.get('claimLinked'))
     invoice_pages=[json.loads(f['inv_ids']) for f in made]
@@ -110,6 +115,8 @@ class Trial(ReviewPolicy):
           CREATE TABLE IF NOT EXISTS outputs(
              key TEXT PRIMARY KEY, mid TEXT NOT NULL, base TEXT NOT NULL, inv_ids TEXT NOT NULL,
              support TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0);
+          CREATE TABLE IF NOT EXISTS express_copies(
+             key TEXT PRIMARY KEY, mid TEXT UNIQUE NOT NULL, kind TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS claimed_pages(
              fingerprint TEXT PRIMARY KEY, business_key TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS seen_sources(
@@ -332,13 +339,14 @@ class Trial(ReviewPolicy):
     _FINISHED = """
         FROM outputs o JOIN jobs j ON j.business_key=o.key AND j.mail_id=o.mid
         LEFT JOIN decisions d ON d.business_key=o.key AND d.mail_id=o.mid
+        LEFT JOIN express_copies x ON x.key=o.key
         WHERE j.phase='DONE'"""
 
     def dashboard(self):
         """Ledger totals count distinct source bytes and completed packages, never payment approvals."""
         counts=self.db.execute("""
             SELECT count(*) files,coalesce(sum(o.n),0) pages,
-                   count(CASE WHEN d.status='WAIT' THEN 1 END) held
+                   count(CASE WHEN d.status='WAIT' THEN 1 END) held,count(x.key) express
         """+self._FINISHED).fetchone()
         mail=self.db.execute('SELECT count(*) FROM mail').fetchone()[0]
         # A message can have several labels. Count each once per message.
@@ -355,7 +363,7 @@ class Trial(ReviewPolicy):
         clause=self._FINISHED+" AND instr(lower(o.base),lower(?))>0"
         total=self.db.execute("SELECT count(*) "+clause,(search.strip(),)).fetchone()[0]
         rows=self.db.execute("""
-            SELECT o.key id,o.base name,o.n pages,substr(o.mid,1,10) source,
+            SELECT o.key id,o.base name,o.n pages,substr(o.mid,1,10) source,x.kind express,
                    CASE WHEN EXISTS(SELECT 1 FROM payroll_cases pc WHERE pc.mid=o.mid AND pc.held=1) THEN 'PAYROLL' ELSE coalesce(d.status,'') END review
             """+clause+" ORDER BY o.rowid DESC LIMIT ? OFFSET ?",(search.strip(),limit,offset))
         return dict(total=total,items=[dict(r) for r in rows],offset=offset)
@@ -399,21 +407,22 @@ class Trial(ReviewPolicy):
             raise Problem('无效记录。')
         return Path(self.cache.name)/mid
 
-    def generated(self,mid):
+    def generated(self,mid,include_express=False):
         return [dict(r) for r in self.db.execute("""
-            SELECT o.key id,base name,inv_ids,support,n pages,j.phase,
+            SELECT o.key id,base name,inv_ids,support,n pages,j.phase,x.kind express,
                CASE WHEN EXISTS(SELECT 1 FROM payroll_cases pc WHERE pc.mid=o.mid AND pc.held=1) THEN 'PAYROLL' ELSE coalesce(d.status,'') END review
               FROM outputs o JOIN jobs j ON j.business_key=o.key
               LEFT JOIN decisions d ON d.business_key=o.key AND d.mail_id=o.mid
-              WHERE o.mid=? AND j.phase='DONE'
-              ORDER BY o.rowid""",(mid,))]
+              LEFT JOIN express_copies x ON x.key=o.key
+              WHERE o.mid=? AND j.phase='DONE' AND (? OR x.key IS NULL)
+              ORDER BY o.rowid""",(mid,include_express))]
 
     def get(self,mid):
         if mid not in self.live:
             raise Problem('该记录已退出本次会话，请重新导入原邮件。')
         r=self.live[mid]
         r['payrollHold']=self.payroll_held(mid)
-        r['filesMade']=self.generated(mid)
+        r['filesMade']=self.generated(mid,include_express=True)
         if any(v['review']=='WAIT' for v in r['filesMade']):
             msg='成品已丢失或被外部修改，请核实原归档件。'
             if msg not in r['errors']:
@@ -427,20 +436,33 @@ class Trial(ReviewPolicy):
         invoke(path,'preview',page=page)
         return (path/'preview.jpg').read_bytes()
 
-    def import_mail(self,raw,source='eml',ocr=True,auto=True,force=False):
+    def import_mail(self,raw,source='eml',ocr=True,auto=True,force=False,express=False):
         if not raw or len(raw)>MAX:
             raise Problem('文件为空或超过 32 MiB，已跳过。')
         mid,fresh=self.ledger.ingest(raw)
         with self.db:
             self.db.execute('INSERT OR IGNORE INTO seen_sources VALUES (?,?)',(digest(source),mid))
-        if mid in self.live and not force:
+        # Express applies only to explicit EML imports, never Graph, samples or Re-analyze.
+        express=express is True and auto is True and source=='eml' and not force
+        prior_review=False
+        retry_express=False
+        if express and not fresh and not self.payroll_held(mid) and not self.generated(mid,include_express=True):
+            prior_review=bool(self.db.execute(
+                "SELECT 1 FROM claim_cases WHERE mid=? AND status='review'",(mid,)).fetchone())
+            released=bool(self.db.execute(
+                "SELECT 1 FROM payroll_cases WHERE mid=? AND held=0",(mid,)).fetchone())
+            # A new explicit request may create an unverified copy of a pending claim.
+            # Never retry a failed output job automatically.
+            retry_express=(prior_review or released) and not self.db.execute(
+                'SELECT 1 FROM jobs WHERE mail_id=?',(mid,)).fetchone()
+        if mid in self.live and not force and not retry_express:
             r=self.get(mid)
             return dict(r,repeated=True)
         path=self.path(mid)
         path.mkdir(exist_ok=True,mode=0o700)
         if force:
             self.log(mid,'人工重新分析','保留现有文件，仅重新分析原信')
-        if not fresh and not force:
+        if not fresh and not force and not retry_express:
             old=self.db.execute('SELECT info FROM summaries WHERE mid=?',(mid,)).fetchone()
             if old:
                 stored=json.loads(old[0])
@@ -450,18 +472,21 @@ class Trial(ReviewPolicy):
                 (path/'mail.eml').write_bytes(raw)
                 r=dict(mid=mid,headers={'Subject':'已登记的原信 · '+mid[:10]},body='',files=[],notes=['按原信摘要跳过重复分析。如需核对原页，可点“重新分析”。'],pages=[],
                        warnings=['先前有待核项，请重新分析后人工处理。'] if stored['warnings'] else [],
-                       labels=stored['labels'],invoices=[],repeated=True,prior=True,errors=[])
+                       labels=stored['labels'],invoices=[],repeated=True,prior=True,errors=[],
+                       expressKind=stored.get('expressKind'),pendingCheck=bool(stored['warnings']))
                 self.live[mid]=r
                 return self.get(mid)
         (path/'mail.eml').write_bytes(raw)
         try:
-            invoke(path,'read',ocr=ocr)
+            invoke(path,'read',ocr=ocr,express=express)
             r=json.loads((path/'report.json').read_text('utf-8'))
         except Problem as exc:
             r=dict(headers={'Subject':'未能解析 · '+mid[:10]},body='',files=[],notes=[],pages=[],
                    warnings=[str(exc)],labels=['UNKNOWN'],invoices=[],fatal=True)
         r.update(mid=mid,repeated=not fresh,errors=[],prior=False)
         r.pop('screenText',None)
+        if r.get('expressKind'):
+            r['pendingCheck']=prior_review
         self._drafts.pop(mid,None)
         self.live[mid]=r
         r['exampleHold']=source=='example' and (r.get('claim') or {}).get('number')=='ER-102'
@@ -471,13 +496,22 @@ class Trial(ReviewPolicy):
                 v['warnings'].append('未确认购方法人，请核实后填写。')
         if 'UNKNOWN' in r['labels'] and not r['warnings']:
             r['warnings'].append('文种未确认，请核对内容。')
-        self.log(mid,'已分析','、'.join(r['labels'])+' · '+str(len(r['invoices']))+' 张发票候选')
+        if r.get('expressKind'):
+            self.log(mid,'极速合并请求',r['expressKind'])
+        else:
+            self.log(mid,'已分析','、'.join(r['labels'])+' · '+str(len(r['invoices']))+' 张发票候选')
         if force:
             self._restore_links(r)
         claim=r.get('claim')
         if claim:
             self.register_claim(r,claim,'analysis')
-        if auto and not force and not r.get('fatal') and not r.get('payrollHold'):
+        if express and r.get('expressKind') and not r.get('payrollHold') and not r['warnings']:
+            try:
+                self._express_copy(r)
+                r['repeated']=False  # An explicit retry created the first copy.
+            except Problem as exc:
+                r['errors'].append(str(exc))
+        elif auto and not force and not retry_express and not r.get('fatal') and not r.get('payrollHold'):
             if claim and ready(claim) and not r['warnings']:
                 try:
                     self.publish_claim(mid)
@@ -492,7 +526,7 @@ class Trial(ReviewPolicy):
                     r['errors'].append(str(exc))
         status=info_for_record(r)
         status['warnings']+=len(r['errors'])+sum(bool(i['warnings']) for i in r['invoices'])
-        if (claim or r['payrollHold']) and needs_review(self.get(mid)):
+        if (claim or r['payrollHold'] or r.get('expressKind')) and needs_review(self.get(mid)):
             status['warnings']=max(1,status['warnings'])
         with self.db:
             self.db.execute('INSERT OR REPLACE INTO summaries VALUES (?,?)',(mid,json.dumps(status)))
@@ -542,7 +576,7 @@ class Trial(ReviewPolicy):
 
     def publish(self,mid,d,manual=True):
         r=self.get(mid)
-        if r.get('claim'):
+        if r.get('claim') or r.get('expressKind'):
             raise Problem('请通过申请复核流程核对收据。')
         if isinstance(d,dict) and self.check_names(r,str(d.get('vendor',''))):
             raise Problem('请联系薪资管理员核实。')
@@ -596,7 +630,8 @@ class Trial(ReviewPolicy):
             if prior and prior[0]!=key:
                 raise Problem('原始发票页或正文片段已有归档记录，不能更改票号重复发布。')
         for rec in self.db.execute("""SELECT o.key,o.inv_ids,o.support FROM outputs o JOIN jobs j
-                       ON o.key=j.business_key WHERE o.mid=?""",(mid,)):
+                       ON o.key=j.business_key WHERE o.mid=?
+                       AND NOT EXISTS(SELECT 1 FROM express_copies x WHERE x.key=o.key)""",(mid,)):
             other=set(json.loads(rec['inv_ids']))
             other_support=set(json.loads(rec['support']))
             if (set(inv)&(other|other_support) or set(support)&other) and rec['key']!=key:
@@ -623,6 +658,23 @@ class Trial(ReviewPolicy):
             if kind=='number':
                 raise Problem(f'疑似重复：同一供应商已有同票号的成品 {prior[0]}。如已核对不是重复，请勾选“已核对：这不是重复发票”后再生成。')
             raise Problem(f'疑似重复：同一供应商、同一物业已有同金额同日期的成品 {prior[0]}。如已核对不是重复，请勾选“已核对：这不是重复发票”后再生成。')
+        return self._save_output(r,key,evidence,target,inv,support,body,
+                                 fingerprints=fingerprints,dups=dups,manual=manual,fields=fields)
+
+    def _express_copy(self,r):
+        # Bind all pages in MIME order under a separate key. No invoice claim or receipt verdict.
+        mid=r['mid']
+        if (r.get('fatal') or r['warnings'] or self.payroll_held(mid) or not r['pages']
+                or self.generated(mid,include_express=True)):
+            raise Problem('部分附件无法合并，已暂停极速出件。')
+        key=digest('express-v1|'+mid)
+        target=self.out/f"EXPRESS_UNVERIFIED_{r['expressKind']}_{mid[:16]}.pdf"
+        ids=[page['id'] for page in r['pages']]
+        self._save_output(r,key,mid,target,ids)
+
+    def _save_output(self,r,key,evidence,target,inv,support=(),body='',*,
+                     fingerprints=(),dups=(),manual=False,fields=None):
+        mid,name=r['mid'],target.name
         if manual and self.ledger._hold(mid,key)=='WAIT':
             self.ledger.resume(mid,key)
         status=self.ledger.reserve(mid,key,evidence,target)
@@ -645,13 +697,18 @@ class Trial(ReviewPolicy):
                                     [(fp,key) for fp in fingerprints])
                 self.db.execute('INSERT OR REPLACE INTO outputs VALUES (?,?,?,?,?,?)',
                              (key,mid,name,json.dumps(inv),json.dumps(support),result['count']))
+                if r.get('expressKind'):
+                    self.db.execute('INSERT INTO express_copies VALUES (?,?,?)',(key,mid,r['expressKind']))
                 # Index before staging. Recovery may finish a STAGED job after a process crash.
                 # Readers join DONE jobs only. Replace stale values on an explicit retry.
                 self.db.execute('DELETE FROM dup_index WHERE business_key=?',(key,))
                 self.db.executemany('INSERT INTO dup_index VALUES (?,?,?,?)',
                                     [(key,kind,value,name) for kind,value in dups])
             self.ledger.publish(key,(path/'file.tmp').read_bytes())
-            self.log(mid,'人工确认生成' if manual else '自动生成试用件',name)
+            if r.get('expressKind'):
+                self.log(mid,'极速合并未核验',name)
+            else:
+                self.log(mid,'人工确认生成' if manual else '自动生成试用件',name)
             if manual:
                 # Preserve original warnings alongside the operator's resolution.
                 for original in r['invoices']:

@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.8.1][version-shield]][version-url]
+[![Version 0.9.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
@@ -40,7 +40,9 @@
 
 ---
 
-**[Download v0.8.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.1/Auto-Download-v0.8.1.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
+**[Open the external Scanner pilot](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Pilot instructions](pilot/README.md)**
+
+**[Download v0.9.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.0/Auto-Download-v0.9.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
 
 ![Auto Download dashboard with synthetic data](docs/dashboard.png)
 
@@ -159,10 +161,16 @@ Auto Download classifies accounts payable emails, splits invoices and checks req
 
 ---
 
+### Single-Scanner evaluation
+
+The [external Scanner pilot](https://zeyongj.github.io/AP-AutoDownload/pilot/) accepts authorized real .eml exports. Use the private `.scanner` file from the pilot owner and one regular Chrome or Edge profile. Drop the files, choose **Download PDF**, then **Export summary CSV** for management. The scanner handles the files in the browser. Encrypted history and PDFs stay in that browser profile. Clearing site data erases them. Keep the access file private. There is no central identity service or cross-device reporting. See [setup, limits and IT handoff](pilot/README.md).
+
+**Express merge** is optional for imported Petty Cash, Employee Reimbursement and Cheque Request emails in local, team and external modes. Include at least one PDF. It combines attachment pages in source order, then the email text. It skips OCR, receipt matching and total checks. Files are marked **EXPRESS – UNVERIFIED** and counted separately within PDF totals. Existing holds, detected bank changes and unreadable attachments can block creation. Names on scans may be missed. A copy never approves payment or clears a review. The sample demo below uses recorded results only.
+
 <a id="en-demo"></a>
 ## Demo
 
-[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.1/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
+[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
 
 1. Select **Run 26 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
 2. In **PDF library**, search for `000817`. Different suppliers used the same number, one in EUR and one in CAD. Select either file and use the arrow keys or page controls to inspect the invoice and the email at the end.
@@ -309,14 +317,14 @@ Run `python docs/count_lines.py` in a Git checkout to count the current sources.
 
 | Kind | Files | Lines | Non-blank |
 | --- | ---: | ---: | ---: |
-| Program (Python) | 12 | 4,487 | 4,101 |
-| Interface (HTML, CSS, JavaScript) | 1 | 1,126 | 1,124 |
+| Program (Python) | 14 | 4,893 | 4,466 |
+| Interface (HTML, CSS, JavaScript) | 11 | 2,292 | 2,263 |
 | macOS text recognition (Objective-C) | 1 | 21 | 21 |
 | Launchers (macOS, Windows) | 2 | 115 | 113 |
-| Automatic tests (Python) | 17 | 3,199 | 2,828 |
-| PDF, demo and sample builders (Python) | 5 | 900 | 792 |
-| Documentation (Markdown) | 12 | 1,803 | 1,299 |
-| **Program total** | **16** | **5,749** | **5,359** |
+| Automatic tests (Python) | 20 | 3,568 | 3,153 |
+| PDF, demo and sample builders (Python) | 6 | 959 | 844 |
+| Documentation (Markdown) | 13 | 1,991 | 1,422 |
+| **Program total** | **28** | **7,321** | **6,863** |
 
 ---
 
@@ -426,8 +434,8 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.8.1-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.8.1
+[version-shield]: https://img.shields.io/badge/version-0.9.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.9.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

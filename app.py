@@ -19,7 +19,7 @@ from store import HERE, Trial, Problem, MAX, needs_review
 import graph_reader
 import i18n
 
-VERSION='0.8.1'
+VERSION='0.9.0'
 CLI_LANG=i18n.system_lang()
 
 
@@ -96,7 +96,8 @@ def api(server,path,raw,headers):
     if team and not team.allowed(role,path):
         raise Problem('此操作需要主管权限。')
     if path=='/import':
-        return t.import_mail(raw,ocr=headers.get('X-OCR')=='1',auto=headers.get('X-Auto')=='1')
+        return t.import_mail(raw,ocr=headers.get('X-OCR')=='1',auto=headers.get('X-Auto')=='1',
+                             express=headers.get('X-Express')=='1')
     arg=json.loads(raw)
     if not isinstance(arg,dict):
         raise Problem('无效输入。')

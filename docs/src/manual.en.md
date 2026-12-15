@@ -12,7 +12,7 @@
 
 ## Import and download without a mailbox connection
 
-1. Use an authorized computer. The public demo only replays fictional messages.
+1. Use an authorized computer. See page 2 for Express and the single Scanner pilot.
 2. Drag up to 50 **.eml** files onto **Import email** or use the file picker. Each file can be up to 32 MiB. Turn off PDF creation if you want to inspect each suggestion first.
 3. Check the output in **Review** or **PDF library**. Open the preview and use **Download PDF** for a copy. Protect downloaded copies as carefully as the original archive.
 
@@ -31,6 +31,31 @@ With a fresh test ledger, enable PDF creation and choose **Run 26 samples** on t
 | PC-101 and ER-102 | Both balance. Only the first should create a PDF. The second triggers a training hold. |
 
 Expect 26 emails, 10 PDFs, 29 pages and 11 emails for review, including one payroll hold. Run the samples again and confirm no additional PDFs appear.
+
+---
+
+## Choose regular review or Express
+
+Leave **Express** off for normal checks. To evaluate merging on a local computer or the private team site, open **Import email**, enable PDF creation and select **Express merge · Unverified** before importing the .eml. Express excludes mailbox reads and samples.
+
+| What to check | Express behaviour |
+| --- | --- |
+| Eligible requests | Petty Cash, Employee Reimbursement and Cheque Request. Include at least one readable PDF attachment. Ordinary invoices follow the regular workflow. |
+| Page order | All attached PDF pages and supported images appear in attachment order, followed by the email. Check the order yourself. The form may appear after a receipt. |
+| Safety holds | A payroll match, a detected bank change or a damaged attachment can block generation. Only readable text can be screened. Check images yourself. |
+
+Use **Download unverified PDF** to examine the copy. Express skips OCR and all three financial checks. On the local or team site, use **Re-analyze** for normal review.
+
+> An Express PDF provides no assurance that receipts are complete or amounts are correct. Never use it as payment approval.
+
+## Evaluate in one Scanner browser
+
+Open **https://zeyongj.github.io/AP-AutoDownload/pilot/** in Chrome or Edge. The loading page is public. The separate **/demo/** page only replays fictional examples.
+
+1. **Unlock.** Choose the private **.scanner** file issued for one operator. Anyone with a copy can unlock the pilot. This portable file does not verify corporate identity. Keep it private and separate from emails. No operator was assigned at release.
+2. **Import.** Start with a fictional .eml. Keep regular checks on or opt into Express for eligible requests. Emails and PDFs stay in the browser. A payroll list snapshot, if supplied, checks readable text only. This pilot has no OCR or supervisor tools. Refer holds to a supervisor outside the pilot.
+3. **Return.** Use the same device and browser profile. The encrypted ledger and PDFs stay in IndexedDB. Clearing site data can remove them. There is no cloud sharing or sync.
+4. **Report.** Export aggregate counts to a management CSV. It contains no email details. Protect any downloaded PDFs separately and lock the workspace when finished.
 
 ---
 
@@ -63,7 +88,7 @@ Invoice file names include the date, property or buyer, supplier, invoice number
 
 ---
 
-## Review a request and its receipts
+## Regular review of a request and its receipts
 
 Use this workflow for **Petty Cash**, **Employee Reimbursement** and **Cheque Request**. Keep each request together. Inspect the form, the receipts and the full email in that order.
 

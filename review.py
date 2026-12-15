@@ -181,7 +181,7 @@ class ReviewPolicy:
     def check_claim(self, mid, arg):
         r = self.get(mid)
         self._drafts.pop(mid,None)
-        if not r.get('claim') or r.get('claimLinked') or r.get('prior') or r.get('fatal') or r.get('filesMade'):
+        if not r.get('claim') or r.get('claimLinked') or r.get('prior') or r.get('fatal') or self.generated(mid):
             raise Problem('请先完成原件分析。')
         c = manual_evidence(arg.get('data'),r['claim'],r['pages'])
         self.check_names(r,c['payee'])
