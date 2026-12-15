@@ -73,6 +73,18 @@ We have not put a number on the time saved yet. The trial is designed to measure
 - More than 100 automatic checks run on Mac, Windows and Linux every time the program changes.
 - Tested only with made-up emails and simulated Microsoft 365 responses. It has not yet read the real mailbox, so results with real supplier emails still need to be confirmed.
 
+## Size of the program
+
+For a sense of scale, the program is about **3,700 lines** of instructions, plus about **1,800 lines** of automatic checks that test those instructions, and about **1,500 lines** of written guides.
+
+| Part | Lines |
+| --- | --- |
+| The program itself (reading email, sorting, building PDFs, the screen staff use) | about 3,700 |
+| Automatic checks that confirm the program still works after every change | about 1,800 |
+| Written guides, the user manual and this report | about 1,500 |
+
+In plain terms: this is a small, focused tool, not a large system. That is deliberate. A small program is easier for IT to review, easier to hand over to another person, and has fewer places for things to go wrong. Roughly one line of checks exists for every two lines of program, which is a healthy ratio for a tool that handles financial documents.
+
 ## Proposed next steps
 
 1. **IT review.** IT reviews the program, registers it as a company desktop app with read-only permission for the shared AP mailbox, and installs it on one AP computer.

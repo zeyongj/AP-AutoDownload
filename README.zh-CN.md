@@ -64,6 +64,7 @@
       </ul>
     </li>
     <li><a href="#zh-tests">运行测试</a></li>
+    <li><a href="#zh-size">代码规模</a></li>
     <li><a href="#zh-samples">六封样本的验收结果</a></li>
     <li><a href="#zh-files">项目文件</a></li>
     <li><a href="#zh-roadmap">路线图与限制</a></li>
@@ -236,6 +237,28 @@ Windows PowerShell：
 ```
 
 共 117 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取、中英文界面，以及 PDF 文档（版本号正确、没有真实邮箱地址）。每次推送都会在 macOS、Windows 和 Ubuntu 上自动运行。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+<a id="zh-size"></a>
+## 代码规模
+
+以下是 0.6.0 版本里 git 跟踪的文件行数。重新统计请运行 `python docs/count_lines.py`。
+
+| 类别 | 文件 | 行数 | 不含空行 |
+| --- | ---: | ---: | ---: |
+| 程序（Python） | 8 | 3,209 | 2,929 |
+| 界面（HTML、CSS、JavaScript） | 1 | 326 | 326 |
+| macOS 文字识别（Objective-C） | 1 | 21 | 21 |
+| 启动器（macOS、Windows） | 2 | 115 | 113 |
+| 自动测试（Python） | 9 | 1,821 | 1,594 |
+| PDF 生成和工具（Python） | 2 | 236 | 204 |
+| 文档（Markdown） | 10 | 1,506 | 1,101 |
+| **程序合计** | **12** | **3,671** | **3,389** |
+
+界面文件写得很紧凑（平均每行约 150 个字符），所以它的行数偏低，不代表工作量小。"不含空行"一列去掉了空白行。
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
 
 ---
 

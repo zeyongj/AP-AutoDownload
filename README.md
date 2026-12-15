@@ -64,6 +64,7 @@
       </ul>
     </li>
     <li><a href="#en-tests">Running the tests</a></li>
+    <li><a href="#en-size">Code size</a></li>
     <li><a href="#en-samples">Expected results for the six samples</a></li>
     <li><a href="#en-files">Project files</a></li>
     <li><a href="#en-roadmap">Roadmap and limits</a></li>
@@ -236,6 +237,28 @@ On Windows PowerShell:
 ```
 
 117 tests cover analysis, PDF building, the ledger, the Microsoft Graph reader, the Chinese/English interface, and the PDF documents (current version, no real email addresses). They run automatically on macOS, Windows and Ubuntu for every push. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
+---
+
+<a id="en-size"></a>
+## Code size
+
+Lines in the files tracked by git, for version 0.6.0. Recount with `python docs/count_lines.py`.
+
+| Kind | Files | Lines | Non-blank |
+| --- | ---: | ---: | ---: |
+| Program (Python) | 8 | 3,209 | 2,929 |
+| Interface (HTML, CSS, JavaScript) | 1 | 326 | 326 |
+| macOS text recognition (Objective-C) | 1 | 21 | 21 |
+| Launchers (macOS, Windows) | 2 | 115 | 113 |
+| Automatic tests (Python) | 9 | 1,821 | 1,594 |
+| PDF builder and tools (Python) | 2 | 236 | 204 |
+| Documentation (Markdown) | 10 | 1,506 | 1,101 |
+| **Program total** | **12** | **3,671** | **3,389** |
+
+The interface file is dense (about 150 characters per line), so its line count understates its size. Blank lines are left out of the "non-blank" column.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ---
 
