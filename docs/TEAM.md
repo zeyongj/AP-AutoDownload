@@ -16,10 +16,12 @@ The release includes code for a private pilot. It does not deploy a live service
 
 | Role | Operations |
 | --- | --- |
-| `entry` | Import EML, review pages, check receipts, place holds, reanalyze, view shared totals and history, preview and download archived PDFs. |
-| `reviewer` | All entry operations, plus access to and editing of the payroll review list, release of holds and manual PDF publication. |
+| `scanner` | Import EML, review pages, check receipts, place holds, reanalyze, view shared totals and history, preview and download archived PDFs. |
+| `supervisor` | All operations available to a scanner, plus access to and editing of the payroll review list, release of holds and manual PDF publication. |
 
 No team role can connect a mailbox, run samples, open folders on the server or stop the server through the UI. A hold release or PDF is never authorization to pay or post.
+
+Existing v0.8.0 configuration files still work. The service maps the former role names to the current roles at startup. Use the names above for new configurations.
 
 ## Configuration for the internal service owner
 
@@ -32,8 +34,8 @@ No team role can connect a mailbox, run samples, open folders on the server or s
   "origin": "https://ap.example.invalid",
   "gatewayKey": "<replace-with-private-random-value>",
   "users": {
-    "staff-001": "entry",
-    "staff-002": "reviewer"
+    "staff-001": "scanner",
+    "staff-002": "supervisor"
   }
 }
 ```
@@ -52,7 +54,7 @@ The process listens only on `127.0.0.1`. Port 8765 is the default. Do not expose
 
 - Authenticate requests at the proxy, including page loads, API requests and downloads. Apply company identity and session policies. Strip incoming `X-AP-User` and `X-AP-Gateway` headers case-insensitively. On every forwarded request, overwrite them with **one** approved immutable user ID from the authenticated session and **one** private gateway secret. Do not trust client-provided identities, roles or forwarded origin values.
 - Send requests to the loopback service. Preserve the external `Host` and browser `Origin` values. Preserve the application's per-user `X-AP-Key` on POST. Require an exact external origin on POST. Disable caching, body logging and secret-bearing request logs. Handle the app's 32 MiB per-EML limit and allow time for local OCR. Keep downloads on managed devices.
-- Start with fictional EMLs. Check that anonymous, unknown and duplicate-header requests fail. Verify that entry staff cannot release a hold, access the full roster or manually publish. Check the reviewer flow, visibility across two authorized accounts, duplicate prevention, download integrity and restart recovery. Test the deployed proxy, access policy and traffic limits before entering real data.
+- Start with fictional EMLs. Check that anonymous, unknown and duplicate-header requests fail. Verify that scanners cannot release a hold, access the full roster or manually publish. Check the supervisor flow, visibility across two authorized accounts, duplicate prevention, download integrity and restart recovery. Test the deployed proxy, access policy and traffic limits before entering real data.
 - Restart after configuration changes. Session tokens change at restart. The keyed audit ID is a pseudonym, stable only while the user ID and gateway secret are unchanged. Gateway key rotation changes these identifiers. Keep the proxy's restricted identity logs for any authorized correlation. Restrict backups, retention and access to downloads, ledger, temporary files and PDFs.
 - The shared dashboard and archive survive a normal restart. Original emails and attachment previews are session data. Keep authorized originals for reopening or reanalysis. A single process serializes ledger changes. Measure performance with representative files before expanding the pilot.
 
@@ -67,10 +69,12 @@ The process listens only on `127.0.0.1`. Port 8765 is the default. Do not expose
 
 | 角色 | 操作范围 |
 | --- | --- |
-| `entry` 录入员 | 导入 EML、查看原页、核对收据、暂缓、重新分析、查阅仪表盘及历史记录、预览和下载已归档 PDF。 |
-| `reviewer` 复核员 | 包含录入员权限，另可管理薪资复核名单、解除暂缓及手动生成 PDF。 |
+| `scanner` 扫描员 | 导入 EML、查看原页、核对收据、暂缓、重新分析、查阅仪表盘及历史记录、预览和下载已归档 PDF。 |
+| `supervisor` 主管 | 包含扫描员权限，另可管理薪资复核名单、解除暂缓及手动生成 PDF。 |
 
 团队模式下无法接入邮箱、运行样本、打开服务器文件夹或通过网页关停服务。解除暂缓和生成 PDF 均不构成入账或付款授权。
+
+v0.8.0 的配置可继续使用。服务启动时自动映射旧角色名。新配置请使用上表的角色名。
 
 ### 配置和验收
 

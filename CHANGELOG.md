@@ -2,6 +2,13 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.8.1] - 2026-12-15
+
+### Team role names / 团队角色名称
+
+- [#12](https://github.com/zeyongj/AP-AutoDownload/issues/12) Rename `entry` to `scanner` and `reviewer` to `supervisor` across the service, UI and guides. Permissions stay the same. Existing team configurations work without edits. New configurations and API responses use the current names.
+- 扫描员（`scanner`）与主管（`supervisor`）的操作权限保持不变。旧配置启动时自动兼容，无须修改台账。新配置及接口返回值统一使用新名称。
+
 ## [0.8.0] - 2026-12-15
 
 ### Requests and review / 申请与复核

@@ -18,7 +18,7 @@
 
 The local **test** folder is beside app.py. Check it with **Open folder**. Use separate **--out** and **--state** paths for training and live data. Changing only the output folder preserves the ledger.
 
-**Private team pilot.** Use the approved internal site. Files go to a shared host. All members can see active mail, attachments, history and PDFs. Ask a reviewer to edit the list, release holds or generate manually. Mailbox access and samples are disabled in team mode.
+**Private team pilot.** Use the approved internal site. Files go to a shared host. Both **scanner** and **supervisor** roles can view active mail, attachments, history and PDFs. Only a **supervisor** can edit the list, release holds or generate PDFs manually. Mailbox access and samples are disabled in team mode.
 
 ## Try the examples
 
@@ -49,7 +49,7 @@ Choose **Check and generate** for a candidate, or **Specify one invoice by hand*
 | Situation | What to enter |
 | --- | --- |
 | Several invoices | Use the page numbers shown across the email. For NM-1048, enter 1,2 as invoice pages and 4,5 as support. For NM-1049, use 3 and 4. |
-| Shared quote | Include it with each invoice only if the link to both is explicit. Leave uncertain links for the reviewer. |
+| Shared quote | Include it with each invoice only if the link to both is explicit. Ask a supervisor about unclear links. |
 | Invoice in the body | Clear the invoice page field. Expand the body option and paste the continuous invoice block from the original text. |
 | Same number, new total | Compare the supplier, buyer and evidence with the previous file. Ask the AP lead to resolve the revision before proceeding. |
 
@@ -67,13 +67,13 @@ Invoice file names include the date, property or buyer, supplier, invoice number
 
 Use this workflow for **Petty Cash**, **Employee Reimbursement** and **Cheque Request**. Keep each request together. Inspect the form, the receipts and the full email in that order.
 
-| Check | What the reviewer should confirm |
+| Check | What to confirm |
 | --- | --- |
 | All receipts included | Match each form line to a distinct receipt reference. A page can hold multiple receipts. Investigate missing, extra, repeated or unreadable evidence. |
 | Amounts match | Compare each line with its own receipt total in the same currency. Two differences can cancel out in the overall sum. |
 | Reimbursement total | Add the lines and the receipts separately. Compare both sums with the amount requested. Keep an unclear or unsupported amount on hold. |
 
-For a scan, inspect the source pages. Enter the form rows and the actual receipt amounts independently. Include the receipt references and source pages. Check every entry against the image before confirming. Never invent a missing receipt, copy the claimed amount to make a line balance or assume that an email asking for approval grants it.
+For a scan, inspect the source pages. Enter the form rows and the actual receipt amounts independently. Include the receipt references and source pages. Check each row against the image before confirming. Never invent a missing receipt, copy the claimed amount to make a line balance or assume that an email asking for approval grants it.
 
 ## Maintain the review list
 
