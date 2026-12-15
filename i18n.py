@@ -14,6 +14,10 @@ LANGS = ('zh', 'en')
 
 # Exact message -> English.
 EN = {
+    '极速合并需要至少一个可读取的 PDF 附件。': 'Express requires at least one readable PDF attachment.',
+    '部分附件无法合并，已暂停极速出件。': 'Express stopped because the complete package could not be assembled.',
+    '极速合并请求': 'Express requested',
+    '极速合并未核验': 'Express PDF created without verification',
     '此操作需要主管权限。': 'Supervisor access is required.',
     '下载已验证的成品': 'Verified PDF download',
     '请通过申请复核流程核对收据。': 'Use the claim workflow to reconcile the receipts.',

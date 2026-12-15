@@ -18,8 +18,8 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
-from analyze import BANK_NOTICE, analyze, bank_alert
-from claims import analyze_claim
+from analyze import BANK_NOTICE, HISTORY, analyze, bank_alert
+from claims import TYPES, analyze_claim
 
 HERE = Path(__file__).resolve().parent
 MAX_MAIL = 32 * 1024**2
@@ -171,7 +171,16 @@ def image_for_page(cache, p, width=1450):
         return render(pdf, p['page']-1, width)
 
 
-def analyze_mail(raw, cache, use_ocr=True):
+def express_kind(subject, names, pages, body):
+    """Restrict the shortcut to request types. Never run receipt reconciliation here."""
+    fields = [subject, *(name.replace('_', ' ') for name in names)]
+    fields.extend('\n'.join(page['text'].splitlines()[:20]) for page in pages)
+    fields.append(HISTORY.split(body, 1)[0][:4000])
+    return next((kind for field in fields for kind, pattern in TYPES.items()
+                 if pattern.search(field)), None)
+
+
+def analyze_mail(raw, cache, use_ocr=True, express=False):
     if not 0 < len(raw) <= MAX_MAIL:
         raise ValueError('邮件为空或超过 32 MiB，已暂停。')
     msg = BytesParser(policy=policy.default).parsebytes(raw)
@@ -251,7 +260,7 @@ def analyze_mail(raw, cache, use_ocr=True):
                             tp.close()
                             page.close()
                         weak = len(re.sub(r'\W','',text))<26 or text.count('\ufffd')>8
-                        if weak and use_ocr:
+                        if weak and use_ocr and not express:
                             text=ocr_text(render(pdf,idx,1800)) or text
                         add(idx+1,text,weak)
             else:
@@ -259,7 +268,7 @@ def analyze_mail(raw, cache, use_ocr=True):
                     raise OverflowError()
                 im=read_image(data)
                 im.thumbnail((2100,2600))
-                add(1,ocr_text(im) if use_ocr else '',True)
+                add(1,ocr_text(im) if use_ocr and not express else '',True)
             pages.extend(batch)
         except OverflowError:
             warnings.append(name+' 超出页数或文字上限，已跳过。')
@@ -267,6 +276,33 @@ def analyze_mail(raw, cache, use_ocr=True):
             if name not in names:
                 names.append(name)
             warnings.append(name+' 无法读取，可能加密、损坏或格式不支持。')
+    if express:
+        kind = express_kind(headers['Subject'], names, pages, body)
+        if kind:
+            # Preserve the complete attachment order. Reject a partial or damaged package.
+            if not any(not p['image'] for p in pages):
+                warnings.append('极速合并需要至少一个可读取的 PDF 附件。')
+            if len({p['part'] for p in pages}) != len(names):
+                warnings.append('部分附件无法合并，已暂停极速出件。')
+            screen = [p['text'] for p in pages]
+            if (bank_alert(headers['Subject']) or bank_alert(body)
+                    or any(bank_alert(text, include_forms=False) for text in screen)):
+                warnings.append(BANK_NOTICE)
+            for p in pages:
+                p['sample'] = p.pop('text')[:650]
+                p['kind'] = 'ATTACHMENT'
+                p['ocr'] = False
+            result = dict(headers=headers, body=body, files=names, pages=pages, notes=notes,
+                          claim=None, expressKind=kind, screenText=screen, labels=sorted(more | {kind}),
+                          invoices=[], warnings=list(dict.fromkeys(warnings)),
+                          fatal=any('正文无法解码' in w for w in warnings))
+            note = font_note(result)
+            if note:
+                notes.append(note)
+            return result
+        # The flag does not turn off the normal OCR or review path for unrelated mail.
+        if use_ocr and any(p['ocr'] for p in pages):
+            return analyze_mail(raw, cache, use_ocr=True, express=False)
     if any(p['ocr'] for p in pages):
         warnings.append('存在扫描件或低文字量页面，请人工确认页码、字段和附件后再生成。')
     result = analyze(headers['Subject'], body, pages, headers['From'],
@@ -396,7 +432,11 @@ def email_pdf(report, body_only=False, text_override=None):
         if not body_only:
             c.setFillColorRGB(.05,.36,.34)
             c.setFont('Helvetica-Bold',11)
-            c.drawString(42,751,'SOURCE EMAIL  /  Auto Download  /  LOCAL TRIAL')
+            if report.get('expressKind'):
+                c.setFillColorRGB(.53,.26,.04)
+                c.drawString(42,751,'SOURCE EMAIL  /  EXPRESS - UNVERIFIED  /  NOT APPROVED FOR PAYMENT')
+            else:
+                c.drawString(42,751,'SOURCE EMAIL  /  Auto Download  /  LOCAL TRIAL')
             c.drawRightString(568,751,str(number))
             c.setStrokeColorRGB(.68,.78,.8)
             c.line(42,738,568,738)
@@ -441,7 +481,8 @@ def make_package(report, cache, invoice_ids, supporting, body_invoice=''):
         if sha((cache/str(part)).read_bytes()) != expected_hash:
             raise ValueError('附件缓存已改变，请重新载入原信。')
     writer=PdfWriter()
-    writer.add_metadata({'/Creator': 'Auto Download', '/Title': 'Auto Download | Local trial'})
+    title = 'Auto Download | EXPRESS - UNVERIFIED' if report.get('expressKind') else 'Auto Download | Local trial'
+    writer.add_metadata({'/Creator': 'Auto Download', '/Title': title})
     def append(data):
         reader=PdfReader(io.BytesIO(data))
         for page in reader.pages:
@@ -459,8 +500,14 @@ def make_package(report, cache, invoice_ids, supporting, body_invoice=''):
         im.save(encoded,'JPEG',quality=94,subsampling=0,optimize=False)
         encoded.seek(0)
         buf=io.BytesIO()
-        cv=canvas.Canvas(buf,pagesize=(w,h),invariant=1)
-        cv.drawImage(ImageReader(encoded),0,0,w,h)
+        # Add a separate footer outside the source image so its entire contents stay visible.
+        footer=20 if report.get('expressKind') else 0
+        cv=canvas.Canvas(buf,pagesize=(w,h+footer),invariant=1)
+        cv.drawImage(ImageReader(encoded),0,footer,w,h)
+        if footer:
+            cv.setFillColorRGB(.53,.26,.04)
+            cv.setFont('Helvetica-Bold',min(9,w/28))
+            cv.drawCentredString(w/2,7,'EXPRESS - UNVERIFIED / NOT APPROVED FOR PAYMENT')
         cv.showPage()
         cv.save()
         expected+=append(buf.getvalue())

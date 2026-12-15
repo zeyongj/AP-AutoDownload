@@ -178,6 +178,13 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
 }
 @media(max-width:390px){nav button i[data-icon]{display:none}.railbottom button{padding:5px}.brand{gap:7px;font-size:15px}.metric{padding:10px}.metric .mark{display:none}.pdfrow .doc{display:none}.toolbar button{font-size:12px;padding:7px 9px}.railbottom button i{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#expressSetting{border:1px solid var(--line);padding:12px 14px;border-radius:10px}
+#expressSetting:has(:checked){border-color:#dfa84a;background:#fff8e8}
+#expressSetting b{color:#875008}
+#expressSetting small{margin-top:4px;line-height:1.5}
+#expressPanel .row{gap:12px;margin-bottom:5px}
+#expressTotals{margin:15px 0 0}
+#expressTotals strong{font-size:18px;margin-right:6px}
 #claimTotals{padding:13px 22px 17px;margin-top:18px}
 .claimMetrics,.sums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:10px 0 14px}
 .claimMetrics>div{border-left:3px solid #6291ea;padding-left:13px}
@@ -269,6 +276,7 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
    </div>
  </div>
  <div id="stats" class="stats" aria-live="polite"></div>
+ <div class="notice amber" id="expressTotals" hidden></div>
  <div id="claimTotals" class="panel" hidden></div>
  <div id="verification" class="notice amber" hidden></div>
  <div id="intro" class="panel" hidden>
@@ -320,6 +328,7 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
 </div>
 <div class="panel padded"><h2 data-i18n="settingsTitle"></h2>
 <label class="setting"><input type="checkbox" id="auto" checked><span><b data-i18n="autoTitle"></b><small data-i18n="autoSub"></small></span></label>
+<label id="expressSetting" class="setting"><input type="checkbox" id="express" autocomplete="off"><span><b data-i18n="expressTitle"></b><small data-i18n="expressSub"></small></span></label>
 <label class="setting"><input type="checkbox" id="ocr" checked><span><b data-i18n="ocrTitle"></b><small id="ocrtext"></small></span></label>
 <hr><div class="row"><h3 data-i18n="outTitle"></h3><button class="subtle" onclick="folder()" data-i18n="openFolder"></button></div><code class="path" id="out"></code><p id="outNote" class="muted" data-i18n="outNote"></p></div>
 </div>
@@ -353,6 +362,13 @@ if(key&&!gatewaySession){sessionStorage.setItem('auto-download',key);history.rep
 // 界面文字 / UI strings. {0} {1} are filled in by t().
 const I18N={
 zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导入邮件',navReview:'复核工作台',navHistory:'处理记录',statusLocal:'本机运行 · 只读',exit:'退出',langSwitch:'EN',
+ expressTitle:"极速合并 · 未核验",
+ expressSub:"仅适用于导入的零用金、员工报销和支票申请 EML。按附件顺序合并 PDF 和图片，最后附上原信。跳过 OCR 和收据核对，仅可读文字用于匹配名单。薪资暂缓仍有效。",
+ expressLabel:"极速 · 未核验",
+ expressCount:"份极速 PDF 已计入生成总数。未核验收据及金额。",
+ expressWarning:"极速副本未核验收据或金额，不代表付款授权。可选择“重新分析”进行常规核对。",
+ expressDownload:"下载未核验 PDF",
+ expressRetry:"解除暂缓后，可再次勾选极速合并并导入原信。",
  requests:"报销与付款申请",
  requestCount:"申请单",
  pendingClaims:"待核申请",
@@ -476,8 +492,15 @@ zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导�
  confirmBox:'我已核实发票、页序和附件归属，确认只生成本地试用 PDF。',confirmBuild:'确认生成',notDuplicate:'已核对：这不是重复发票',back:'返回',building:'正在核对重复记录并装订 PDF',
  totals:'累计 {0} 封原信，{1} 份已登记成品。下表显示最近 250 条事件。',thTime:'时间（本机）',thMail:'邮件摘要',thAction:'动作',thInfo:'说明',noRecords:'尚无记录。',
  exitTitle:'退出本地试用',exitBody:'程序将清理本次会话的临时邮件和附件，保留试用 PDF 和本机处理记录。关闭网页本身不会立即结束程序。',confirmExit:'确认退出',cancel:'取消',exited:'已退出本地试用',canClose:'可以关闭此页面。',checking:'检查本机环境',sep:'、',
- labels:{PETTY_CASH:'零用金',EMPLOYEE_REIMBURSEMENT:'员工报销',CHEQUE_REQUEST:'支票申请',INVOICE:'发票',QUOTE:'报价','SERVICE ORDER':'工单',STATEMENT:'对账单',INQUIRY:'付款查询',UNKNOWN:'未识别',CREDIT:'贷项',NOTICE:'通知',FLYER:'宣传单',VOICE:'语音','PRO FORMA':'形式发票',RECEIPT:'收据','PURCHASE ORDER':'采购单'}},
+ labels:{ATTACHMENT:'附件',PETTY_CASH:'零用金',EMPLOYEE_REIMBURSEMENT:'员工报销',CHEQUE_REQUEST:'支票申请',INVOICE:'发票',QUOTE:'报价','SERVICE ORDER':'工单',STATEMENT:'对账单',INQUIRY:'付款查询',UNKNOWN:'未识别',CREDIT:'贷项',NOTICE:'通知',FLYER:'宣传单',VOICE:'语音','PRO FORMA':'形式发票',RECEIPT:'收据','PURCHASE ORDER':'采购单'}},
 en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImport:'Import email',navReview:'Review',navHistory:'History',statusLocal:'Local · Read-only',exit:'Exit',langSwitch:'中文',
+ expressTitle:"Express merge · Unverified",
+ expressSub:"For imported petty cash, reimbursement and cheque request EMLs. Combine PDFs and images in attachment order, then append the email. Skip OCR and receipt checks. Name screening uses readable text only. Payroll holds still apply.",
+ expressLabel:"Express · Unverified",
+ expressCount:"Express PDFs included in the total. Receipts and amounts were not verified.",
+ expressWarning:"This copy has no receipt or amount checks and gives no payment approval. Choose Re-analyze for normal checks.",
+ expressDownload:"Download unverified PDF",
+ expressRetry:"Once released, reimport this email with Express enabled.",
  requests:"Claims and requests",
  requestCount:"Requests",
  pendingClaims:"Awaiting review",
@@ -601,7 +624,7 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  confirmBox:'I have checked the invoice, page order and attachments, and confirm creating a local trial PDF only.',confirmBuild:'Generate',notDuplicate:'Checked: this is not a duplicate invoice',back:'Back',building:'Checking for duplicates and assembling the PDF',
  totals:'{0} original email(s) and {1} registered output file(s) in total. The table shows the latest 250 events.',thTime:'Time (local)',thMail:'Email digest',thAction:'Action',thInfo:'Details',noRecords:'No records yet.',
  exitTitle:'Exit the local trial',exitBody:'The program will clear this session’s temporary emails and attachments, and keep the trial PDFs and local records. Closing the web page alone does not stop the program right away.',confirmExit:'Exit now',cancel:'Cancel',exited:'Local trial has exited',canClose:'You can close this page.',checking:'Checking the local environment',sep:', ',
- labels:{PETTY_CASH:'Petty Cash',EMPLOYEE_REIMBURSEMENT:'Employee Reimbursement',CHEQUE_REQUEST:'Cheque Request',INVOICE:'Invoice',QUOTE:'Quote','SERVICE ORDER':'Service order',STATEMENT:'Statement',INQUIRY:'Payment inquiry',UNKNOWN:'Unknown',CREDIT:'Credit',NOTICE:'Notice',FLYER:'Flyer',VOICE:'Voice','PRO FORMA':'Pro forma',RECEIPT:'Receipt','PURCHASE ORDER':'Purchase order'}}};
+ labels:{ATTACHMENT:'Attachment',PETTY_CASH:'Petty Cash',EMPLOYEE_REIMBURSEMENT:'Employee Reimbursement',CHEQUE_REQUEST:'Cheque Request',INVOICE:'Invoice',QUOTE:'Quote','SERVICE ORDER':'Service order',STATEMENT:'Statement',INQUIRY:'Payment inquiry',UNKNOWN:'Unknown',CREDIT:'Credit',NOTICE:'Notice',FLYER:'Flyer',VOICE:'Voice','PRO FORMA':'Pro forma',RECEIPT:'Receipt','PURCHASE ORDER':'Purchase order'}}};
 const pickLang=v=>/^zh/i.test(v||'')?'zh':/^en/i.test(v||'')?'en':'';
 let lang=pickLang(localStorage.getItem('ap-lang'))||'en';
 const t=(k,...a)=>String(I18N[lang][k]??I18N.zh[k]??k).replace(/\{(\d)\}/g,(_,i)=>a[i]??'');
@@ -625,7 +648,7 @@ let claimsOnly=false;
 let conf={}, mails=[], selected=0,only=false,loading=false, current='dashboard',editIndex=0;
 const opts=()=>({auto:$('auto').checked,ocr:$('ocr').checked});
 async function call(path,data={},binary=false){
- const resp=await fetch('/'+path,{method:'POST',cache:'no-store',headers:{'X-AP-Key':key||'','X-Lang':lang,'Content-Type':binary?'message/rfc822':'application/json','X-Auto':opts().auto?'1':'0','X-OCR':opts().ocr?'1':'0'},body:binary?data:JSON.stringify(data)});
+ const resp=await fetch('/'+path,{method:'POST',cache:'no-store',headers:{'X-AP-Key':key||'','X-Lang':lang,'Content-Type':binary?'message/rfc822':'application/json','X-Auto':opts().auto?'1':'0','X-OCR':opts().ocr?'1':'0','X-Express':binary&&opts().auto&&$('express').checked?'1':'0'},body:binary?data:JSON.stringify(data)});
  const obj=await resp.json();if(!resp.ok||obj.error)throw Error(obj.error||t('restart'));return obj
 }
 function msg(text,kind='amber'){ $('alerts').innerHTML=text?'<div class="notice '+kind+'">'+esc(text)+'</div>':''}
@@ -688,6 +711,8 @@ async function dashboard(){
  const d=await call('dashboard'), pending=updateBadge();
  $('stats').innerHTML=metric('mail','totalMail',d.mail,'unique')+metric('paper','totalPdf',d.files,'allTime',"go('library')")+metric('sheets','totalPages',d.pages,'allTime')+metric('review','needReview',pending,'session',pending?'queue()':'');
  claimOverview(d.claims);
+ $('expressTotals').hidden=!d.express;
+ $('expressTotals').innerHTML=d.express?'<strong>'+d.express+'</strong>'+esc(t('expressCount')):'';
  $('verification').hidden=!d.held;
  $('verification').textContent=t('heldFiles',d.held);
  $('intro').hidden=shared()||!!d.mail;
@@ -708,7 +733,7 @@ function fileButtons(container,files){
   const b=document.createElement('button');
   // Fall back to the full stored name for non-standard names. Never infer amounts for the ledger.
   const p=f.name.split('_'),standard=p.length===8&&p[7]==='R01.pdf';
-  const title=standard?p[2].replaceAll('-',' ')+' · '+p[3]:f.name;
+  const title=f.express?lab(f.express)+' · '+t('expressLabel'):standard?p[2].replaceAll('-',' ')+' · '+p[3]:f.name;
   const money=standard&&p[4]!=='XXX'&&p[5]!=='NA'?p[4]+' '+p[5]:'';
   const extra=container==='recent'?t('pageCount',f.pages)+' · '+(standard?p[1].replaceAll('-',' '):f.source):f.name;
   const held=['PAYROLL','WAIT'].includes(f.review);
@@ -780,7 +805,13 @@ function refreshArchive(){
 
 // Request reviews never authorize a payment. All decisions are validated by the server.
 const canSupervise=()=>!shared()||conf.role==='supervisor', shared=()=>Boolean(gatewaySession), demo=()=>conf.demo===true;
+function expressSetting(){
+ $('express').disabled=!$('auto').checked||demo();
+ if($('express').disabled)$('express').checked=false
+}
+$('auto').addEventListener('change',expressSetting);
 function modeView(){
+ expressSetting();
  if(shared()){
   document.querySelector('header .status').textContent=t(canSupervise()?'teamSupervisor':'teamScanner');
   document.querySelectorAll('[data-route="graph"],button[onclick="folder()"],#intro,#homeSample,#sampleRow').forEach(n=>n.hidden=true);
@@ -878,7 +909,7 @@ function claimPanel(m){
  const rows=[...c.lines.map(v=>[t('claimLine'),v.ref,v.amount,c.formPages.join(', ')]),...c.receipts.map(v=>[t('receiptLine'),v.ref,v.amount,v.page])];
  const evidence=rows.length?'<details '+(c.issues.length?'open':'')+'><summary>'+esc(t('detailsRows'))+'</summary><div class="scroller"><table class="claimTable"><thead><tr>'+['typeLabel','refLabel','amountLabel','pageLabel'].map(k=>'<th>'+esc(t(k))+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((v,i)=>'<td>'+(i===3&&Number.isInteger(Number(v))&&Number(v)>0?'<button class="subtle" onclick="preview('+Number(v)+')">'+esc(v)+'</button>':esc(v||'—'))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>':'';
  const hints=c.hints?.length?'<p class="muted">'+esc(t('tentative'))+' '+c.hints.map(v=>esc('P'+v.page+' · '+v.amount)).join(' / ')+'</p>':'';
- const action=!m.filesMade.length&&!m.claimLinked&&!m.fatal?'<button id="claimEdit" onclick="openClaim()" '+(demo()?'disabled':'')+'>'+esc(t('checkClaim'))+'</button>':'';
+ const action=!m.filesMade.some(f=>!f.express)&&!m.claimLinked&&!m.fatal?'<button id="claimEdit" onclick="openClaim()" '+(demo()?'disabled':'')+'>'+esc(t('checkClaim'))+'</button>':'';
  return '<div class="claimBox"><div class="row"><h3>'+esc(lab(c.kind))+'</h3>'+action+'</div><p class="muted">'+esc(party)+'</p>'+verdict(c)+evidence+hints+'<small>'+esc(t('noPayment'))+'</small></div>'
 }
 // Keep scanned source pages beside the editable evidence without losing draft entries.
@@ -946,8 +977,7 @@ function openClaim(){
   merge(a.report);closeBox();show();msg(a.message,'green');window.scrollTo(0,0)
  })
 }
-async function savePdf(file){
- const btn=$('downloadPdf'),error=$('downloadError');
+async function savePdf(file,btn=$('downloadPdf'),error=$('downloadError')){
  btn.disabled=true;error.hidden=true;
  try{
   const res=await fetch('/download',{method:'POST',cache:'no-store',headers:{'X-AP-Key':key||'','X-Lang':lang,'Content-Type':'application/json'},body:JSON.stringify({id:file.id})});
@@ -1062,7 +1092,7 @@ async function autoStart(){
 }
 function autoStop(){run(t('autoStop'),async()=>{const a=await call('auto-stop');autoRuns=a.runs;autoView(a);msg(t('autoStopped'),'green')})}
 function waiting(m){return m.needsReview}
-function status(m){return m.payrollHold?tag(t('payrollLabel'),'amber'):m.claimLinked?tag(t('linked'),'blue'):waiting(m)?tag(t('needReview'),'amber'):m.filesMade.length?tag(t('pdfCount',m.filesMade.length),'green'):m.invoices.some(i=>i.result)?tag(t('linked'),'blue'):tag(m.repeated?t('registered'):t('classified'))}
+function status(m){return m.payrollHold?tag(t('payrollLabel'),'amber'):m.claimLinked?tag(t('linked'),'blue'):waiting(m)?tag(t('needReview'),'amber'):m.expressKind?tag(t('expressLabel'),'amber'):m.filesMade.length?tag(t('pdfCount',m.filesMade.length),'green'):m.invoices.some(i=>i.result)?tag(t('linked'),'blue'):tag(m.repeated?t('registered'):t('classified'))}
 function matches(m){return (!only||waiting(m))&&(!claimsOnly||m.claim||m.payrollHold||m.labels.some(l=>['PETTY_CASH','EMPLOYEE_REIMBURSEMENT','CHEQUE_REQUEST'].includes(l)))&&[m.claim?.payee,m.claim?.number,m.headers.Subject,m.headers.From,...m.labels.map(lab),...m.invoices.flatMap(i=>[i.number,i.vendor,i.buyer,i.property])].join(' ').toLowerCase().includes($('q').value.trim().toLowerCase())}
 function filter(value){claimsOnly=false;only=value;pickFilter()}
 function pickFilter(){selected=mails.findIndex(matches);show()}
@@ -1080,9 +1110,13 @@ function show(){
  const orig='<details><summary>'+esc(t('viewBody'))+'</summary><p class="muted">'+esc(t('to'))+esc(m.headers.To)+'<br>'+esc(t('attachments'))+esc(m.files.join(sep)||t('none'))+'</p><pre>'+esc(m.body||t('noBody'))+'</pre></details>';
  const pages=m.pages.length?'<details open><summary>'+esc(t('pagesTitle',m.pages.length))+'</summary><div class="tiles">'+m.pages.map(p=>'<button class="tile" onclick="preview('+p.id+')"><b>'+p.id+'　'+esc(lab(p.kind))+(p.ocr?' · OCR':'')+'</b><small>'+esc(p.file)+'　P'+p.page+'</small></button>').join('')+'</div></details>':'';
  const candidates=m.invoices.map((v,i)=>'<div class="call"><div class="row"><h3>'+esc(v.number||t('numberPending'))+'</h3><span class="amount">'+esc([v.currency,v.amount].join(' '))+'</span></div><p class="muted">'+esc([v.vendor,v.buyer,v.date].filter(Boolean).join('　/　'))+'</p><p>'+esc(t('invPages',v.pages.join(sep)||t('bodyBlock')))+(v.support.length?esc(t('supportPages',v.support.join(sep))):'')+esc(t('toBody'))+'</p>'+(v.warnings.length?'<div class="notice amber">'+v.warnings.map(esc).join('<br>')+'</div>':'')+'<div class="row"><small>'+esc((v.evidence||[]).join(' · '))+'</small><button onclick="edit('+i+')">'+esc(t('checkBuild'))+'</button></div>'+(v.result&&(v.linked||v.accepted)?'<p class="muted">'+esc(v.result)+'</p>':'')+'</div>').join('');
+ const quick=m.filesMade.find(f=>f.express);
+ const canDownload=quick&&!['WAIT','PAYROLL'].includes(quick.review)&&!demo();
+ const express=quick?'<div class="notice amber" id="expressPanel"><div class="row"><b>'+esc(t('expressLabel'))+'</b>'+(canDownload?'<button class="primary" id="expressDownload">'+icon('download')+esc(t('expressDownload'))+'</button>':'')+'</div>'+esc(t('expressWarning'))+'<div hidden id="expressError" role="alert"></div></div>':m.expressKind&&!m.warnings.length&&!m.errors.length?'<p class="muted">'+esc(t('expressRetry'))+'</p>':'';
  const files=m.filesMade.length?'<div class="reviewbox"><b>'+esc(t('outputs'))+'</b><div id="reviewFiles"></div></div>':'';
- const more='<div class="group gap">'+(!m.prior&&!m.fatal&&!m.claim&&!m.payrollHold&&canSupervise()?'<button onclick="edit(-1)">'+esc(t('manualOne'))+'</button>':'')+'<button onclick="again()">'+esc(t('reanalyze'))+'</button><button class="subtle" onclick="hold()">'+esc(t('hold'))+'</button></div>';
- $('detail').innerHTML=main+payrollPanel(m)+warn+(notes.length?'<p class="muted">'+notes.map(esc).join('<br>')+'</p>':'')+(m.prior?'':orig)+files+claimPanel(m)+pages+candidates+more;
+ const more='<div class="group gap">'+(!m.prior&&!m.fatal&&!m.claim&&!m.expressKind&&!m.payrollHold&&canSupervise()?'<button onclick="edit(-1)">'+esc(t('manualOne'))+'</button>':'')+'<button onclick="again()">'+esc(t('reanalyze'))+'</button><button class="subtle" onclick="hold()">'+esc(t('hold'))+'</button></div>';
+ $('detail').innerHTML=main+payrollPanel(m)+express+warn+(notes.length?'<p class="muted">'+notes.map(esc).join('<br>')+'</p>':'')+(m.prior?'':orig)+files+claimPanel(m)+pages+candidates+more;
+ if(canDownload)$('expressDownload').onclick=e=>savePdf(quick,e.currentTarget,$('expressError'));
  if(!canSupervise()||m.payrollHold)$('detail').querySelectorAll('button[onclick^="edit("]').forEach(n=>n.disabled=true);
  if(m.filesMade.length)fileButtons('reviewFiles',m.filesMade)
 }
