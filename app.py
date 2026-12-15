@@ -12,12 +12,14 @@ import sys
 import threading
 import time
 import webbrowser
+from urllib.parse import quote
+from team import Team
 
 from store import HERE, Trial, Problem, MAX, needs_review
 import graph_reader
 import i18n
 
-VERSION='0.7.0'
+VERSION='0.8.0'
 CLI_LANG=i18n.system_lang()
 
 
@@ -52,6 +54,16 @@ def examples():
     ]
 
 
+def claim_examples():
+    return [HERE/'examples'/name for name in (
+        '21-petty-cash.eml','22-employee-review.eml','23-cheque-request.eml',
+        '24-missing-receipt.eml','25-line-mismatch.eml','26-incorrect-total.eml')]
+
+
+def all_examples():
+    return examples()+claim_examples()
+
+
 def acquire(state):
     state.mkdir(mode=0o700,parents=True,exist_ok=True)
     handle=(state/'run.lock').open('a+b')
@@ -79,6 +91,10 @@ def has_ocr():
 
 def api(server,path,raw,headers):
     t=server.trial
+    team=getattr(server,'team',None)
+    role=team.role(headers) if team else 'local'
+    if team and not team.allowed(role,path):
+        raise Problem('此操作需要复核员权限。')
     if path=='/import':
         return t.import_mail(raw,ocr=headers.get('X-OCR')=='1',auto=headers.get('X-Auto')=='1')
     arg=json.loads(raw)
@@ -86,13 +102,28 @@ def api(server,path,raw,headers):
         raise Problem('无效输入。')
     mid=arg.get('mid','')
     if path=='/info':
-        return {'version':VERSION,'out':str(t.out),'ocr':has_ocr(),'sampleCount':len(examples()),
-                'session':[t.get(key) for key in t.live],'settings':t.settings()}
+        return {'version':VERSION,'out':'' if team else str(t.out),'ocr':has_ocr(),
+                'sampleCount':0 if team else len(all_examples()),'role':role,
+                'session':[t.get(key) for key in t.live],'settings':{} if team else t.settings()}
+    if path=='/roster':
+        return dict(names=t.payroll.names())
+    if path in ('/roster-add','/roster-remove'):
+        return dict(names=t.edit_roster(path.removeprefix('/roster-'),arg))
+    if path=='/release-hold':
+        return dict(report=t.release_payroll(mid,arg))
+    if path=='/claim-check':
+        return t.check_claim(mid,arg)
+    if path=='/claim-publish':
+        return dict(message=t.publish_claim(mid,arg),report=t.get(mid))
+    if path=='/download':
+        name,data=t.verified_output(arg.get('id'))
+        t.log('download','下载已验证的成品',arg['id'][:12])
+        return name,data
     if path=='/sample':
         index=arg.get('index',-1)
-        if not isinstance(index,int) or not 0<=index<len(examples()):
+        if not isinstance(index,int) or not 0<=index<len(all_examples()):
             raise Problem('无效样本。')
-        result=t.import_mail(examples()[index].read_bytes(),'example',arg.get('ocr') is True,arg.get('auto') is True)
+        result=t.import_mail(all_examples()[index].read_bytes(),'example',arg.get('ocr') is True,arg.get('auto') is True)
         if result.get('prior'):
             return t.reopen(result['mid'],arg.get('ocr') is True)
         return result
@@ -416,8 +447,9 @@ def auto_round(server):
 
 class Server(ThreadingHTTPServer):
     daemon_threads=True
-    def __init__(self,trial):
+    def __init__(self,trial,team=None,port=0):
         self.trial=trial
+        self.team=team
         self.key=secrets.token_urlsafe(40)
         self.lock=threading.RLock()
         self.reader=Reader()
@@ -428,9 +460,11 @@ class Server(ThreadingHTTPServer):
         self.auto_paused=''
         self.auto_runs=0
         self.touched=time.monotonic()
-        super().__init__(('127.0.0.1',0),Local)
+        super().__init__(('127.0.0.1',port if team else 0),Local)
         self.host=f'127.0.0.1:{self.server_port}'
         self.origin='http://'+self.host
+        if team:
+            self.host,self.origin=team.host,team.origin
 
     def handle_error(self,request,client_address):
         pass
@@ -462,18 +496,40 @@ class Local(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(blob)
 
+    def download(self,name,data):
+        self.send_response(200)
+        self.send_header('Content-Type','application/pdf')
+        self.send_header('Content-Length',str(len(data)))
+        self.send_header('Content-Disposition',"attachment; filename*=UTF-8''"+quote(name,safe=''))
+        self.send_header('Cache-Control','no-store')
+        self.send_header('X-Content-Type-Options','nosniff')
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_GET(self):
         if self.path=='/' and self.headers.get_all('Host')==[self.server.host]:
-            self.answer((HERE/'ui.html').read_bytes())
+            team=self.server.team
+            html=(HERE/'ui.html').read_bytes()
+            if team:
+                user=team.user(self.headers)
+                if not user:
+                    return self.answer({},403)
+                html=html.replace(b"const gatewaySession='';",b"const gatewaySession='"+team.key(user).encode()+b"';")
+            self.answer(html)
         else:
             self.answer({},404)
 
     def do_POST(self):
         s=self.server
         key=self.headers.get('X-AP-Key','')
+        user=s.team.user(self.headers) if s.team else None
+        if s.team and (not user or not s.team.allowed(s.team.role(self.headers),self.path)):
+            return self.answer({},403)
+        expected=s.team.key(user) if s.team else s.key
         if (s.stopping or self.headers.get_all('Host')!=[s.host] or
                 self.headers.get_all('Origin')!=[s.origin] or not key.isascii() or
-                not hmac.compare_digest(key,s.key) or self.headers.get('Transfer-Encoding')):
+                self.headers.get_all('X-AP-Key')!=[key] or not hmac.compare_digest(key,expected) or
+                len(self.headers.get_all('Content-Length',[]))!=1 or self.headers.get('Transfer-Encoding')):
             return self.answer({'error':i18n.tr('会话不可用，请通过启动窗口重新打开。',self.lang())},403)
         try:
             size=int(self.headers.get('Content-Length','-1'))
@@ -494,9 +550,18 @@ class Local(BaseHTTPRequestHandler):
             with s.lock:
                 if s.stopping:
                     raise Problem('已退出。')
-                result=api(s,self.path,raw,self.headers)
+                try:
+                    if s.team:
+                        s.trial.actor=s.team.audit_id(user)
+                    result=api(s,self.path,raw,self.headers)
+                finally:
+                    s.trial.actor=''
                 s.touched=time.monotonic()
-                self.answer(result)
+                if s.team and s.team.role(self.headers)=='entry':
+                    result=hide_matches(result)
+            if self.path=='/download':
+                return self.download(*result)
+            self.answer(result)
         except Problem as exc:
             self.answer(dict(error=str(exc)),400)
         except (BrokenPipeError,ConnectionResetError):
@@ -505,8 +570,26 @@ class Local(BaseHTTPRequestHandler):
             self.answer(dict(error='操作未完成，请检查文件是否完整、磁盘空间与目录权限。'),400)
 
 
-def serve(t,launch=True):
-    with Server(t) as s:
+def hide_matches(value):
+    # Do not mutate the shared report, or the reviewer would lose the matching names.
+    if isinstance(value,dict):
+        return {k:hide_matches(v) for k,v in value.items() if k!='matches'}
+    if isinstance(value,list):
+        return [hide_matches(item) for item in value]
+    return value
+
+
+def serve(t,launch=True,team=None,port=0):
+    with Server(t,team,port) as s:
+        if team:
+            print(f'Auto Download v{VERSION} · team / 团队 · 127.0.0.1:{s.server_port} · Ctrl+C',flush=True)
+            try:
+                s.serve_forever(poll_interval=.25)
+            finally:
+                s.stopping=True
+                with s.lock:
+                    pass
+            return
         link=s.origin+'/#'+s.key
         say('应付账款 · 本地只读试用。退出请点网页的退出按钮或按 Ctrl+C。')
         say('仅在本机使用，请勿转发此链接。')
@@ -550,19 +633,29 @@ def main():
     parser.add_argument('--sample',action='store_true',help='本地样本验收，不打开网页 / run the fictional samples without the web page')
     parser.add_argument('--version',action='version',version='Auto Download '+VERSION)
     parser.add_argument('--lang',choices=i18n.LANGS,help='控制台语言，默认英文 / console language, defaults to English')
+    parser.add_argument('--team-config',type=Path,help='Private identity gateway configuration / 内网身份网关配置')
+    parser.add_argument('--team-port',type=int,default=8765,help='Team loopback port / 团队服务本机端口')
     args=parser.parse_args()
+    team=None
+    if args.team_config:
+        if args.sample or not 1024<=args.team_port<=65535:
+            parser.error('Use team mode without --sample and with a port from 1024 to 65535.')
+        try:
+            team=Team(args.team_config)
+        except ValueError:
+            parser.error('Invalid private gateway configuration / 请检查团队配置与文件权限')
     CLI_LANG=args.lang or CLI_LANG
     os.umask(0o077)
     with acquire(args.state):
         t=Trial(args.out,args.state)
         try:
             if args.sample:
-                for sample in examples():
+                for sample in all_examples():
                     r=t.import_mail(sample.read_bytes(),'example',has_ocr(),True)
                     review,repeat=('待核','重复') if CLI_LANG=='zh' else ('to review','repeated')
                     print(sample.name,','.join(r['labels']),'PDF',len(r['filesMade']),review,int(r['needsReview']),repeat,r['repeated'])
             else:
-                serve(t,not args.no_browser)
+                serve(t,not args.no_browser,team,args.team_port)
         finally:
             t.close()
 

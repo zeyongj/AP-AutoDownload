@@ -11,7 +11,7 @@ import i18n
 
 HERE = Path(__file__).resolve().parent
 CJK = re.compile('[一-鿿]')
-MODULES = ['analyze.py', 'app.py', 'documents.py', 'graph_reader.py', 'ledger.py', 'store.py', 'worker.py']
+MODULES = ['analyze.py', 'app.py', 'documents.py', 'graph_reader.py', 'ledger.py', 'store.py', 'worker.py', 'review.py']
 # Calls whose text arguments reach the operator.
 MESSAGE_CALLS = {'append', 'Problem', 'ValueError', 'OSError', 'GraphError', '_Skip', 'SignInNeeded', 'auto_end', 'log', 'progress',
                  '_record', 'say', '_html', 'tr'}

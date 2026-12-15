@@ -12,3 +12,8 @@ __pycache__/
 *.sqlite3*
 *.eml
 *.pdf
+
+# Private gateway files and local review lists
+team*.json
+*.private.*
+*.csv
