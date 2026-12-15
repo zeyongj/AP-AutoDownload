@@ -53,6 +53,7 @@
         <li><a href="#en-installation">Installation</a></li>
       </ul>
     </li>
+    <li><a href="#en-docs">Documents (PDF)</a></li>
     <li>
       <a href="#en-usage">Usage</a>
       <ul>
@@ -143,6 +144,23 @@ AP AutoDownload is a local, read-only trial tool for an accounts payable mailbox
 
 ---
 
+<a id="en-docs"></a>
+## Documents (PDF)
+
+Plain-language documents for people who do not work with software. No technical background needed.
+
+| Document | English | Chinese |
+| --- | --- | --- |
+| Documentation: what it is and how it works | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Documentation_EN.pdf) | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Documentation_ZH.pdf) |
+| User manual: step by step | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_User-Manual_EN.pdf) | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_User-Manual_ZH.pdf) |
+| Report for management: benefits, controls, risks, next steps | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Report_for_Management.pdf) | |
+
+The sources are in `docs/src/`. After changing them or the version, rebuild with `python docs/build_pdfs.py`.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
 <a id="en-usage"></a>
 ## Usage
 
@@ -217,7 +235,7 @@ On Windows PowerShell:
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-113 tests cover analysis, PDF building, the ledger, the Microsoft Graph reader, and the Chinese/English interface. They run automatically on macOS, Windows and Ubuntu for every push. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+117 tests cover analysis, PDF building, the ledger, the Microsoft Graph reader, the Chinese/English interface, and the PDF documents (current version, no real email addresses). They run automatically on macOS, Windows and Ubuntu for every push. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ---
 
@@ -253,6 +271,7 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 | `ocr.m` | macOS Vision OCR helper |
 | `启动只读试用.command`, `启动只读试用.bat` | Launchers for macOS and Windows |
 | `IT-Graph.md`, `IT-Graph.zh-CN.md` | Microsoft 365 app registration request for IT (English, Chinese) |
+| `docs/` | Documentation, user manual and management report as PDFs; sources in `docs/src/`, built by `docs/build_pdfs.py` |
 | `README.md`, `README.zh-CN.md` | This guide in English and Chinese |
 | `example.eml`, `examples/` | Six fictional sample emails |
 | `test_*.py` | Tests |

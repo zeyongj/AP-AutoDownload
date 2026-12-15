@@ -9,6 +9,7 @@ All notable changes to AP AutoDownload. Versions follow [Semantic Versioning](ht
 - The inbox and all its subfolders are read, merged into one list in received-time order.
 - Weekly look-back: once a week one read also covers the last 7 days, to catch emails moved into a subfolder or dragged back into the inbox later. Emails already imported are not processed again.
 - Plain-language documentation, user manual (English and Chinese) and a summary report for management, as PDFs in `docs/`.
+- Tests that check the PDFs show the current version and that no file in the repository holds a real email address.
 
 ### Changed
 - Reads run in the background. The page stays usable during a read, including a 1000-email start-of-month batch and while waiting for the Microsoft sign-in. Only one read runs at a time; a timed read that falls due during another read waits a minute.

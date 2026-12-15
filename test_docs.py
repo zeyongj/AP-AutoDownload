@@ -1,0 +1,66 @@
+"""Checks on the published documents and on the repository as a whole."""
+import re, subprocess, unittest
+from pathlib import Path
+
+from pypdf import PdfReader
+
+import app
+
+ROOT = Path(__file__).resolve().parent
+PDFS = ['AP-AutoDownload_Documentation_EN.pdf', 'AP-AutoDownload_Documentation_ZH.pdf',
+        'AP-AutoDownload_User-Manual_EN.pdf', 'AP-AutoDownload_User-Manual_ZH.pdf',
+        'AP-AutoDownload_Report_for_Management.pdf']
+EMAIL = re.compile(r'[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)')
+SAFE = ('example.com', 'example.org', 'example.net', 'users.noreply.github.com', 'anthropic.com')
+SAFE_TLDS = ('.example', '.invalid', '.test', '.localhost')
+TEXT = {'.py', '.md', '.html', '.txt', '.yml', '.yaml', '.bat', '.command', '.m', '.eml', '.json', ''}
+
+
+def pdf_text(name):
+    return '\n'.join(page.extract_text() or '' for page in PdfReader(ROOT / 'docs' / name).pages)
+
+
+def repo_files():
+    try:
+        out = subprocess.run(['git', 'ls-files', '-z'], cwd=ROOT, capture_output=True, check=True).stdout
+        names = [n for n in out.decode('utf-8').split('\0') if n]
+    except (OSError, subprocess.CalledProcessError):
+        names = [str(p.relative_to(ROOT)) for p in ROOT.rglob('*') if p.is_file() and '.git' not in p.parts]
+    return [ROOT / n for n in names if (ROOT / n).is_file()]
+
+
+def unsafe_addresses(text):
+    bad = []
+    for m in EMAIL.finditer(text):
+        domain = m.group(1).lower().rstrip('.')
+        if not (domain in SAFE or domain.endswith(tuple('.' + d for d in SAFE)) or domain.endswith(SAFE_TLDS)):
+            bad.append(m.group(0))
+    return bad
+
+
+class Docs(unittest.TestCase):
+    def test_pdfs_exist_and_show_current_version(self):
+        for name in PDFS:
+            with self.subTest(pdf=name):
+                self.assertIn(app.VERSION, pdf_text(name), 'run: python docs/build_pdfs.py')
+
+    def test_pdfs_have_no_real_email_addresses(self):
+        for name in PDFS:
+            with self.subTest(pdf=name):
+                self.assertEqual(unsafe_addresses(pdf_text(name)), [])
+
+    def test_repository_has_no_real_email_addresses(self):
+        for path in repo_files():
+            if path.suffix.lower() not in TEXT:
+                continue
+            with self.subTest(file=path.name):
+                self.assertEqual(unsafe_addresses(path.read_text(encoding='utf-8', errors='ignore')), [])
+
+    def test_sources_exist_for_every_pdf(self):
+        build = (ROOT / 'docs' / 'build_pdfs.py').read_text(encoding='utf-8')
+        for name in PDFS:
+            self.assertIn(name, build)
+
+
+if __name__ == '__main__':
+    unittest.main()

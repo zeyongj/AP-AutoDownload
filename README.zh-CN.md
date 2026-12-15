@@ -53,6 +53,7 @@
         <li><a href="#zh-installation">安装</a></li>
       </ul>
     </li>
+    <li><a href="#zh-docs">文档（PDF）</a></li>
     <li>
       <a href="#zh-usage">使用方法</a>
       <ul>
@@ -143,6 +144,23 @@ AP AutoDownload 是一款在本机运行的应付账款邮件只读试用程序�
 
 ---
 
+<a id="zh-docs"></a>
+## 文档（PDF）
+
+为不做软件工作的人写的通俗文档，不需要任何技术背景。
+
+| 文档 | 中文 | 英文 |
+| --- | --- | --- |
+| 说明文档：它是什么、怎么工作 | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Documentation_ZH.pdf) | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Documentation_EN.pdf) |
+| 操作手册：逐步使用 | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_User-Manual_ZH.pdf) | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_User-Manual_EN.pdf) |
+| 管理层报告：收益、控制、风险和下一步 | | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Report_for_Management.pdf) |
+
+源文件在 `docs/src/`。修改源文件或版本号后，运行 `python docs/build_pdfs.py` 重新生成。
+
+<p align="right">(<a href="#readme-top">回到顶部</a>)</p>
+
+---
+
 <a id="zh-usage"></a>
 ## 使用方法
 
@@ -217,7 +235,7 @@ Windows PowerShell：
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-共 113 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取以及中英文界面。每次推送都会在 macOS、Windows 和 Ubuntu 上自动运行。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
+共 117 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取、中英文界面，以及 PDF 文档（版本号正确、没有真实邮箱地址）。每次推送都会在 macOS、Windows 和 Ubuntu 上自动运行。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
@@ -253,6 +271,7 @@ Windows PowerShell：
 | `ocr.m` | macOS Vision OCR 助手 |
 | `启动只读试用.command`、`启动只读试用.bat` | macOS 和 Windows 启动器 |
 | `IT-Graph.zh-CN.md`、`IT-Graph.md` | 给 IT 的 Microsoft 365 应用注册说明（中文、英文） |
+| `docs/` | 说明文档、操作手册和管理层报告的 PDF；源文件在 `docs/src/`，由 `docs/build_pdfs.py` 生成 |
 | `README.zh-CN.md`、`README.md` | 本说明的中文版和英文版 |
 | `example.eml`、`examples/` | 六封虚构样本邮件 |
 | `test_*.py` | 测试 |
