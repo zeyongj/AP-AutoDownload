@@ -4,6 +4,7 @@ Run python docs/build_demo.py after changing the UI or fixtures. All processing
 takes place in a disposable ledger with PDF generation on and OCR off. The HTML
 replays the local API in English and Chinese without a backend or browser storage.
 """
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -19,10 +20,10 @@ import app, i18n  # noqa: E402
 from store import Trial  # noqa: E402
 
 DEMO_OUT = 'AP-AutoDownload/test'
-SEARCH = ('Auto Download offline demo. Run 20 fictional accounts payable emails, check dashboard totals, '
+SEARCH = ('Auto Download offline demo. Run 26 fictional accounts payable emails, check dashboard totals, '
           'review invoice exceptions and browse the generated PDFs in English or Chinese.')
 NOTES = {
-    'en': {'banner': 'Demo · 20 fictional emails · PDF generation on, OCR off · No mailbox or file access',
+    'en': {'banner': 'Demo · 26 fictional emails · PDF generation on, OCR off · No mailbox or file access',
            'off': 'This action is disabled in the demo. In the local app it would {0}.',
            'graph': 'sign in to Microsoft 365 and read the selected mailbox',
            'auto': 'sign in and read the mailbox on a timer',
@@ -33,7 +34,7 @@ NOTES = {
            'stop': 'close the program. In the demo, just close the tab',
            'unavailable': 'This item is unavailable in the demo.',
            'repo': 'Source and download'},
-    'zh': {'banner': '演示版 · 20 封虚构邮件 · 已开启 PDF 生成，已关闭 OCR · 不访问邮箱或本地文件',
+    'zh': {'banner': '演示版 · 26 封虚构邮件 · 已开启 PDF 生成，已关闭 OCR · 不访问邮箱或本地文件',
            'off': '演示版里这个操作已关闭。在本地程序里，它会{0}。',
            'graph': '登录 Microsoft 365 并读取选定邮箱',
            'auto': '登录并按间隔定时读取邮箱',
@@ -56,7 +57,14 @@ def scrub(value, roots):
     return json.loads(text)
 
 
+# Pin the byte-exact fictional inbox. Refuse even a known filename if replaced.
+FIXTURES = 'd3bba0dfefa71cec2f1ff96e6915d5d3bde331b104751b091cda648f29d8a58a'
+
+
 def record():
+    payload = b''.join(hashlib.sha256(p.read_bytes()).digest() for p in app.all_examples())
+    if hashlib.sha256(payload).hexdigest() != FIXTURES:
+        raise ValueError('Review and re-pin changed fictional messages before building the public demo.')
     # Each JPEG is embedded only once, even when it occurs in two PDFs or source attachments.
     images, source_pages, pdf_pages = {}, {}, {}
 
@@ -83,12 +91,12 @@ def record():
             rec['outputs' + suffix] = outputs
 
         try:
-            rec = {'info': dict(call('/info'), ocr=False, session=[], settings={})}
+            rec = {'info': dict(call('/info'), ocr=False, demo=True, session=[], settings={})}
             snapshot('Before')
             rec['samples'] = [call('/sample', index=i, auto=True, ocr=False)
-                              for i in range(len(app.examples()))]
+                              for i in range(len(app.all_examples()))]
             snapshot('After')
-            rec['infoAfter'] = dict(call('/info'), ocr=False, settings={})
+            rec['infoAfter'] = dict(call('/info'), ocr=False, demo=True, settings={})
             rec['autoStatus'] = app.auto_status(server)
             for item in rec['outputsAfter']['items']:
                 for page in range(1, item['pages'] + 1):
@@ -141,6 +149,7 @@ window.fetch=(url,init={})=>{
       const items=(ran?d.outputsAfter:d.outputsBefore).items.filter(item=>item.name.toLowerCase().includes(term));
       return reply({total:items.length,items:items.slice(offset,offset+24),offset});
     }
+    case 'roster': return reply({names:['Starvale, Morgan']});
     case 'sample': {
       if(!Number.isInteger(arg.index)||!d.samples[arg.index])return missing();
       const sample=d.samples[arg.index], repeated=seen.has(sample.mid);
@@ -209,7 +218,7 @@ def build():
     ui = re.sub(r'\b(?:sessionStorage|localStorage)\.', 'demoStorage.', ui)
     ui = ui.replace("history.replaceState(null,'','/')", 'void 0')
     values = {'DATA': script_data(data), 'NOTES': script_data(NOTES),
-              'PAGES': script_data(pages).replace('/', r'\/')}
+              'PAGES': script_data(pages).replace('/', r'\u002f')}
     mock = re.sub(r'__(DATA|NOTES|PAGES)__', lambda match: values[match[1]], MOCK)
     meta = ('<title>Auto Download demo</title>\n<meta name="description" content="' + SEARCH + '">\n'
             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '

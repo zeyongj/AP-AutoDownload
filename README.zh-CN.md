@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.7.0][version-shield]][version-url]
+[![Version 0.8.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
@@ -26,7 +26,7 @@
   <h1 align="center">Auto Download</h1>
 
   <p align="center">
-    本机运行的应付账款邮件只读试用工具，为每张发票生成一份 PDF。
+    本机只读处理应付账款邮件，拆分发票、核对报销收据并生成 PDF。
     <br />
     <br />
     <a href="https://zeyongj.github.io/AP-AutoDownload/demo/"><strong>查看演示 »</strong></a>
@@ -40,11 +40,11 @@
 
 ---
 
-**[下载 v0.7.0](https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.7.0)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
+**[下载 v0.8.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.0/Auto-Download-v0.8.0.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
 
 ![使用虚构样本的 Auto Download 仪表盘](docs/dashboard.zh-CN.png)
 
-**首次试用**　双击对应平台启动器，在仪表盘点 **运行 20 封样本**。空台账应显示 20 封邮件、8 份 PDF、21 页和 7 封待复核。点最近生成的文件即可逐页查看，点待复核卡片进入异常队列。
+**首次试用**　启动本机程序，在仪表盘点 **运行 26 封样本**。空台账应显示 26 封邮件、10 份 PDF、29 页、11 封待复核，其中 1 封因薪资复核暂缓。打开成品可逐页查看并下载。
 
 <details>
   <summary>目录</summary>
@@ -67,6 +67,9 @@
     <li>
       <a href="#zh-usage">使用方法</a>
       <ul>
+        <li><a href="#zh-claims">核对申请表与收据</a>
+        <li><a href="#zh-payroll">薪资复核名单</a>
+        <li><a href="#zh-team">不接入 Microsoft 365 时使用网页版</a>
         <li><a href="#zh-language">界面语言</a></li>
         <li><a href="#zh-data">本地数据与输出</a></li>
         <li><a href="#zh-m365">稍后接入 Microsoft 365</a></li>
@@ -75,7 +78,7 @@
     </li>
     <li><a href="#zh-tests">运行测试</a></li>
     <li><a href="#zh-size">代码规模</a></li>
-    <li><a href="#zh-samples">20 封样本的验收结果</a></li>
+    <li><a href="#zh-samples">26 封样本的验收结果</a></li>
     <li><a href="#zh-files">项目文件</a></li>
     <li><a href="#zh-roadmap">路线图与限制</a></li>
     <li><a href="#zh-license">许可</a></li>
@@ -89,13 +92,14 @@
 <a id="zh-about"></a>
 ## 关于项目
 
-Auto Download 是一款在本机运行的应付账款邮件只读试用程序。它对供应商来信分类、按票拆分，并为每张发票生成一份 PDF，附上相关报价单、工单和原邮件正文。所有处理都在本机完成，界面是一个只在 `127.0.0.1` 上提供的小网页。
+Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，并检查申请表与收据。默认服务仅监听 `127.0.0.1`，本机导入无需连接邮箱。多人试用可另行配置[内网团队模式](#zh-team)。
 
 | 邮件内容 | 程序处理 |
 | --- | --- |
 | 发票 | 每张发票生成一份 PDF，以发票页开头 |
 | 发票 + 报价 + 工单 | 只有邮件或文件明确指向该发票时才关联支持文件 |
 | 一封邮件多张发票 | 每张发票一份 PDF，末尾都附完整邮件正文 |
+| 零用金、员工报销、支票申请 | 核对收据完整性、逐笔金额和总额，检查薪资复核名单 |
 | 对账单 / 付款查询 | 只显示分类结果，本版本不会转发 |
 | 损坏、加密或归属不明的附件 | 进入待复核，在人工决定前不生成 |
 | 重复邮件或重复发票 | 依据本机台账识别，不重复生成 PDF |
@@ -158,9 +162,9 @@ Auto Download 是一款在本机运行的应付账款邮件只读试用程序。
 <a id="zh-demo"></a>
 ## 演示
 
-[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.7.0/Auto-Download-demo.html)。演示仅回放虚构数据，不能连接邮箱、导入个人文件、发送邮件或写入归档。
+[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.0/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
 
-1. 运行 20 封样本，比较左侧复核数和仪表盘。累计邮件和 PDF 来自完整台账。本次待核仅统计当前会话。分类标签可重叠。
+1. 运行 26 封样本，比较左侧复核数和仪表盘。累计邮件和 PDF 来自完整台账。本次待核仅统计当前会话。分类标签可重叠。
 2. 在 **PDF 文件库** 搜索 `000817`。两家不同供应商用了同一票号，一张欧元，一张加元。点开后用左右键或翻页按钮查看原件和最后的邮件正文。
 3. 在 **复核工作台** 搜索 `AM-0058`，对照原件、重发和修订。重发关联已有文件，修订待核。切换语言不会翻译业务原文。
 
@@ -191,12 +195,41 @@ Auto Download 是一款在本机运行的应付账款邮件只读试用程序。
 ## 使用方法
 
 1. **启动。** Mac 上在 Finder 中打开程序文件夹，双击“启动只读试用.command”；Windows 11 上双击“启动只读试用.bat”。保留终端窗口。若浏览器没有自动打开，把终端显示的完整本地链接粘贴到本机浏览器。不要转发这个带有临时会话凭证的链接。
-2. **运行样本。** 在“导入邮件”点“运行样本”。在空台账中预期 20 封邮件、8 份 PDF、21 页、7 封待复核。样本完全虚构。已验收的同一批次会沿用已有文件。
+2. **运行样本。** 在“导入邮件”点“运行样本”。对照[26 封样本的验收结果](#zh-samples)检查每封邮件。重复运行同一批会沿用已有文件。
 3. **导入自己的邮件。** 点“选择本地邮件”或拖入 .eml 文件。每批 1 至 50 封，单封最大 32 MiB。一次只在一台电脑、一个实例运行。请将 .msg 等格式先在获准的本机应用中另存为原始 EML。
-4. **生成 PDF。** “生成试用 PDF”默认开启。没有识别警告、归属明确且必要字段完整的发票才会自动生成。可先关闭这个选项，只看分票建议。切换设置不会重跑曾经处理过的邮件。
+4. **生成 PDF。** “生成试用 PDF”默认开启。仅当资料完整、归属明确且无未解决的警告或暂缓时才会自动生成。申请类邮件还需通过[三项收据核对](#zh-claims)。关闭后可先复核再生成。切换设置不会重跑已处理的邮件。
 5. **复核。** 在“复核工作台”核对邮件头、正文、附件原页与页序。点击“核对与生成”编辑字段，或用“手动指定一张发票”处理未知版式。使用全信统一页码。若 1、2 是第一张发票的正反页，4 是报价，5 是工单，发票填 `1,2`，支持页填 `4,5`。正文会自动附上。明确共用的支持页可以被多张发票引用。
 6. **正文中的发票。** 如果发票直接写在正文内，打开“核对与生成”，展开“仅当发票写在邮件正文时展开”，清空发票原页编号，把原文的连续发票区块粘贴进去。程序先输出该区块，最后保留邮件头和完整文字。不得用一句普通附言替代缺失的发票。
 7. **退出。** 完成后点击导航栏的“退出”。仅关网页不会立即关闭后台进程，本机进程闲置约 60 分钟后退出（开着定时读取时不会自动退出）。正常退出会清理临时原信与附件。强制结束或断电可能留下操作系统临时文件。
+
+<a id="zh-claims"></a>
+### 核对申请表与收据
+
+收到**零用金（Petty Cash）**、**员工报销（Employee Reimbursement）**或**支票申请（Cheque Request）**时，在“复核工作台”打开邮件，对照原件查看三项自动检查的结果。
+
+| 检查项目 | 核对方法 |
+| --- | --- |
+| 收据是否齐全 | 按编号逐笔匹配表单明细和收据，核对预期张数。一页可能有多张收据。多出的收据或重复编号也需查明。 |
+| 逐笔金额是否相符 | 逐项比较申请金额和对应收据的同币种实付金额。两笔金额对调时，总额仍可能正确。 |
+| 申请总额是否准确 | 分别加总表单明细和收据实付金额，两者均须等于申请总额。 |
+
+扫描件可在**核对凭证**窗口切换和放大原图。原件存在明确差异时请索取更正件并重新导入。请分别录入表单明细和收据实付金额，标明编号与原页，再重新核对。缺件、混合币种或差额未查清时请暂缓。仅当申请表唯一明确、字段完整、三项检查均通过且无其他待核事项时，程序才会自动生成 PDF。成品依次包含申请表、收据和邮件正文。
+
+<a id="zh-payroll"></a>
+### 维护薪资复核名单
+
+1. 在“复核名单”按 `姓, 名 中间名` 粘贴，每行一人。复姓请在完整姓氏之后加逗号。新安装的名单为空。第 22 封样本用虚构姓名演示暂缓，不会把该姓名写入名单。
+2. 程序检查收款人、邮件头、正文、文件名和提取到的原页文字。即使金额完全吻合，匹配到姓名也会提示“请与薪资管理员核实”。转发内容中的同名人员可能与本次申请无关，请独立确认人员身份和付款途径。
+3. 薪资管理员确认后，勾选已核实并填写 3 至 80 个字符的内部核对编号。编号中请勿包含个人资料或薪酬信息。解除暂缓后仍需另行决定是否生成文件，付款审批另行办理。
+
+修改名单会重新检查当前会话中已分析的邮件。历史邮件需重新导入并点“重新分析”才能应用新名单。删除姓名不会解除已记录的暂缓。
+
+<a id="zh-team"></a>
+### 不接入 Microsoft 365 时使用网页版
+
+在本机浏览器即可导入获准导出的 `.eml`。需要多人共享仪表盘、历史记录、复核名单与 PDF 归档时，请参阅[内网团队试用指南](docs/TEAM.md#zh)。团队模式需要获批的 HTTPS 身份验证网关和一台有受限存储的主机。安装包不会自动部署服务。
+
+**同一工作区的所有成员都能查看当前邮件、附件、历史记录和已生成的 PDF。** 团队模式会把邮件传到内网主机。录入员（`entry`）可导入、核对、暂缓、预览及下载。复核员（`reviewer`）还可维护名单、解除暂缓及手动生成 PDF。团队模式禁用邮箱连接和样本运行。无权互看资料的团队请分设工作区。
 
 <a id="zh-language"></a>
 ### 界面语言（中文 / English）
@@ -210,13 +243,13 @@ Auto Download 是一款在本机运行的应付账款邮件只读试用程序。
 ### 本地数据与输出
 
 * **升级与隔离。** 启动前备份原台账和归档。新版本不搬动旧文件。沿用旧 `--state` 时原路径仍有效。首次运行样本会写入所选台账。真实测试和样本请使用不同的 `--state` 与 `--out`。切换个人 Microsoft 账户时也要分开存放。
-* **网页预览。** 在复核工作台或文件库点击成品。预览按台账标识请求，程序核对实际文件的 SHA-256 后返回单页图像。文件丢失、被替换或暂停时请先核对备份。累计生成数包含随后被暂停的历史件，不能当作已付款或已审批数量。
+* **预览与下载。** 在“复核工作台”或“PDF 文件库”打开成品，在预览窗口点“下载 PDF”。程序按台账中的 SHA-256 校验文件，暂停、丢失或被替换的文件无法下载。请保护浏览器另存的副本，后续暂缓无法撤回已下载的文件。仪表盘累计数含生成后暂缓的文件，不能用于统计已审批或已付款数量。
 * **输出目录。** 默认输出为项目内的 `test/` 目录，例如 `AP-AutoDownload/test`，点“打开文件夹”可直接查看。目录及台账应放在仅授权人员可访问的本机磁盘，并核实该目录未被云盘同步。程序不控制操作系统的同步、备份、默认浏览器插件及设备策略。
 * **文件名。** 按开票日、物业或购方、供应商、票号、币种、金额、业务键短摘要、版本排列，例如 `20261210_Harbour-Court-P017_Northline-Mechanical_NM-1048_CAD_1260.00_2157e927_R01.pdf`。无法判断的非关键字段可能显示 `NO-DATE`、`XXX`、`NA`。发票号中的前导零保留。PDF 名称含业务信息。
-* **台账。** `.state/history.sqlite3` 是持久台账，保留原信摘要、处理动作、归档路径、文件指纹、页码及状态，不会将完整原文和附件存入台账。不要删除或重置 `.state` 来解决重复问题。需连同 PDF 一并保护和备份。程序未自行加密磁盘，请使用组织批准的受限位置和设备加密。
+* **台账。** `.state/history.sqlite3` 是持久台账，保留原信摘要、处理动作、归档路径、文件指纹、页码及状态，不会将完整原文和附件存入台账。不要删除或重置 `.state` 来解决重复问题。需连同 PDF 一并保护和备份。程序未自行加密磁盘，请使用组织批准的受限位置和设备加密。 复核名单姓名和解除暂缓的核对编号以明文存入台账。请勿将台账、真实名单或下载件提交至代码仓库。
 * **防重。** 跨信防重使用购方、供应商、票号及附件和页次证据。字节相同的原信跳过自动分析。重发旧票会保留独立的邮件记录，证据一致时关联原文件，内容冲突暂停。重新扫描、不同法人简称等近似重发仍可能需要人工核查。
 * **出错与修复。** 程序不会覆盖现有文件，不会在重启后自动重跑暂停项。出现错误可点“暂缓此信”。修复后重新导入原信，点“重新分析”，检查后对单票选择“核对与生成”。原件本身损坏或加密时请提供完整、经授权可读的替换件。成品丢失或被修改时请先核查原归档记录。同号更正版在本版仅提示冲突，不能自动覆盖或生成新版本。
-* **PDF 内容。** PDF 先按顺序放入发票原页、报价、工单，再附邮件正文。输入附件按页渲染成图像，防止将源附件的活动内容带入成品，原附件的数字签名、交互表单和文字可选性不会保留。邮件正文用可选文字重新排版，优先用纯文本，HTML 仅提取文字，不加载外链图片，复杂表格、签名和内嵌图片可能无法完整还原。遇到缺字或关键资料缺失应核对原信并等候补件。
+* **PDF 内容。** 发票 PDF 先按顺序放入发票原页、报价、工单，再附邮件正文。输入附件按页渲染成图像，防止将源附件的活动内容带入成品，原附件的数字签名、交互表单和文字可选性不会保留。邮件正文用可选文字重新排版，优先用纯文本，HTML 仅提取文字，不加载外链图片，复杂表格、签名和内嵌图片可能无法完整还原。遇到缺字或关键资料缺失应核对原信并等候补件。
 * **支持的输入与文字识别。** 支持文本 PDF、常见单帧图片。Mac 有本地开发工具时启动器会编译 Apple Vision 识别助手。Windows 如已有可用的 `tesseract` 命令则调用该本机程序，缺省语言 `eng`，可设置 `AP_OCR_LANG`。识别扫描件时仍需人工确认。语音仅分类，不转写。嵌套邮件、口令保护、超限、Office 附件等交人工处理。每封上限 60 个附件、80 张源页，有转换时间和尺寸上限。
 
 <a id="zh-m365"></a>
@@ -265,7 +298,7 @@ Windows PowerShell：
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-自动化测试覆盖分析、PDF 装订、台账、Microsoft Graph 读取、中英文界面，以及 PDF 文档和演示（版本号正确、没有真实邮箱地址）。提交 PR、更新 main 或发布版本标签时，会在 macOS、Windows 和 Ubuntu 上自动运行。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
+自动化测试覆盖收据核对、薪资暂缓、团队权限、分析、PDF 装订、台账、Microsoft Graph 读取、中英文界面，以及 PDF 文档和演示（版本号正确、没有真实邮箱地址）。提交 PR、更新 main 或发布版本标签时，会在 macOS、Windows 和 Ubuntu 上自动运行。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
@@ -276,19 +309,19 @@ Windows PowerShell：
 
 | 类别 | 文件 | 行数 | 不含空行 |
 | --- | ---: | ---: | ---: |
-| 程序（Python） | 8 | 3,512 | 3,216 |
-| 界面（HTML、CSS、JavaScript） | 1 | 693 | 692 |
+| 程序（Python） | 12 | 4,481 | 4,096 |
+| 界面（HTML、CSS、JavaScript） | 1 | 1,126 | 1,124 |
 | macOS 文字识别（Objective-C） | 1 | 21 | 21 |
 | 启动器（macOS、Windows） | 2 | 115 | 113 |
-| 自动测试（Python） | 11 | 2,281 | 2,009 |
-| PDF、演示和样本生成（Python） | 4 | 725 | 640 |
-| 文档（Markdown） | 11 | 1,455 | 1,056 |
-| **程序合计** | **12** | **4,341** | **4,042** |
+| 自动测试（Python） | 17 | 3,175 | 2,806 |
+| PDF、演示和样本生成（Python） | 5 | 900 | 792 |
+| 文档（Markdown） | 12 | 1,792 | 1,293 |
+| **程序合计** | **16** | **5,743** | **5,354** |
 
 ---
 
 <a id="zh-samples"></a>
-## 20 封样本的验收结果
+## 26 封样本的验收结果
 
 | 输入 | 预期 |
 | --- | --- |
@@ -304,6 +337,12 @@ Windows PowerShell：
 | 13–15 | 收款资料变更、正文票、工单归属不清，均待核。 |
 | 16 | 对账单与发票同信，仅发票和邮件正文进入成品。 |
 | 17–20 | 币种含糊和缺页待核，贷项与语音仅分类。 |
+| 21 · PC-101 | 零用金，两张收据合计 CAD 23.10，生成 4 页 PDF。 |
+| 22 · ER-102 | 员工报销，CAD 54.60 核对无误，虚构姓名触发薪资复核暂缓。 |
+| 23 · CQ-103 | 支票申请，两张收据合计 CAD 59.85，生成 4 页 PDF。 |
+| 24 · PC-104 | 只收到两张中的一张，缺少 CAD 25.20 的收据。 |
+| 25 · ER-105 | CAD 26.25 和 42.00 对调，合计仍为 CAD 68.25，逐笔检查不通过。 |
+| 26 · CQ-106 | 收据合计 CAD 42.00，申请 CAD 43.00，总额相差 CAD 1.00。 |
 
 重复运行不增加 PDF。样本通过仅证明以上测试情形，不能推断真实供应商的识别准确率。首批真实来信建议先检查全部分票建议、税额、物业归属和正文完整性。
 
@@ -319,6 +358,10 @@ Windows PowerShell：
 | `i18n.py` | 界面和终端的中英文提示 |
 | `documents.py` | 邮件解析、附件、OCR、PDF 装订 |
 | `analyze.py` | 分类、分票、报价和工单匹配 |
+| `claims.py`、`review.py` | 识别申请、核对收据、处理人工复核 |
+| `payroll.py` | 薪资复核名单和姓名匹配 |
+| `team.py`、[`docs/TEAM.md`](docs/TEAM.md#zh) | 内网团队配置、角色和部署说明 |
+| `tools/build_claim_examples.py` | 生成第 21 至 26 封虚构样本 |
 | `store.py`、`ledger.py` | 处理流程、防重和 SQLite 台账 |
 | `graph_reader.py` | 只读 Microsoft Graph 来源 |
 | `worker.py` | 每个进程一个受限转换任务 |
@@ -327,7 +370,7 @@ Windows PowerShell：
 | `IT-Graph.zh-CN.md`、`IT-Graph.md` | 给 IT 的 Microsoft 365 应用注册说明（中文、英文） |
 | `docs/` | 说明文档、操作手册和管理层报告的 PDF；源文件在 `docs/src/`，由 `docs/build_pdfs.py` 生成 |
 | `README.zh-CN.md`、`README.md` | 本说明的中文版和英文版 |
-| `example.eml`、`examples/` | 20 封虚构样本邮件 |
+| `example.eml`、`examples/` | 26 封虚构样本邮件 |
 | `test_*.py` | 测试 |
 
 <p align="right">(<a href="#readme-top">回到顶部</a>)</p>
@@ -340,7 +383,9 @@ Windows PowerShell：
 - [x] 每张发票一份 PDF，附报价、工单和邮件正文
 - [x] 本机台账与防重
 - [x] 中英文界面
-- [x] 20 封虚构样本验收通过
+- [x] 26 封虚构样本验收通过
+- [x] 申请表与收据三项核对、薪资复核名单和成品下载
+- [ ] 在获批的内网环境验证团队访问权限与备份恢复
 - [ ] 用真实供应商版式测试
 - [ ] 用真实租户测试 Microsoft 365 登录
 - [ ] Windows 实机验收
@@ -361,7 +406,7 @@ Windows PowerShell：
 <a id="zh-contact"></a>
 ## 联系方式
 
-Zeyong Jin · [@zeyongj](https://github.com/zeyongj)
+[@zeyongj](https://github.com/zeyongj)
 
 项目地址：[https://github.com/zeyongj/AP-AutoDownload](https://github.com/zeyongj/AP-AutoDownload)
 
@@ -381,8 +426,8 @@ Zeyong Jin · [@zeyongj](https://github.com/zeyongj)
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.7.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.7.0
+[version-shield]: https://img.shields.io/badge/version-0.8.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.8.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

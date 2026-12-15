@@ -4,34 +4,37 @@
 
 ## Start locally
 
-1. Open the installed program folder. Double-click the **.command** launcher on macOS or the **.bat** launcher on Windows. Leave the terminal window open.
-2. Your browser opens **Dashboard**. If it does not, paste the full link from the terminal into your browser. Keep the link private. It contains a temporary access key.
-3. Use **中文** or **EN** to change languages. Open **Import email** and check the output folder before you import anything.
+1. Start **.command** on macOS or **.bat** on Windows. Leave the terminal open.
+2. If **Dashboard** does not open, paste the terminal link into your browser. Keep the link private.
+3. Use **中文** or **EN** to change languages. Check the output folder on **Import email**.
 
-> This trial can create PDFs and local records. It cannot send or forward mail, mark it as read, move it, delete it, approve an invoice or make a payment.
+> The trial creates PDFs and records. It cannot change or send mail, approve invoices or make payments.
 
-## Run the fictional mailbox
+## Import and download without a mailbox connection
 
-On **Import email**, enable PDF creation and select **Run samples**. No Microsoft sign-in is required. With a fresh ledger and empty output folder, check the following before making manual changes.
+1. Use an authorized computer. The public demo only replays fictional messages.
+2. Drag up to 50 **.eml** files onto **Import email** or use the file picker. Each file can be up to 32 MiB. Turn off PDF creation if you want to inspect each suggestion first.
+3. Check the output in **Review** or **PDF library**. Open the preview and use **Download PDF** for a copy. Protect downloaded copies as carefully as the original archive.
 
-| Screen | Expected result |
+The local **test** folder is beside app.py. Check it with **Open folder**. Use separate **--out** and **--state** paths for training and live data. Changing only the output folder preserves the ledger.
+
+**Private team pilot.** Use the approved internal site. Files go to a shared host. All members can see active mail, attachments, history and PDFs. Ask a reviewer to edit the list, release holds or generate manually. Mailbox access and samples are disabled in team mode.
+
+## Try the examples
+
+With a fresh test ledger, enable PDF creation and choose **Run 26 samples** on the dashboard. Local imports and samples do not require Microsoft sign-in.
+
+| Find this example | What to check |
 | --- | --- |
-| Dashboard | 20 distinct emails, 8 generated PDFs and 21 pages across those PDFs. |
-| Review | 7 emails need attention. One email can contain several invoices. |
-| PDF library | Search for 000817. Two suppliers use that number, one in CAD and one in EUR. |
-| Review | Search for AM-0058. The resend links to the original. The revised amount needs a decision. |
+| 000817 | Two suppliers share a number. Check the CAD and EUR files. |
+| AM-0058 | One resend links to a prior file. A revised amount needs a decision. |
+| PC-101 and ER-102 | Both balance. Only the first should create a PDF. The second triggers a training hold. |
 
-Run the samples again. The same ledger should still show 8 PDFs. If you already imported samples or other emails, your totals may differ.
-
-## Import local files
-
-Drag up to 50 **.eml** files onto **Import email** or use the file picker. Each file can be up to 32 MiB. Turn off PDF creation to inspect the emails first. Local imports do not contact Microsoft.
-
-The default output is **test** beside app.py, for example AP-AutoDownload/test. Use **Open folder** to confirm the location. For a separate trial, IT can specify both **--out** and **--state** at startup. Changing only the output folder keeps the same duplicate history.
+Expect 26 emails, 10 PDFs, 29 pages and 11 emails for review, including one payroll hold. Run the samples again and confirm no additional PDFs appear.
 
 ---
 
-## Review an email
+## Review an invoice email
 
 1. In **Review**, filter by **Needs review** or search by subject, sender or invoice number. Select an email and expand its body and attachment list.
 2. Open each source page. Compare the buyer, supplier, invoice number including leading zeros, invoice date, currency, tax and total with the original. Check that all pages are present.
@@ -56,7 +59,38 @@ Check the page order, tick the confirmation box and click **Generate**. Repeat f
 
 Open **PDF library**, search by file name or invoice number, then select a PDF and page through it. The invoice goes first, followed by its supporting documents and the email text. Compare the result with the originals, especially when one email contains multiple invoices.
 
-File names include the date, property or buyer, supplier, invoice number, currency, amount, short code and revision. If preview is blocked because a file is missing or changed, check **History** and ask IT to reconcile it with the original archive. Do not replace the file by hand.
+Invoice file names include the date, property or buyer, supplier, invoice number, currency, amount, short code and revision. For a missing or changed file, check **History** and ask IT to reconcile it with the archive. Do not replace the file by hand.
+
+---
+
+## Review a request and its receipts
+
+Use this workflow for **Petty Cash**, **Employee Reimbursement** and **Cheque Request**. Keep each request together. Inspect the form, the receipts and the full email in that order.
+
+| Check | What the reviewer should confirm |
+| --- | --- |
+| All receipts included | Match each form line to a distinct receipt reference. A page can hold multiple receipts. Investigate missing, extra, repeated or unreadable evidence. |
+| Amounts match | Compare each line with its own receipt total in the same currency. Two differences can cancel out in the overall sum. |
+| Reimbursement total | Add the lines and the receipts separately. Compare both sums with the amount requested. Keep an unclear or unsupported amount on hold. |
+
+For a scan, inspect the source pages. Enter the form rows and the actual receipt amounts independently. Include the receipt references and source pages. Check every entry against the image before confirming. Never invent a missing receipt, copy the claimed amount to make a line balance or assume that an email asking for approval grants it.
+
+## Maintain the review list
+
+1. **Review list** starts empty. Paste one person per line in **Last, First** order. Include middle names if available. Removing a name leaves existing holds in place.
+2. If **Check with payroll administrator** appears, pause the request. Confirm the person's identity and payment route with payroll, even if all three checks pass.
+3. If payroll clears the case, enter an internal reference and explicitly confirm the check. Avoid salary data or personal details in the reference. Leave unresolved cases on hold.
+
+## Practice with the six requests
+
+| Sample | Expected outcome |
+| --- | --- |
+| 21 / PC-101 | Two receipts total CAD 23.10. Check the finished package. |
+| 22 / ER-102 | CAD 54.60 balances. A fictional name triggers the payroll hold. |
+| 23 / CQ-103 | Two receipts total CAD 59.85. Check the finished package. |
+| 24 / PC-104 | Only one receipt is present. Request the missing CAD 25.20 receipt. |
+| 25 / ER-105 | CAD 26.25 and 42.00 are swapped. The total still equals CAD 68.25. |
+| 26 / CQ-106 | Receipts add to CAD 42.00. The form requests CAD 43.00. |
 
 ---
 
@@ -87,4 +121,4 @@ With IT approval, choose an interval of 5, 10, 15, 30 or 60 minutes. Confirm con
 
 **History** shows recent local activity. Record unresolved items before exiting. Click **Exit** and confirm. Closing just the tab can leave the program running. On normal exit, the app removes temporary mail copies and retains PDFs, settings and the local ledger.
 
-The review list belongs to the current session. To see original pages again, import the same .eml and choose **Re-analyze** if needed. Keep original emails under your organization's retention policy. Send installation or access problems to IT without sharing the session link or financial documents.
+The email queue belongs to the current session. The payroll review list stays in the local ledger. To see original pages again, import the same .eml and choose **Re-analyze** if needed. Keep original emails under your organization's retention policy. Send installation or access problems to IT without sharing the session link or financial documents.

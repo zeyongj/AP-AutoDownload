@@ -11,12 +11,10 @@ import sys
 import tempfile
 import unicodedata
 from ledger import Ledger
+from review import ReviewPolicy, Problem, fingerprint, ready
 
 HERE=Path(__file__).resolve().parent
 MAX=32*1024**2
-
-class Problem(Exception):
-    pass
 
 def digest(s):
     return hashlib.sha256(s if isinstance(s,bytes) else s.encode('utf8')).hexdigest()
@@ -77,6 +75,10 @@ def needs_review(report):
     made=report.get('filesMade',[])
     if report.get('errors') or any(f['review']=='WAIT' for f in made):
         return True
+    if report.get('payrollHold'):
+        return True
+    if report.get('claim'):
+        return not (made or report.get('claimLinked'))
     invoice_pages=[json.loads(f['inv_ids']) for f in made]
     if any(not (inv.get('accepted') or inv.get('result') or inv['pages'] in invoice_pages)
            for inv in report.get('invoices',[])):
@@ -89,7 +91,7 @@ def needs_review(report):
                 and len(report['files'])==len({p['part'] for p in pages}))
 
 
-class Trial:
+class Trial(ReviewPolicy):
     def __init__(self,out,state):
         self.out=Path(out).resolve()
         self.state=Path(state).resolve()
@@ -99,6 +101,7 @@ class Trial:
         self.live={}
         self.ledger=Ledger(self.state/'history.sqlite3')
         self.db=self.ledger.db
+        self.actor=''
         self.db.executescript("""
           CREATE TABLE IF NOT EXISTS summaries(mid TEXT PRIMARY KEY, info TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS activity(
@@ -127,6 +130,7 @@ class Trial:
              batch INTEGER PRIMARY KEY REFERENCES graph_batches(batch), scope TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS mailbox_state(key TEXT PRIMARY KEY, value TEXT NOT NULL);
         """)
+        self.setup_review()
         self.ledger.recover()
 
     # Mailbox batches: every message the mail service lists gets exactly one recorded outcome.
@@ -315,6 +319,8 @@ class Trial:
         self.cache.cleanup()
 
     def log(self,mid,action,info=''):
+        if self.actor:
+            info=f'[{self.actor}] {info}'
         with self.db:
             self.db.execute('INSERT INTO activity(mid,action,info) VALUES (?,?,?)',(mid,action,info[:400]))
 
@@ -340,7 +346,7 @@ class Trial:
             SELECT l.value label,count(DISTINCT s.mid) n
             FROM summaries s,json_each(s.info,'$.labels') l
             GROUP BY l.value ORDER BY n DESC,label""")
-        return dict(counts,mail=mail,labels=[dict(r) for r in labels],
+        return dict(counts,mail=mail,claims=self.review_totals(),labels=[dict(r) for r in labels],
                     recent=self.outputs(limit=5)['items'])
 
     def outputs(self,search='',offset=0,limit=24):
@@ -350,34 +356,40 @@ class Trial:
         total=self.db.execute("SELECT count(*) "+clause,(search.strip(),)).fetchone()[0]
         rows=self.db.execute("""
             SELECT o.key id,o.base name,o.n pages,substr(o.mid,1,10) source,
-                   coalesce(d.status,'') review
+                   CASE WHEN EXISTS(SELECT 1 FROM payroll_cases pc WHERE pc.mid=o.mid AND pc.held=1) THEN 'PAYROLL' ELSE coalesce(d.status,'') END review
             """+clause+" ORDER BY o.rowid DESC LIMIT ? OFFSET ?",(search.strip(),limit,offset))
         return dict(total=total,items=[dict(r) for r in rows],offset=offset)
 
-    def pdf_page(self,key,page):
+    def verified_output(self,key,page=None):
         """Render a bounded, verified snapshot. The web client cannot supply a path."""
         if not isinstance(key,str) or not re.fullmatch(r'[a-f0-9]{64}',key):
             raise Problem('无效记录。')
         row=self.db.execute("SELECT o.mid,o.n,j.digest,j.target,d.status "+self._FINISHED+
                             " AND o.key=?",(key,)).fetchone()
-        if not row or row['status']=='WAIT':
+        if not row or row['status']=='WAIT' or self.payroll_held(row['mid']):
             raise Problem('成品不可用，请核实原归档件。')
-        if type(page) is not int or not 1<=page<=row['n']:
+        if page is not None and (type(page) is not int or not 1<=page<=row['n']):
             raise Problem('预览页码无效。')
         target=Path(row['target'])
+        try:
+            if target.is_symlink() or not target.is_file():
+                raise OSError
+            with target.open('rb') as source:
+                data=source.read(128*1024**2+1)
+            if len(data)>128*1024**2 or digest(data)!=row['digest']:
+                raise OSError
+        except OSError:
+            self.ledger.pause(row['mid'],key,'成品核验失败')
+            self.log(row['mid'],'成品核验失败',target.name)
+            raise Problem('成品不可用，请核实原归档件。') from None
+        return target.name,data
+
+    def pdf_page(self,key,page):
+        if type(page) is not int:
+            raise Problem('预览页码无效。')
+        _,data=self.verified_output(key,page)
         with tempfile.TemporaryDirectory(dir=self.cache.name) as temp:
             folder=Path(temp)
-            try:
-                if target.is_symlink() or not target.is_file():
-                    raise OSError
-                with target.open('rb') as source:
-                    data=source.read(128*1024**2+1)
-                if len(data)>128*1024**2 or digest(data)!=row['digest']:
-                    raise OSError
-            except OSError:
-                self.ledger.pause(row['mid'],key,'成品核验失败')
-                self.log(row['mid'],'成品核验失败',target.name)
-                raise Problem('成品不可用，请核实原归档件。') from None
             (folder/'verified.pdf').write_bytes(data)
             invoke(folder,'output',page=page)
             return (folder/'preview.jpg').read_bytes()
@@ -390,7 +402,7 @@ class Trial:
     def generated(self,mid):
         return [dict(r) for r in self.db.execute("""
             SELECT o.key id,base name,inv_ids,support,n pages,j.phase,
-               coalesce(d.status,'') review
+               CASE WHEN EXISTS(SELECT 1 FROM payroll_cases pc WHERE pc.mid=o.mid AND pc.held=1) THEN 'PAYROLL' ELSE coalesce(d.status,'') END review
               FROM outputs o JOIN jobs j ON j.business_key=o.key
               LEFT JOIN decisions d ON d.business_key=o.key AND d.mail_id=o.mid
               WHERE o.mid=? AND j.phase='DONE'
@@ -400,6 +412,7 @@ class Trial:
         if mid not in self.live:
             raise Problem('该记录已退出本次会话，请重新导入原邮件。')
         r=self.live[mid]
+        r['payrollHold']=self.payroll_held(mid)
         r['filesMade']=self.generated(mid)
         if any(v['review']=='WAIT' for v in r['filesMade']):
             msg='成品已丢失或被外部修改，请核实原归档件。'
@@ -431,6 +444,9 @@ class Trial:
             old=self.db.execute('SELECT info FROM summaries WHERE mid=?',(mid,)).fetchone()
             if old:
                 stored=json.loads(old[0])
+                # The original analysis summary predates any manual decision.
+                if self.db.execute("SELECT 1 FROM claim_cases WHERE mid=? AND status='filed'",(mid,)).fetchone():
+                    stored['warnings']=0
                 (path/'mail.eml').write_bytes(raw)
                 r=dict(mid=mid,headers={'Subject':'已登记的原信 · '+mid[:10]},body='',files=[],notes=['按原信摘要跳过重复分析。如需核对原页，可点“重新分析”。'],pages=[],
                        warnings=['先前有待核项，请重新分析后人工处理。'] if stored['warnings'] else [],
@@ -445,7 +461,11 @@ class Trial:
             r=dict(headers={'Subject':'未能解析 · '+mid[:10]},body='',files=[],notes=[],pages=[],
                    warnings=[str(exc)],labels=['UNKNOWN'],invoices=[],fatal=True)
         r.update(mid=mid,repeated=not fresh,errors=[],prior=False)
+        r.pop('screenText',None)
+        self._drafts.pop(mid,None)
         self.live[mid]=r
+        r['exampleHold']=source=='example' and (r.get('claim') or {}).get('number')=='ER-102'
+        self.check_names(r)
         for v in r['invoices']:
             if not v.get('buyer'):
                 v['warnings'].append('未确认购方法人，请核实后填写。')
@@ -454,7 +474,15 @@ class Trial:
         self.log(mid,'已分析','、'.join(r['labels'])+' · '+str(len(r['invoices']))+' 张发票候选')
         if force:
             self._restore_links(r)
-        if auto and not force and not r.get('fatal'):
+        claim=r.get('claim')
+        if claim:
+            self.register_claim(r,claim,'analysis')
+        if auto and not force and not r.get('fatal') and not r.get('payrollHold'):
+            if claim and ready(claim) and not r['warnings']:
+                try:
+                    self.publish_claim(mid)
+                except Problem as exc:
+                    r['errors'].append(str(exc))
             for inv in r['invoices']:
                 if r['warnings'] or inv['warnings'] or not inv['pages']:
                     continue
@@ -464,6 +492,8 @@ class Trial:
                     r['errors'].append(str(exc))
         status=info_for_record(r)
         status['warnings']+=len(r['errors'])+sum(bool(i['warnings']) for i in r['invoices'])
+        if (claim or r['payrollHold']) and needs_review(self.get(mid)):
+            status['warnings']=max(1,status['warnings'])
         with self.db:
             self.db.execute('INSERT OR REPLACE INTO summaries VALUES (?,?)',(mid,json.dumps(status)))
         if status['warnings']:
@@ -489,6 +519,11 @@ class Trial:
             WHERE d.mail_id=? AND d.status='DUPLICATE' AND j.phase='DONE'""",(r['mid'],))}
         if not links:
             return
+        if r.get('claim'):
+            # The same source bytes already have a confirmed link. Verify its owner again.
+            r['claimLinked']=any(not self.payroll_held(job['mail_id']) and self.ledger.verify(job)
+                                 for job in links.values())
+            return
         for inv in r['invoices']:
             if not inv['pages']:
                 continue
@@ -507,6 +542,16 @@ class Trial:
 
     def publish(self,mid,d,manual=True):
         r=self.get(mid)
+        if r.get('claim'):
+            raise Problem('请通过申请复核流程核对收据。')
+        if isinstance(d,dict) and self.check_names(r,str(d.get('vendor',''))):
+            raise Problem('请联系薪资管理员核实。')
+        return self._publish(mid,d,manual)
+
+    def _publish(self,mid,d,manual,claim=None):
+        r=self.get(mid)
+        if r['payrollHold']:
+            raise Problem('请联系薪资管理员核实。')
         if not isinstance(d,dict) or r.get('fatal') or r.get('prior'):
             raise Problem('请先完成原件分析。')
         keys=('number','vendor','buyer','date','amount','currency','property')
@@ -541,6 +586,8 @@ class Trial:
         if manual and d.get('confirm') is not True:
             raise Problem('请确认票据字段和附件归属。')
         key,evidence=self._identity(r,fields,inv,support,body)
+        if claim:
+            evidence=fingerprint([evidence,norm(claim['payee']),claim['lines'],claim['receipts']])
         fingerprints=[digest(r['pages'][v-1]['sha']+'|'+str(r['pages'][v-1]['page'])) for v in inv]
         if body:
             fingerprints.append(digest('body|'+norm(body)))
@@ -558,7 +605,12 @@ class Trial:
               slug(fields['vendor'],26),slug(fields['number'],30),fields['currency'] or 'XXX',
               fields['amount'] or 'NA',key[:8],'R01.pdf'])
         target=self.out/name
+        # Equal amounts on the same day for two different employees are common.
+        # Keep names out of filenames and duplicate indexes.
         dups=dup_values(fields)
+        if claim:
+            identity=fingerprint(norm(claim['payee']))
+            dups=[(k, v+'|'+identity if k=='amount' else v) for k,v in dups]
         for kind,value in dups:
             prior=self.db.execute("""SELECT x.name FROM dup_index x JOIN jobs j ON j.business_key=x.business_key
                        WHERE x.kind=? AND x.value=? AND x.business_key!=? AND j.phase='DONE'""",
@@ -576,7 +628,7 @@ class Trial:
         status=self.ledger.reserve(mid,key,evidence,target)
         if status=='DONE' or status=='DUPLICATE':
             job=self.ledger._job(key)
-            if job['phase']!='DONE' or self.ledger._hold(job['mail_id'],key)=='WAIT':
+            if job['phase']!='DONE' or self.payroll_held(job['mail_id']) or self.ledger._hold(job['mail_id'],key)=='WAIT':
                 raise Problem('原成品仍在等待核实，无法确认已归档。')
             original=Path(job['target']).name
             self.log(mid,'关联已有文件',original)
