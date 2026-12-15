@@ -30,6 +30,13 @@ _INBOX = "/v1.0/me/mailFolders/inbox/messages"
 _MESSAGE_ID = re.compile(r"[A-Za-z0-9_+/-]+={0,2}")
 _MAX_MESSAGES = 50
 _TIMEOUT = 45
+_SELECT = "id,receivedDateTime"
+_STAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
+CAP = 500  # 单次“上次之后”读取的安全上限，超出时如实报告，不静默丢弃
+_ATTEMPTS = 4  # 首次请求加 3 次自动重试
+_RETRY_CODES = {429, 500, 502, 503, 504}
+_MAX_WAIT = 120
+_sleep = time.sleep
 
 
 class GraphError(RuntimeError):
@@ -38,6 +45,22 @@ class GraphError(RuntimeError):
 
 class _Skip(GraphError):
     pass
+
+
+class _Transient(GraphError):
+    """限流、服务暂不可用或网络中断：可以等待后重试。"""
+
+    def __init__(self, text, wait=None):
+        super().__init__(text)
+        self.wait = wait
+
+
+def _retry_after(headers):
+    try:
+        value = int(str((headers or {}).get("Retry-After", "")).strip())
+    except (TypeError, ValueError, AttributeError):
+        return None
+    return min(max(value, 0), _MAX_WAIT)
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -123,10 +146,17 @@ def _begin_login(authority, client, scope, challenge, progress):
     return redirect, result["code"]
 
 
-def _page_params(query, limit=None):
-    """允许固定排序与字段、有限条数及由 Graph 提供的分页位置。"""
+def _filter_ok(value, since=None):
+    prefix = "receivedDateTime ge "
+    if not value.startswith(prefix) or not _STAMP.fullmatch(value[len(prefix):]):
+        return False
+    return since is None or value == prefix + since
+
+
+def _page_params(query, limit=None, since=None):
+    """允许固定排序与字段、有限条数、可选的收件时间下限及由 Graph 提供的分页位置。"""
     try:
-        pairs = parse_qs(query, strict_parsing=True, keep_blank_values=True, max_num_fields=5)
+        pairs = parse_qs(query, strict_parsing=True, keep_blank_values=True, max_num_fields=6)
     except ValueError:
         return None
     if any(len(v) != 1 or not v[0] for v in pairs.values()):
@@ -135,10 +165,19 @@ def _page_params(query, limit=None):
     top = str(limit) if limit is not None else values.get("$top", "")
     if not re.fullmatch(r"[1-9][0-9]?", top) or int(top) > _MAX_MESSAGES:
         return None
-    fixed = {"$select": "id", "$orderby": "receivedDateTime desc", "$top": top}
+    window = "$filter" in values or since is not None
+    if window:
+        lower = values.pop("$filter", "")
+        if not _filter_ok(lower, since):
+            return None
+    # 按时间下限读取时从最早的开始，达到上限后下次可以从读到的位置继续。
+    order = "receivedDateTime asc" if window else "receivedDateTime desc"
+    fixed = {"$select": _SELECT, "$orderby": order, "$top": top}
     for key, value in fixed.items():
         if values.pop(key, value if limit is not None else None) != value:
             return None
+    if window:
+        fixed["$filter"] = lower
     if values and set(values) not in ({"$skip"}, {"$skiptoken"}):
         return None
     if "$skip" in values and not re.fullmatch(r"[0-9]{1,12}", values["$skip"]):
@@ -186,7 +225,7 @@ def _read(req, maximum, *, mime=False):
                     raise _Skip("原信大于 32 MiB，已跳过，需人工核对。")
                 raise GraphError("邮件服务返回的元数据超过本机限制。")
             if expected is not None and len(data) != expected:
-                raise GraphError("连接中断，未处理不完整的邮件数据。")
+                raise _Transient("连接中断，未处理不完整的邮件数据。")
             if mime and (not data or data.lstrip()[:1] in (b"{", b"[")):
                 raise _Skip("未返回有效的 MIME 原信，需人工核对。")
             return data
@@ -199,6 +238,11 @@ def _read(req, maximum, *, mime=False):
             raise GraphError("登录验证未通过，请核对租户、客户端 ID、桌面回调与授权配置。") from None
         if code == 404 and mime:
             raise _Skip("原信已移走或不可读取，需人工核对。") from None
+        if code in _RETRY_CODES:
+            wait = _retry_after(getattr(exc, "headers", None))
+            text = ("邮件服务暂时限流，请稍后手动重试。" if code == 429 else
+                    f"邮件服务返回 HTTP {code}，本批读取已停止。")
+            raise _Transient(text, wait) from None
         msg = {
             401: "授权无效或已过期，请重新登录。",
             403: "账户未获只读权限，请核对本人邮箱的 Mail.Read 委托授权。",
@@ -207,7 +251,23 @@ def _read(req, maximum, *, mime=False):
         }
         raise GraphError(msg.get(code, f"邮件服务返回 HTTP {code}，本批读取已停止。")) from None
     except (OSError, HTTPException, URLError, ValueError):
-        raise GraphError("连接失败或响应不完整，请检查网络和本机证书设置。") from None
+        if login:
+            raise GraphError("连接失败或响应不完整，请检查网络和本机证书设置。") from None
+        raise _Transient("连接失败或响应不完整，请检查网络和本机证书设置。") from None
+
+
+def _patient(read, on_retry=None):
+    """对暂时性错误自动重试：遵从 Retry-After，否则 2、4、8 秒退避。仍失败时抛出最后的错误。"""
+    for attempt in range(1, _ATTEMPTS + 1):
+        try:
+            return read()
+        except _Transient as exc:
+            if attempt == _ATTEMPTS:
+                raise GraphError(str(exc)) from None
+            wait = exc.wait if exc.wait is not None else 2 ** attempt
+            if on_retry:
+                on_retry(attempt, wait, str(exc))
+            _sleep(wait)
 
 
 def _json(req):
@@ -257,21 +317,24 @@ def _id(value):
     return quote(value, safe="")
 
 
-def _items(token, limit):
+def _items(token, top, since=None, on_retry=None):
     base = _GRAPH + _INBOX
-    query = {"$select": "id", "$orderby": "receivedDateTime desc", "$top": limit}
+    query = {"$select": _SELECT, "$orderby": "receivedDateTime desc", "$top": top}
+    if since is not None:
+        query["$orderby"] = "receivedDateTime asc"
+        query["$filter"] = "receivedDateTime ge " + since
     url = base + "?" + urlencode(query)
     seen = set()
     for _ in range(64):
         if url in seen:
             raise GraphError("邮件服务返回重复分页，已停止读取。")
         seen.add(url)
-        info = _json(_get(url, token))
+        info = _patient(lambda: _json(_get(url, token)), on_retry)
         rows = info.get("value")
         if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
             raise GraphError("邮件列表格式异常。")
-        yield from rows
         nxt = info.get("@odata.nextLink")
+        yield from ((row, nxt is None and i == len(rows) - 1) for i, row in enumerate(rows))
         if nxt is None:
             return
         if not isinstance(nxt, str) or len(nxt) > 16384:
@@ -284,7 +347,7 @@ def _items(token, limit):
             valid = False
         if not valid:
             raise GraphError("分页链接超出指定邮箱范围，已停止。")
-        params = _page_params(target.query, limit)
+        params = _page_params(target.query, top, since)
         if params is None:
             raise GraphError("分页参数偏离本人收件箱最新邮件的读取范围。")
         # 仅采用分页位置，其余字段、时间顺序和地址由本机重新指定。
@@ -292,17 +355,29 @@ def _items(token, limit):
     raise GraphError("已达到本地分页限制，请缩小范围。")
 
 
+def _stamp(row):
+    value = row.get("receivedDateTime")
+    if isinstance(value, str):
+        value = re.sub(r"\.[0-9]+Z$", "Z", value)
+        if _STAMP.fullmatch(value):
+            return value
+    return None
+
+
 def fetch(tenant: str, client: str, mailbox: str, limit: int,
-          progress: Callable[[str], None], *,
-          on_listed: Callable[[list[str]], None] | None = None,
-          on_skip: Callable[[str, str], None] | None = None) -> Iterator[tuple[str, bytes]]:
-    """按收件时间倒序逐封产出 (Graph ImmutableId, 原始 MIME)。
+          progress: Callable[[str], None], *, since: str | None = None, cap: int = CAP,
+          on_listed: Callable[[list[str], dict], None] | None = None,
+          on_skip: Callable[..., None] | None = None,
+          on_retry: Callable[[int, int, str], None] | None = None) -> Iterator[tuple[str, bytes]]:
+    """逐封产出 (Graph ImmutableId, 原始 MIME)。
 
     仅限商业公有云工作账户本人收件箱。mailbox 必须为空字符串。
-    limit 为 1–50，跳过的邮件也占此配额。未知网络状态不自动重试。
-    progress 仅接收不含邮件和账户数据的简短状态。
-    on_listed 在下载前收到本批列出的全部标识，on_skip 收到每封跳过邮件的标识和原因，
-    便于调用方为每封邮件记录结果并对账。
+    since 为空时按收件时间倒序读取最近 limit（1–50）封；since 为 UTC 时间（如 2026-12-14T23:10:00Z）时，
+    从最早的开始翻页读取该时间及之后收到的全部邮件，最多 cap 封；超出时 complete 为 False，
+    newest 是已读到的最晚收件时间，下次从这里继续即可读到其余邮件。
+    on_listed 在下载前收到本批全部标识及 {complete, newest}；on_skip(标识, 原因, 结果) 收到
+    每封跳过（skipped）或重试后仍失败（failed）的邮件；on_retry(第几次, 等待秒数, 原因) 收到每次自动重试。
+    progress 仅接收不含邮件和账户数据的简短状态。网络中断、限流和服务暂不可用会自动重试。
     """
     if not isinstance(tenant, str) or not isinstance(client, str):
         raise GraphError("请检查租户和应用程序客户端 ID。")
@@ -313,28 +388,52 @@ def fetch(tenant: str, client: str, mailbox: str, limit: int,
         raise GraphError("仅可读取登录者本人收件箱，邮箱参数必须留空。")
     if type(limit) is not int or not 1 <= limit <= _MAX_MESSAGES:
         raise GraphError("试用版每批仅读取 1 至 50 封邮件。")
+    if since is not None and (not isinstance(since, str) or not _STAMP.fullmatch(since)):
+        raise GraphError("上次读取时间格式无效。")
+    if type(cap) is not int or not 1 <= cap <= 5000:
+        raise GraphError("单次读取上限无效。")
+    def retry(attempt, wait, reason):
+        progress(f"邮件服务暂时不可用，{wait} 秒后第 {attempt} 次自动重试。")
+        if on_retry:
+            on_retry(attempt, wait, reason)
     token = _login(tenant, client, progress)
-    progress("已完成只读登录，正在获取本人收件箱最新邮件列表。")
+    progress("已完成只读登录，正在获取本人收件箱邮件列表。")
     # 先取完整列表再下载，调用方据此知道本批应有多少封，任何一封都不会无记录地遗漏。
-    listed = []
-    for row in _items(token, limit):
+    listed, newest, complete = [], None, True
+    quota = limit if since is None else cap
+    for row, last in _items(token, limit if since is None else _MAX_MESSAGES, since, retry):
         mid = row.get("id")
         _id(mid)
-        if mid not in listed:
-            listed.append(mid)
-        if len(listed) == limit:
+        if mid in listed:
+            continue
+        stamp = _stamp(row)
+        if since is not None and stamp is None:
+            raise GraphError("邮件列表缺少收件时间，已停止读取。")
+        if len(listed) == quota:
+            complete = since is None
             break
+        listed.append(mid)
+        if stamp and (newest is None or stamp > newest):
+            newest = stamp
     if on_listed:
-        on_listed(list(listed))
+        on_listed(list(listed), dict(complete=complete, newest=newest))
     for number, mid in enumerate(listed, 1):
-        progress(f"只读获取第 {number} 封邮件，本批上限 {limit} 封。")
+        progress(f"只读获取第 {number} / {len(listed)} 封邮件。")
+        url = _GRAPH + _INBOX + "/" + _id(mid) + "/$value"
         try:
-            data = _read(_get(_GRAPH + _INBOX + "/" + _id(mid) + "/$value", token),
-                         MAX_MIME, mime=True)
+            data = _patient(lambda: _read(_get(url, token), MAX_MIME, mime=True), retry)
         except _Skip as exc:
             progress(f"第 {number} 封已跳过。{exc}")
             if on_skip:
-                on_skip(mid, str(exc))
+                on_skip(mid, str(exc), "skipped")
+        except GraphError as exc:
+            text = str(exc)
+            if "授权" in text or "权限" in text:
+                raise
+            # 自动重试后仍失败：记为失败待核，继续读取其余邮件。
+            progress(f"第 {number} 封读取失败。{text}")
+            if on_skip:
+                on_skip(mid, "自动重试后仍未取得原信，需人工核对。", "failed")
         else:
             yield mid, data
             del data

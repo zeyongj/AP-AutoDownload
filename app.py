@@ -97,25 +97,29 @@ def api(server,path,raw,headers):
             raise Problem('请在文件管理器中打开显示的输出路径。')
         return {'ok':True}
     if path=='/graph':
-        if arg.get('intent')!='READ_PERSONAL_INBOX_50':
+        if arg.get('intent')!='READ_PERSONAL_INBOX_SINCE_LAST':
             raise Problem('未确认本次登录和读取。')
         messages=[]
         reports=[]
-        state={'batch':None,'listed':[]}
+        state={'batch':None,'listed':[],'info':None,'retries':[]}
+        since=t.read_from()
         def progress(text):
             server.progress=text
             if '没有找到' in text:
                 messages.append(text)
-        def on_listed(ids):
-            state['listed']=ids
+        def on_listed(ids,info):
+            state['listed'],state['info']=ids,info
             state['batch']=t.begin_batch(ids)
-        def on_skip(eid,reason):
-            t.record_item(state['batch'],eid,'skipped',reason)
+        def on_skip(eid,reason,outcome='skipped'):
+            t.record_item(state['batch'],eid,outcome,reason)
             messages.append(reason)
+        def on_retry(attempt,wait,reason):
+            state['retries'].append(f'第 {attempt} 次自动重试（等待 {wait} 秒）：{reason}')
         stopped=''
         try:
             for eid, data in graph_reader.fetch(arg.get('tenant',''),arg.get('client',''),'',50,progress,
-                                                on_listed=on_listed,on_skip=on_skip):
+                                                since=since,on_listed=on_listed,on_skip=on_skip,
+                                                on_retry=on_retry):
                 try:
                     report=t.import_mail(data,source='graph:'+eid,ocr=arg.get('ocr') is True,
                                          auto=arg.get('auto') is True)
@@ -137,8 +141,13 @@ def api(server,path,raw,headers):
             server.progress=''
         reconcile=None
         if state['batch'] is not None:
-            reconcile=t.finish_batch(state['batch'],state['listed'],stopped)
+            for line in state['retries']:
+                t.log(f"batch-{state['batch']}",'自动重试',line)
+            reconcile=t.finish_batch(state['batch'],state['listed'],stopped,info=state['info'],since=since)
             messages.extend(reconcile['notes'])
+        else:
+            for line in state['retries']:
+                t.log('batch-list','自动重试',line)
         return dict(reports=reports,notes=messages,reconcile=reconcile)
     if path=='/stop':
         server.stopping=True

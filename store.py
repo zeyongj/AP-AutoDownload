@@ -1,5 +1,5 @@
 """Single-writer local trial. No source or message text stored in SQLite."""
-from datetime import date
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 import hashlib
@@ -105,6 +105,7 @@ class Trial:
                 CHECK(outcome IN ('imported','skipped','failed','not_read')),
              reason TEXT NOT NULL DEFAULT '', mid TEXT NOT NULL DEFAULT '',
              PRIMARY KEY(batch,source));
+          CREATE TABLE IF NOT EXISTS mailbox_state(key TEXT PRIMARY KEY, value TEXT NOT NULL);
         """)
         self.ledger.recover()
 
@@ -119,8 +120,26 @@ class Trial:
             self.db.execute('INSERT OR REPLACE INTO graph_items VALUES (?,?,?,?,?)',
                             (batch,digest('graph:'+source),outcome,reason,mid))
 
-    def finish_batch(self,batch,listed,stopped='',limit=50):
-        """Fill in any listed message without an outcome, then reconcile counts and coverage."""
+    OVERLAP=timedelta(minutes=15)
+
+    def watermark(self):
+        row=self.db.execute("SELECT value FROM mailbox_state WHERE key='watermark'").fetchone()
+        return row[0] if row else None
+
+    def read_from(self):
+        """Lower bound for the next read: the watermark minus a small overlap, or None on the first read."""
+        mark=self.watermark()
+        if not mark:
+            return None
+        start=datetime.strptime(mark,'%Y-%m-%dT%H:%M:%SZ')-self.OVERLAP
+        return start.strftime('%Y-%m-%dT%H:%M:%SZ')
+
+    def finish_batch(self,batch,listed,stopped='',limit=50,info=None,since=None):
+        """Fill in any listed message without an outcome, then reconcile counts and coverage.
+
+        The watermark moves forward only when every listed email has a recorded outcome and
+        reading did not stop, so an interrupted batch is read again next time."""
+        info=info or {'complete':True,'newest':None}
         recorded={r[0] for r in self.db.execute('SELECT source FROM graph_items WHERE batch=?',(batch,))}
         for source in listed:
             if digest('graph:'+source) not in recorded:
@@ -136,11 +155,21 @@ class Trial:
         overlap=sum(1 for x in sources if self.db.execute(
             'SELECT 1 FROM graph_items WHERE source=? AND batch<?',(x,batch)).fetchone())
         full=len(listed)>=limit
+        window=since is not None
         result=dict(listed=len(listed),recorded=len(rows),**counts,unrecorded=unrecorded,
-                    stopped=bool(stopped),gap=bool(full and earlier and not overlap),
-                    older=bool(full and not earlier))
-        result['ok']=(result['recorded']==result['listed'] and not unrecorded and not stopped
-                      and not result['gap'] and not counts['failed'] and not counts['not_read'])
+                    stopped=bool(stopped),capped=bool(window and not info['complete']),
+                    gap=bool(not window and full and earlier and not overlap),
+                    older=bool(not window and full and not earlier))
+        complete_record=(result['recorded']==result['listed'] and not unrecorded and not stopped
+                         and not counts['not_read'])
+        result['ok']=(complete_record and not result['gap'] and not result['capped']
+                      and not counts['failed'])
+        result['advanced']=False
+        if complete_record and info.get('newest') and (not self.watermark() or info['newest']>self.watermark()):
+            with self.db:
+                self.db.execute("INSERT OR REPLACE INTO mailbox_state VALUES ('watermark',?)",(info['newest'],))
+            result['advanced']=True
+        result['watermark']=self.watermark()
         notes=[f"对账：邮箱列出 {result['listed']} 封，已记录 {result['recorded']} 封"
                f"（导入 {counts['imported']}，跳过 {counts['skipped']}，失败 {counts['failed']}，未读完 {counts['not_read']}）。"]
         if result['recorded']!=result['listed'] or unrecorded:
@@ -149,10 +178,15 @@ class Trial:
             notes.append(f"有 {counts['skipped']+counts['failed']} 封未能处理，请在 Outlook 中人工核对。")
         if stopped:
             notes.append(f"本批未读完：{counts['not_read']} 封未取得原信，请稍后重新读取。")
+        if result['capped']:
+            notes.append('上次之后的新邮件超过单次上限，本次已从最早的开始读到上限，请再读一次以继续读取其余邮件。')
+        if stopped or result['recorded']!=result['listed'] or counts['not_read']:
+            if self.watermark():
+                notes.append('“已读到”的位置没有前移，下次会重新读取这一段。')
         if result['gap']:
             notes.append('本批 50 封都是上次之后的新邮件，两次读取之间可能还有更多邮件没有读到，请在 Outlook 中核对。')
         if result['older']:
-            notes.append('首次读取只覆盖最近 50 封，更早的邮件未读取。')
+            notes.append('首次读取只覆盖最近 50 封，更早的邮件未读取。之后每次会读取上次之后的全部新邮件。')
         result['notes']=notes
         for note in notes if not result['ok'] else notes[:1]:
             self.log(f'batch-{batch}','邮箱对账',note)

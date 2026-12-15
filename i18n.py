@@ -96,8 +96,17 @@ EN = {
         'Reconciliation mismatch: some emails have no recorded outcome. Read this batch again and check.',
     '本批 50 封都是上次之后的新邮件，两次读取之间可能还有更多邮件没有读到，请在 Outlook 中核对。':
         'All 50 emails in this batch are new since the last read, so more emails may have arrived in between that were not read. Please check in Outlook.',
-    '首次读取只覆盖最近 50 封，更早的邮件未读取。':
-        'The first read covers only the latest 50 emails; older emails were not read.',
+    '首次读取只覆盖最近 50 封，更早的邮件未读取。之后每次会读取上次之后的全部新邮件。':
+        'The first read covers only the latest 50 emails; older emails were not read. From now on each read covers everything received since the last one.',
+    '上次之后的新邮件超过单次上限，本次已从最早的开始读到上限，请再读一次以继续读取其余邮件。':
+        'More new emails arrived than one read allows. This read started from the oldest and stopped at the limit; read again to continue with the rest.',
+    '“已读到”的位置没有前移，下次会重新读取这一段。':
+        'The “read up to” point did not move forward, so this period will be read again next time.',
+    '自动重试': 'Automatic retry',
+    '上次读取时间格式无效。': 'The last-read time is not valid.',
+    '单次读取上限无效。': 'The per-read limit is not valid.',
+    '邮件列表缺少收件时间，已停止读取。': 'The message list has no received time, so reading stopped.',
+    '自动重试后仍未取得原信，需人工核对。': 'The email still could not be downloaded after automatic retries. Please check it by hand.',
     '自动生成试用件': 'Trial file generated automatically',
     '本机发布失败，请检查目录权限、空间和命名冲突。':
         'Local publishing failed. Check folder permissions, disk space and file name conflicts.',
@@ -211,8 +220,8 @@ EN = {
     '仅可读取登录者本人收件箱，邮箱参数必须留空。':
         "Only the signed-in user's own inbox can be read; the mailbox parameter must be empty.",
     '试用版每批仅读取 1 至 50 封邮件。': 'The trial reads 1 to 50 emails per batch.',
-    '已完成只读登录，正在获取本人收件箱最新邮件列表。':
-        'Signed in read-only. Getting the latest messages in your inbox.',
+    '已完成只读登录，正在获取本人收件箱邮件列表。':
+        'Signed in read-only. Getting the list of messages in your inbox.',
     '指定范围内没有找到邮件。': 'No emails found in the selected range.',
     '已达到本地分页限制，请缩小范围。': 'The local paging limit was reached. Please narrow the range.',
     '无法在本机建立临时登录回调，请检查本地回环端口权限。':
@@ -296,8 +305,13 @@ RULES = [
     (r'(.+) 超出页数或文字上限，已跳过。', lambda m: f'{m[1]} exceeds the page or text limit; skipped.'),
     (r'(.+) 无法读取，可能加密、损坏或格式不支持。',
      lambda m: f'{m[1]} cannot be read; it may be encrypted, damaged or in an unsupported format.'),
-    (r'只读获取第 (\d+) 封邮件，本批上限 (\d+) 封。',
-     lambda m: f'Reading email {m[1]} (read-only); batch limit {m[2]}.'),
+    (r'只读获取第 (\d+) / (\d+) 封邮件。',
+     lambda m: f'Reading email {m[1]} of {m[2]} (read-only).'),
+    (r'邮件服务暂时不可用，(\d+) 秒后第 (\d+) 次自动重试。',
+     lambda m: f'The mail service is temporarily unavailable. Automatic retry {m[2]} in {m[1]} seconds.'),
+    (r'第 (\d+) 次自动重试（等待 (\d+) 秒）：(.*)',
+     lambda m: f'Automatic retry {m[1]} (waited {m[2]} seconds): {tr(m[3], "en")}'),
+    (r'第 (\d+) 封读取失败。(.*)', lambda m: f'Email {m[1]} could not be read. {tr(m[2], "en")}'.strip()),
     (r'第 (\d+) 封已跳过。(.*)', lambda m: f'Email {m[1]} skipped. {tr(m[2], "en")}'.strip()),
     (r'邮件服务返回 HTTP (\d+)，本批读取已停止。',
      lambda m: f'The mail service returned HTTP {m[1]}; reading for this batch stopped.'),

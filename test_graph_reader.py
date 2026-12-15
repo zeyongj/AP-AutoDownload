@@ -43,6 +43,8 @@ class GraphReaderTest(TestCase):
             "http://localhost:33495", "fake-code")))
         self.open = ctx.enter_context(patch.object(g, "build_opener")).return_value.open
         self.messages = []
+        self.sleeps = []
+        ctx.enter_context(patch.object(g, "_sleep", self.sleeps.append))
 
     def get(self, mailbox="", limit=3, **kw):
         return list(g.fetch(TENANT, CLIENT, mailbox, limit, self.messages.append, **kw))
@@ -67,7 +69,7 @@ class GraphReaderTest(TestCase):
             self.assertEqual(urlsplit(req.full_url).netloc, "graph.microsoft.com")
         self.assertEqual(urlsplit(listing.full_url).path, "/v1.0/me/mailFolders/inbox/messages")
         self.assertEqual(parse_qs(urlsplit(listing.full_url).query),
-                         {"$select": ["id"], "$orderby": ["receivedDateTime desc"], "$top": ["2"]})
+                         {"$select": ["id,receivedDateTime"], "$orderby": ["receivedDateTime desc"], "$top": ["2"]})
         self.assertTrue(reads[0].full_url.endswith("/A/$value"))
         for secret in ["test-secret", "fake-code", "abc@example.invalid", "Hello"]:
             self.assertNotIn(secret, str(self.messages))
@@ -78,7 +80,7 @@ class GraphReaderTest(TestCase):
         self.assertEqual(self.get(limit=50), [(key, MIME) for key in ids[:50]])
         listing = self.open.call_args_list[1].args[0]
         self.assertEqual(parse_qs(urlsplit(listing.full_url).query),
-                         {"$select": ["id"], "$orderby": ["receivedDateTime desc"], "$top": ["50"]})
+                         {"$select": ["id,receivedDateTime"], "$orderby": ["receivedDateTime desc"], "$top": ["50"]})
         self.assertEqual(self.open.call_args_list[2].args[0].full_url, g._GRAPH +
                          "/v1.0/me/mailFolders/inbox/messages/i%2B%2F%3D/$value")
 
@@ -123,7 +125,7 @@ class GraphReaderTest(TestCase):
 
     def test_only_inbox_listing_and_its_mime_may_be_requested(self):
         base = g._GRAPH + "/v1.0/me/mailFolders/inbox/messages"
-        query = "?$select=id&$orderby=receivedDateTime%20desc&$top=50"
+        query = "?$select=id%2CreceivedDateTime&$orderby=receivedDateTime%20desc&$top=50"
         for invalid in (g._GRAPH + "/v1.0/users/test/mailFolders/inbox/messages",
                         g._GRAPH + "/v1.0/me/mailFolders/archive/messages",
                         g._GRAPH + "/v1.0/me/messages", base + "/childFolders",
@@ -152,7 +154,7 @@ class GraphReaderTest(TestCase):
                                  rows("E"), Response(MIME)]
         self.assertEqual(self.get(), [("E", MIME)])
         self.assertEqual(parse_qs(urlsplit(self.open.call_args_list[2].args[0].full_url).query),
-                         {"$select": ["id"], "$orderby": ["receivedDateTime desc"], "$top": ["3"],
+                         {"$select": ["id,receivedDateTime"], "$orderby": ["receivedDateTime desc"], "$top": ["3"],
                           "$skip": ["1"]})
         for target in ["https://example.invalid/irrelevant", g._GRAPH+"/v1.0/me/other",
                        base + "?$top=51&$skip=1", base + "?$filter=unwanted&$skip=1",
@@ -172,26 +174,78 @@ class GraphReaderTest(TestCase):
                 self.assertTrue(any("跳过" in x for x in self.messages))
 
     def test_whole_batch_is_listed_before_download_and_skips_reported(self):
-        listed, skipped = [], []
+        listed, outcomes, retries = [], [], []
+        busy = lambda: HTTPError("https://x", 503, "busy", {"Retry-After": "7"}, BytesIO())
         self.open.side_effect = [login(), rows("big", "ok", "late"), Response(b"x", {"Content-Length": "200"}),
-                                 Response(MIME), HTTPError("https://x", 503, "busy", {}, BytesIO())]
-        with patch.object(g, "MAX_MIME", 100), self.assertRaises(g.GraphError):
-            self.get(on_listed=listed.extend, on_skip=lambda mid, why: skipped.append(mid))
-        self.assertEqual(listed, ["big", "ok", "late"])  # "late" is known even though reading stopped
-        self.assertEqual(skipped, ["big"])
+                                 Response(MIME), busy(), busy(), busy(), busy()]
+        with patch.object(g, "MAX_MIME", 100):
+            got = self.get(on_listed=lambda ids, info: listed.extend(ids),
+                           on_skip=lambda mid, why, outcome: outcomes.append((mid, outcome)),
+                           on_retry=lambda *a: retries.append(a[:2]))
+        self.assertEqual(got, [("ok", MIME)])
+        self.assertEqual(listed, ["big", "ok", "late"])
+        self.assertEqual(outcomes, [("big", "skipped"), ("late", "failed")])
+        self.assertEqual(retries, [(1, 7), (2, 7), (3, 7)])  # Retry-After honoured, 3 retries
+        self.assertEqual(self.sleeps, [7, 7, 7])
+
+    def test_transient_errors_are_retried_then_succeed(self):
+        def flaky(errors):
+            calls = iter([login(), *errors, rows("A"), Response(MIME)])
+            def opener(*a, **k):
+                item = next(calls)
+                if isinstance(item, Exception):
+                    raise item
+                return item
+            return opener
+        for errors, waits in (([HTTPError("https://x", 429, "slow", {}, BytesIO())], [2]),
+                              ([OSError("reset"), OSError("reset")], [2, 4])):
+            self.sleeps.clear()
+            self.open.side_effect = flaky(errors)
+            self.assertEqual(self.get(), [("A", MIME)])
+            self.assertEqual(self.sleeps, waits)
+
+    def test_since_pages_through_everything_and_reports_cap(self):
+        base = g._GRAPH + "/v1.0/me/mailFolders/inbox/messages"
+        since = "2026-12-14T23:10:00Z"
+        page = lambda ids, nxt=None: Response(dict(
+            value=[{"id": x, "receivedDateTime": "2026-12-15T00:0%d:00.123Z" % (i % 10)} for i, x in enumerate(ids)],
+            **({"@odata.nextLink": nxt} if nxt else {})))
+        nxt = base + "?" + "&".join(["%24select=id%2CreceivedDateTime", "%24orderby=receivedDateTime+asc",
+                                     "%24top=50", "%24filter=receivedDateTime+ge+" + since, "%24skip=50"])
+        first = ["p%d" % i for i in range(50)]
+        second = ["q%d" % i for i in range(30)]
+        info = {}
+        self.open.side_effect = [login(), page(first, nxt), page(second)] + [Response(MIME) for _ in range(80)]
+        got = self.get(since=since, on_listed=lambda ids, i: info.update(i, n=len(ids)))
+        self.assertEqual(len(got), 80)  # more than 50: nothing after the first page is dropped
+        self.assertEqual(info, {"complete": True, "newest": "2026-12-15T00:09:00Z", "n": 80})
+        listing = parse_qs(urlsplit(self.open.call_args_list[1].args[0].full_url).query)
+        self.assertEqual(listing["$filter"], ["receivedDateTime ge " + since])
+        self.assertEqual(listing["$orderby"], ["receivedDateTime asc"])  # oldest first
+        self.open.side_effect = [login(), page(first, nxt), page(second)] + [Response(MIME) for _ in range(60)]
+        self.get(since=since, cap=60, on_listed=lambda ids, i: info.update(i, n=len(ids)))
+        self.assertEqual((info["complete"], info["n"]), (False, 60))  # cap reached is reported
+        for bad in ("2026-12-14", "x' or 1 eq 1"):
+            with self.assertRaises(g.GraphError):
+                self.get(since=bad)
+        self.assertFalse(g._filter_ok("receivedDateTime ge 2026-12-14T23:10:00Z", "2026-12-14T23:11:00Z"))
 
     def test_no_server_secrets_in_errors(self):
         for code in [302, 403, 429, 503]:
-            self.open.side_effect = [login(), HTTPError("https://sensitive", code, "test-secret", {}, BytesIO())]
+            fail = lambda *a, **k: (_ for _ in ()).throw(
+                HTTPError("https://sensitive", code, "test-secret", {}, BytesIO()))
+            calls = iter([login()])
+            self.open.side_effect = lambda *a, **k: next(calls, None) or fail()
             with self.assertRaises(g.GraphError) as caught:
                 self.get()
             self.assertNotIn("test-secret", str(caught.exception))
             self.assertNotIn("sensitive", str(caught.exception))
 
     def test_truncated_response_rejected(self):
-        self.open.side_effect = [login(), rows("A"), Response(b"small", {"Content-Length": "30"})]
-        with self.assertRaises(g.GraphError):
-            self.get()
+        outcomes = []
+        self.open.side_effect = [login(), rows("A")] + [Response(b"small", {"Content-Length": "30"})] * 4
+        self.assertEqual(self.get(on_skip=lambda mid, why, outcome: outcomes.append(outcome)), [])
+        self.assertEqual(outcomes, ["failed"])
 
     def test_callback_checks_host_state_and_unique_code(self):
         from email.message import Message
