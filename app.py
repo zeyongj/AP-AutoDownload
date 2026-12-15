@@ -17,6 +17,7 @@ from store import HERE, Trial, Problem, MAX
 import graph_reader
 import i18n
 
+VERSION='0.5.0'
 CLI_LANG=i18n.system_lang()
 
 
@@ -62,7 +63,7 @@ def api(server,path,raw,headers):
         raise Problem('无效输入。')
     mid=arg.get('mid','')
     if path=='/info':
-        return {'out':str(t.out),'ocr':has_ocr(),'sampleCount':len(examples()),
+        return {'version':VERSION,'out':str(t.out),'ocr':has_ocr(),'sampleCount':len(examples()),
                 'session':[t.get(key) for key in t.live]}
     if path=='/sample':
         index=arg.get('index',-1)
@@ -365,6 +366,7 @@ def serve(t,launch=True):
         link=s.origin+'/#'+s.key
         say('应付账款 · 本地只读试用。退出请点网页的退出按钮或按 Ctrl+C。')
         say('仅在本机使用，请勿转发此链接。')
+        print('AP AutoDownload v'+VERSION,flush=True)
         print(link,flush=True)
         def expire():
             while not s.stopping:
@@ -401,6 +403,7 @@ def main():
     parser.add_argument('--state',type=Path,default=HERE/'.state',help='本机台账目录 / local ledger folder')
     parser.add_argument('--no-browser',action='store_true',help='只显示本机地址 / only print the local address')
     parser.add_argument('--sample',action='store_true',help='本地样本验收，不打开网页 / run the fictional samples without the web page')
+    parser.add_argument('--version',action='version',version='AP AutoDownload '+VERSION)
     parser.add_argument('--lang',choices=i18n.LANGS,help='控制台语言，默认英文 / console language, defaults to English')
     args=parser.parse_args()
     CLI_LANG=args.lang or CLI_LANG

@@ -26,7 +26,7 @@ dialog{border:1px solid var(--line);width:min(650px,96vw);max-height:92vh;paddin
 </head>
 <body>
 <header>
-<div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h10l4 4v14H5zM14 3v6h5M9 13h6m-6 4h4"/></svg></span><span data-i18n="brand"></span></div>
+<div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h10l4 4v14H5zM14 3v6h5M9 13h6m-6 4h4"/></svg></span><span data-i18n="brand"></span><small id="ver" class="muted" style="margin-left:8px;font-weight:400"></small></div>
 <nav><button onclick="go('start')" data-i18n="navImport"></button><button onclick="go('results')" data-i18n="navReview"></button><button onclick="go('history')" data-i18n="navHistory"></button><button onclick="go('graph')">Microsoft 365</button></nav>
 <div class="group"><span class="status" data-i18n="statusLocal"></span><button class="subtle" id="langBtn" onclick="toggleLang()" title="切换语言 / Switch language" aria-label="切换语言 / Switch language"></button><button class="subtle" onclick="stopAsk()" data-i18n="exit"></button></div></header>
 <div id="alerts" role="alert" class="banner"></div>
@@ -293,5 +293,5 @@ $('drop').ondragleave=()=>$('drop').classList.remove('active');
 $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('active');loadFiles(Array.from(e.dataTransfer.files))};
 $('auto').onchange=()=>{if(current==='graph')graphNote()};
 window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
-applyLang();autoView();go('start');setInterval(autoPoll,15000);autoPoll();run(t('checking'),async()=>{conf=await call('info');$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;applyLang();mails=conf.session||[]})
+applyLang();autoView();go('start');setInterval(autoPoll,15000);autoPoll();run(t('checking'),async()=>{conf=await call('info');$('ver').textContent=conf.version?'v'+conf.version:'';$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;applyLang();mails=conf.session||[]})
 </script></body></html>
