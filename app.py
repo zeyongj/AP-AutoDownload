@@ -26,7 +26,29 @@ def say(text):
 
 OUT=HERE.parent/'试用PDF'
 def examples():
-    return [HERE/'example.eml', *sorted((HERE/'examples').glob('*.eml'))]
+    # Do not accidentally process other mail copied into examples/ or include it in a public demo.
+    return [
+        HERE/'example.eml',
+        HERE/'examples'/'2-oak.eml',
+        HERE/'examples'/'3-coast.eml',
+        HERE/'examples'/'4-garden.eml',
+        HERE/'examples'/'5-bay.eml',
+        HERE/'examples'/'6-office.eml',
+        HERE/'examples'/'7-work-order-first.eml',
+        HERE/'examples'/'8-other-vendor.eml',
+        HERE/'examples'/'9-same-name.eml',
+        HERE/'examples'/'10-original.eml',
+        HERE/'examples'/'11-resend.eml',
+        HERE/'examples'/'12-revision.eml',
+        HERE/'examples'/'13-remittance-change.eml',
+        HERE/'examples'/'14-body-only.eml',
+        HERE/'examples'/'15-unassigned-order.eml',
+        HERE/'examples'/'16-mixed-statement.eml',
+        HERE/'examples'/'17-ambiguous-currency.eml',
+        HERE/'examples'/'18-credit.eml',
+        HERE/'examples'/'19-missing-page.eml',
+        HERE/'examples'/'20-voicemail.eml',
+    ]
 
 
 def acquire(state):

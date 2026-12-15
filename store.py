@@ -72,6 +72,23 @@ def invoke(path,op,**task):
 def info_for_record(report):
     return dict(labels=report['labels'],warnings=len(report['warnings']),n=len(report['invoices']))
 
+def needs_review(report):
+    """One definition for the review queue, dashboard, command line and timed reads."""
+    made=report.get('filesMade',[])
+    if report.get('errors') or any(f['review']=='WAIT' for f in made):
+        return True
+    invoice_pages=[json.loads(f['inv_ids']) for f in made]
+    if any(not (inv.get('accepted') or inv.get('result') or inv['pages'] in invoice_pages)
+           for inv in report.get('invoices',[])):
+        return True
+    if not report.get('warnings'):
+        return False
+    pages=report.get('pages',[])
+    used={n for f in made for k in ('inv_ids','support') for n in json.loads(f[k])}
+    return not (report.get('manual') and pages and all(p['id'] in used for p in pages)
+                and len(report['files'])==len({p['part'] for p in pages}))
+
+
 class Trial:
     def __init__(self,out,state):
         self.out=Path(out).resolve()
@@ -329,6 +346,7 @@ class Trial:
             msg='成品已丢失或被外部修改，请核实原归档件。'
             if msg not in r['errors']:
                 r['errors'].append(msg)
+        r['needsReview']=needs_review(r)
         return r
 
     def preview(self,mid,page):

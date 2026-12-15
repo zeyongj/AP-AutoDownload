@@ -6,3 +6,9 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# Never stage local financial records
+/test/
+*.sqlite3*
+*.eml
+*.pdf
