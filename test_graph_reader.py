@@ -230,6 +230,21 @@ class GraphReaderTest(TestCase):
                 self.get(since=bad)
         self.assertFalse(g._filter_ok("receivedDateTime ge 2026-12-14T23:10:00Z", "2026-12-14T23:11:00Z"))
 
+    def test_read_status_never_affects_selection_and_nothing_is_changed(self):
+        since = "2026-12-14T23:10:00Z"
+        mixed = Response({"value": [
+            {"id": "opened", "receivedDateTime": "2026-12-15T00:01:00Z", "isRead": True},
+            {"id": "unopened", "receivedDateTime": "2026-12-15T00:02:00Z", "isRead": False}]})
+        self.open.side_effect = [login(), mixed, Response(MIME), Response(MIME)]
+        self.assertEqual([m for m, _ in self.get(since=since)], ["opened", "unopened"])
+        requests = [c.args[0] for c in self.open.call_args_list[1:]]
+        self.assertTrue(all(r.get_method() == "GET" for r in requests))  # never marks read or moves mail
+        self.assertTrue(all("isread" not in r.full_url.casefold() for r in requests))
+        base = "$select=id%2CreceivedDateTime&$orderby=receivedDateTime%20asc&$top=50&$filter="
+        for bad in ("isRead%20eq%20false", "receivedDateTime%20ge%20" + since + "%20and%20isRead%20eq%20false"):
+            self.assertIsNone(g._page_params(base + bad))
+        self.assertEqual(g.CAP, 1000)
+
     def test_no_server_secrets_in_errors(self):
         for code in [302, 403, 429, 503]:
             fail = lambda *a, **k: (_ for _ in ()).throw(

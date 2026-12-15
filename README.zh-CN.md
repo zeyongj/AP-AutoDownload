@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Tests: 82 passing][tests-shield]][tests-url]
+[![Tests: 83 passing][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
 [![Read-only][readonly-shield]](#zh-about)
@@ -175,7 +175,7 @@ AP AutoDownload 是一款在本机运行的应付账款邮件只读试用程序�
 <a id="zh-m365"></a>
 ### 稍后接入 Microsoft 365
 
-等公司 IT 完成桌面应用注册后，打开“Microsoft 365”，在本机填租户 ID 和客户端 ID。确认后再点“登录 Microsoft 并读取本批”，在 Microsoft 页面完成组织登录和 MFA。每次仅针对当前登录者的收件箱。首次读取最近 50 封；之后每次读取上次之后收到的全部新邮件，从最早的开始，单次最多 500 封，超出部分下次接着读。不会读取共享邮箱和子文件夹。不会后台定时读取或自动续登。不保存密码、密钥或令牌。
+等公司 IT 完成桌面应用注册后，打开“Microsoft 365”，在本机填租户 ID 和客户端 ID。确认后再点“登录 Microsoft 并读取本批”，在 Microsoft 页面完成组织登录和 MFA。每次仅针对当前登录者的收件箱。首次读取最近 50 封；之后每次读取上次之后收到的全部新邮件，从最早的开始，单次最多 1000 封，超出部分下次接着读。按收件时间和处理台账挑选邮件，不看已读/未读，所以在 Outlook 里已点开的邮件照样会被处理；本程序也不会把邮件标为已读或移动邮件。不会读取共享邮箱和子文件夹。不会后台定时读取或自动续登。不保存密码、密钥或令牌。
 
 只读能力由当前程序和组织应用注册共同限定。`Mail.Read` 授权范围比应用实际读取的更宽，只读收件箱和单次上限由应用代码执行。这条路径只用模拟响应测试过，未连接真实租户。注册说明见 [IT-Graph.zh-CN.md](IT-Graph.zh-CN.md)。无需把密码、验证码、密钥、访问令牌或邮件内容交给开发者。
 
@@ -210,7 +210,7 @@ Windows PowerShell：
 .\.venv\Scripts\python.exe -B -m unittest -q
 ```
 
-共 82 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取以及中英文界面。
+共 83 项测试，覆盖分析、PDF 装订、台账、Microsoft Graph 读取以及中英文界面。
 
 ---
 
@@ -300,7 +300,7 @@ Zeyong Jin · [@zeyongj](https://github.com/zeyongj)
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[tests-shield]: https://img.shields.io/badge/tests-82%20passing-brightgreen.svg?style=for-the-badge
+[tests-shield]: https://img.shields.io/badge/tests-83%20passing-brightgreen.svg?style=for-the-badge
 [tests-url]: #zh-tests
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge
 [ui-shield]: https://img.shields.io/badge/UI-%E4%B8%AD%E6%96%87%20%7C%20English-orange.svg?style=for-the-badge
