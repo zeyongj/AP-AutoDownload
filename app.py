@@ -13,13 +13,13 @@ import threading
 import time
 import webbrowser
 from urllib.parse import quote
-from team import Team
+from team import SUPERVISOR, Team
 
 from store import HERE, Trial, Problem, MAX, needs_review
 import graph_reader
 import i18n
 
-VERSION='0.8.0'
+VERSION='0.8.1'
 CLI_LANG=i18n.system_lang()
 
 
@@ -94,7 +94,7 @@ def api(server,path,raw,headers):
     team=getattr(server,'team',None)
     role=team.role(headers) if team else 'local'
     if team and not team.allowed(role,path):
-        raise Problem('此操作需要复核员权限。')
+        raise Problem('此操作需要主管权限。')
     if path=='/import':
         return t.import_mail(raw,ocr=headers.get('X-OCR')=='1',auto=headers.get('X-Auto')=='1')
     arg=json.loads(raw)
@@ -557,7 +557,7 @@ class Local(BaseHTTPRequestHandler):
                 finally:
                     s.trial.actor=''
                 s.touched=time.monotonic()
-                if s.team and s.team.role(self.headers)=='entry':
+                if s.team and s.team.role(self.headers)!=SUPERVISOR:
                     result=hide_matches(result)
             if self.path=='/download':
                 return self.download(*result)
@@ -571,7 +571,7 @@ class Local(BaseHTTPRequestHandler):
 
 
 def hide_matches(value):
-    # Do not mutate the shared report, or the reviewer would lose the matching names.
+    # Do not mutate the shared report, or the supervisor would lose the matching names.
     if isinstance(value,dict):
         return {k:hide_matches(v) for k,v in value.items() if k!='matches'}
     if isinstance(value,list):

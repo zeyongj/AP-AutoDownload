@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.8.0][version-shield]][version-url]
+[![Version 0.8.1][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
@@ -40,7 +40,7 @@
 
 ---
 
-**[Download v0.8.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.0/Auto-Download-v0.8.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
+**[Download v0.8.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.1/Auto-Download-v0.8.1.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
 
 ![Auto Download dashboard with synthetic data](docs/dashboard.png)
 
@@ -162,7 +162,7 @@ Auto Download classifies accounts payable emails, splits invoices and checks req
 <a id="en-demo"></a>
 ## Demo
 
-[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
+[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.1/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
 
 1. Select **Run 26 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
 2. In **PDF library**, search for `000817`. Different suppliers used the same number, one in EUR and one in CAD. Select either file and use the arrow keys or page controls to inspect the invoice and the email at the end.
@@ -229,7 +229,7 @@ Changing the list rechecks active, analyzed emails. Reimport and re-analyze olde
 
 Local import works directly with authorized `.eml` exports. For a shared dashboard, history, review list and PDF archive, see the [private team pilot guide](docs/TEAM.md). The pilot requires an approved HTTPS identity gateway and a single host with private storage. No service is deployed by installing the package.
 
-**Everyone in the workspace can see active emails, attachments, history and finished PDFs.** In team mode, files transfer to the private host. The `entry` role can import, check, hold, preview and download. The `reviewer` role also manages the list, releases holds and can generate PDFs manually. Team mode disables mailbox connections and sample runs. Use separate workspaces for teams that cannot share records.
+**Everyone in the workspace can see active emails, attachments, history and finished PDFs.** In team mode, files transfer to the private host. The `scanner` role can import, check, hold, preview and download. The `supervisor` role also manages the list, releases holds and can generate PDFs manually. Team mode disables mailbox connections and sample runs. Use separate workspaces for teams that cannot share records.
 
 <a id="en-language"></a>
 ### Interface language (中文 / English)
@@ -309,14 +309,14 @@ Run `python docs/count_lines.py` in a Git checkout to count the current sources.
 
 | Kind | Files | Lines | Non-blank |
 | --- | ---: | ---: | ---: |
-| Program (Python) | 12 | 4,481 | 4,096 |
+| Program (Python) | 12 | 4,487 | 4,101 |
 | Interface (HTML, CSS, JavaScript) | 1 | 1,126 | 1,124 |
 | macOS text recognition (Objective-C) | 1 | 21 | 21 |
 | Launchers (macOS, Windows) | 2 | 115 | 113 |
-| Automatic tests (Python) | 17 | 3,175 | 2,806 |
+| Automatic tests (Python) | 17 | 3,199 | 2,828 |
 | PDF, demo and sample builders (Python) | 5 | 900 | 792 |
-| Documentation (Markdown) | 12 | 1,792 | 1,293 |
-| **Program total** | **16** | **5,743** | **5,354** |
+| Documentation (Markdown) | 12 | 1,803 | 1,299 |
+| **Program total** | **16** | **5,749** | **5,359** |
 
 ---
 
@@ -426,8 +426,8 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.8.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.8.0
+[version-shield]: https://img.shields.io/badge/version-0.8.1-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.8.1
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

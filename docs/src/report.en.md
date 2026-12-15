@@ -42,7 +42,7 @@ Staff can start with a local browser workflow while mailbox registration is pend
 | Local file import | The local application keeps PDFs, its review list and SQLite history on one computer. A browser download creates a separate copy to protect. |
 | Private team pilot | The release includes an optional service requiring separate deployment behind an approved identity gateway. It shares one ledger, dashboard and PDF archive without mailbox access. |
 
-> All members of a team workspace can view active emails, attachments, history and finished PDFs. Limit access to staff who may share these records. Reserve list changes, hold release and manual filing for reviewers. See docs/TEAM.md.
+> Both **scanner** and **supervisor** roles can view active mail, attachments, history and PDFs. Limit access to staff who may share these records. Only a **supervisor** can edit the list, release holds or file manually. See docs/TEAM.md.
 
 Separate local installations cannot check each other's ledger. Assign one owner per submission and reconcile with the AP register. Avoid sharing live SQLite files across computers.
 
@@ -54,7 +54,7 @@ Separate local installations cannot check each other's ledger. Assign one owner 
 
 ## Payroll exceptions
 
-A possible name match suspends automatic filing. An authorized reviewer checks the intended payee and payment route with payroll, records an internal reference and explicitly confirms the review. If the issue remains unresolved, keep the claim on hold.
+A possible name match suspends automatic filing. An authorized supervisor checks the intended payee and payment route with payroll, records an internal reference and explicitly confirms the review. If the issue remains unresolved, keep the claim on hold.
 
 Assign responsibility for maintaining the list. Limit access to the names, internal references and downloaded files. The accounting system remains the source of payment decisions.
 
@@ -65,7 +65,7 @@ Assign responsibility for maintaining the list. Limit access to the names, inter
 | Risk | Owner and action |
 | --- | --- |
 | Missed email | AP compares a defined Outlook population with listed, imported, skipped, failed and interrupted items. Investigate deferred items and older mail separately. |
-| Wrong invoice or support | The reviewer checks the buyer, supplier, number, invoice date, currency, tax, total and page sequence against the original. Resolve uncertain shared attachments before filing. |
+| Wrong invoice or support | The supervisor checks the buyer, supplier, number, invoice date, currency, tax, total and page sequence against the original. Resolve uncertain shared attachments before filing. |
 | Resends and revisions | AP checks existing accounting records as well as the local ledger. Preserve the original when the same invoice number carries new evidence. |
 | Bank change request | A second authorized person verifies the request through an established contact independent of the email, even when the software shows no warning. |
 | Missing or altered file | IT investigates blocked previews and verifies the archive against protected backups. Keep the ledger and outputs together in recovery planning. |

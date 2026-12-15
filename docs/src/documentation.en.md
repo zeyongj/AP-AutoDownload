@@ -49,7 +49,7 @@ The **Review list** starts empty. Sample ER-102 demonstrates a hold with a ficti
 
 - **Local app.** Each workstation runs its own process and SQLite ledger. The dashboard, duplicate history and review list belong to that ledger. Use **Download PDF** to save a copy of a verified output.
 - **Public demo.** Only fictional messages are visible. File imports, PDF downloads and list management are disabled.
-- **Private team pilot.** The optional service needs a separate deployment behind an approved HTTPS identity gateway. Users upload .eml files to one private host. Everyone in a workspace can view active mail, attachments, history and finished PDFs. Only reviewers can edit the list, release holds and generate PDFs manually. See docs/TEAM.md.
+- **Private team pilot.** Deploy one private host behind an approved HTTPS identity gateway. Both **scanner** and **supervisor** roles can import .eml files, check receipts and view active mail, attachments, history and PDFs. Only a **supervisor** can edit the list, release holds or generate PDFs manually. See docs/TEAM.md.
 
 ---
 

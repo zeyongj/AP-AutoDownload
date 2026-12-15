@@ -374,7 +374,7 @@ zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导�
  noNames:"没有匹配的姓名。",
  listSaved:"名单已保存，已重新检查本次邮件。原有暂缓仍需人工复核。",
  payrollAdvice:"请与薪资管理员核实。姓名匹配仅作提醒，不能确认身份。",
- askReviewer:"请交由复核员完成此操作。",
+ askSupervisor:"请交由主管完成此操作。",
  recordCheck:"记录薪资核实",
  releaseNote:"通过薪资管理员核实人员身份，仅填写核实记录编号。解除后不会付款或自动生成 PDF。",
  refCode:"核实编号（3–80 个字符）",
@@ -436,8 +436,8 @@ zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导�
  claimConfirm:"已核实原始表单、收款人、所有收据、金额与页序。",
  fileClaim:"生成申请 PDF",
  downloadPdf:"下载 PDF",
- teamReviewer:"团队 · 复核员",
- teamEntry:"团队 · 录入员",
+ teamSupervisor:"团队 · 主管",
+ teamScanner:"团队 · 扫描员",
  teamOut:"共享归档",
  teamNote:"授权团队成员可看到此工作区。原信传至内网服务，请只处理已获准的资料。",
  teamExit:"关闭此视图后请退出身份网关。团队工作区仍会保留。",
@@ -499,7 +499,7 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  noNames:"No matching names.",
  listSaved:"List saved. Open emails were rechecked. Existing holds need an explicit review.",
  payrollAdvice:"Check with payroll administrator. A name match alone does not establish identity.",
- askReviewer:"A reviewer must complete this step.",
+ askSupervisor:"A supervisor must complete this step.",
  recordCheck:"Record payroll check",
  releaseNote:"Verify the person through your payroll contact. Record a case reference only. No payment or automatic PDF will follow.",
  refCode:"Reference (3–80 characters)",
@@ -561,8 +561,8 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  claimConfirm:"I checked the original form, payee, all receipts, amounts and page order.",
  fileClaim:"Create request PDF",
  downloadPdf:"Download PDF",
- teamReviewer:"Team · Reviewer",
- teamEntry:"Team · Data entry",
+ teamSupervisor:"Team · Supervisor",
+ teamScanner:"Team · Scanner",
  teamOut:"Shared archive",
  teamNote:"All authorized team members can see this workspace. Emails go to the internal service. Use approved records only.",
  teamExit:"Close this view and end the identity session at the gateway. The team workspace will remain open.",
@@ -779,12 +779,12 @@ function refreshArchive(){
 }
 
 // Request reviews never authorize a payment. All decisions are validated by the server.
-const reviewer=()=>conf.role!=='entry', shared=()=>Boolean(gatewaySession), demo=()=>conf.demo===true;
+const canSupervise=()=>!shared()||conf.role==='supervisor', shared=()=>Boolean(gatewaySession), demo=()=>conf.demo===true;
 function modeView(){
  if(shared()){
-  document.querySelector('header .status').textContent=t(reviewer()?'teamReviewer':'teamEntry');
+  document.querySelector('header .status').textContent=t(canSupervise()?'teamSupervisor':'teamScanner');
   document.querySelectorAll('[data-route="graph"],button[onclick="folder()"],#intro,#homeSample,#sampleRow').forEach(n=>n.hidden=true);
-  document.querySelector('[data-route="roster"]').hidden=!reviewer();
+  document.querySelector('[data-route="roster"]').hidden=!canSupervise();
   $('out').textContent=t('teamOut');
   $('outNote').textContent=t('teamNote');
   $('modeNotice').hidden=false;
@@ -846,7 +846,7 @@ function payrollPanel(m){
  if(!m.payrollHold)return '';
  const matches=(m.matches||[]).map(esc).join(' · ');
  return '<div class="notice amber"><div class="row"><b>'+esc(t('payrollLabel'))+'</b>'+tag(t('needReview'),'amber')+'</div><p>'+esc(t('payrollAdvice'))+'</p>'+(matches?'<p>'+matches+'</p>':'')+
- (m.prior||m.fatal?'':reviewer()?'<button id="release" onclick="releaseDialog()" '+(demo()?'disabled':'')+'>'+esc(t('recordCheck'))+'</button>':'<small>'+esc(t('askReviewer'))+'</small>')+'</div>'
+ (m.prior||m.fatal?'':canSupervise()?'<button id="release" onclick="releaseDialog()" '+(demo()?'disabled':'')+'>'+esc(t('recordCheck'))+'</button>':'<small>'+esc(t('askSupervisor'))+'</small>')+'</div>'
 }
 function releaseDialog(){
  const m=mails[selected];
@@ -938,8 +938,8 @@ function openClaim(){
   const res=await call('claim-check',{mid:m.mid,data});merge(res.report);show();
   if(!box.isConnected||checked!==revision)return;
   token=res.token;
-  $('calculated').innerHTML=verdict(res.claim)+(res.report.payrollHold?'<div class="notice amber">'+esc(t('payrollAdvice'))+'</div>':!reviewer()?'<p>'+esc(t('askReviewer'))+'</p>':'');
-  $('claimReady').hidden=!token||!reviewer();$('calculate').scrollIntoView({block:'nearest'});$('dialog').scrollTop=$('dialog').scrollHeight
+  $('calculated').innerHTML=verdict(res.claim)+(res.report.payrollHold?'<div class="notice amber">'+esc(t('payrollAdvice'))+'</div>':!canSupervise()?'<p>'+esc(t('askSupervisor'))+'</p>':'');
+  $('claimReady').hidden=!token||!canSupervise();$('calculate').scrollIntoView({block:'nearest'});$('dialog').scrollTop=$('dialog').scrollHeight
  });
  $('publishClaim').onclick=()=>run(t('building'),async()=>{
   const a=await call('claim-publish',{mid:m.mid,token,confirmed:$('claimConfirm').checked});
@@ -1081,9 +1081,9 @@ function show(){
  const pages=m.pages.length?'<details open><summary>'+esc(t('pagesTitle',m.pages.length))+'</summary><div class="tiles">'+m.pages.map(p=>'<button class="tile" onclick="preview('+p.id+')"><b>'+p.id+'　'+esc(lab(p.kind))+(p.ocr?' · OCR':'')+'</b><small>'+esc(p.file)+'　P'+p.page+'</small></button>').join('')+'</div></details>':'';
  const candidates=m.invoices.map((v,i)=>'<div class="call"><div class="row"><h3>'+esc(v.number||t('numberPending'))+'</h3><span class="amount">'+esc([v.currency,v.amount].join(' '))+'</span></div><p class="muted">'+esc([v.vendor,v.buyer,v.date].filter(Boolean).join('　/　'))+'</p><p>'+esc(t('invPages',v.pages.join(sep)||t('bodyBlock')))+(v.support.length?esc(t('supportPages',v.support.join(sep))):'')+esc(t('toBody'))+'</p>'+(v.warnings.length?'<div class="notice amber">'+v.warnings.map(esc).join('<br>')+'</div>':'')+'<div class="row"><small>'+esc((v.evidence||[]).join(' · '))+'</small><button onclick="edit('+i+')">'+esc(t('checkBuild'))+'</button></div>'+(v.result&&(v.linked||v.accepted)?'<p class="muted">'+esc(v.result)+'</p>':'')+'</div>').join('');
  const files=m.filesMade.length?'<div class="reviewbox"><b>'+esc(t('outputs'))+'</b><div id="reviewFiles"></div></div>':'';
- const more='<div class="group gap">'+(!m.prior&&!m.fatal&&!m.claim&&!m.payrollHold&&reviewer()?'<button onclick="edit(-1)">'+esc(t('manualOne'))+'</button>':'')+'<button onclick="again()">'+esc(t('reanalyze'))+'</button><button class="subtle" onclick="hold()">'+esc(t('hold'))+'</button></div>';
+ const more='<div class="group gap">'+(!m.prior&&!m.fatal&&!m.claim&&!m.payrollHold&&canSupervise()?'<button onclick="edit(-1)">'+esc(t('manualOne'))+'</button>':'')+'<button onclick="again()">'+esc(t('reanalyze'))+'</button><button class="subtle" onclick="hold()">'+esc(t('hold'))+'</button></div>';
  $('detail').innerHTML=main+payrollPanel(m)+warn+(notes.length?'<p class="muted">'+notes.map(esc).join('<br>')+'</p>':'')+(m.prior?'':orig)+files+claimPanel(m)+pages+candidates+more;
- if(!reviewer()||m.payrollHold)$('detail').querySelectorAll('button[onclick^="edit("]').forEach(n=>n.disabled=true);
+ if(!canSupervise()||m.payrollHold)$('detail').querySelectorAll('button[onclick^="edit("]').forEach(n=>n.disabled=true);
  if(m.filesMade.length)fileButtons('reviewFiles',m.filesMade)
 }
 function modal(title,body,big=false){

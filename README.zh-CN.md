@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.8.0][version-shield]][version-url]
+[![Version 0.8.1][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
@@ -40,7 +40,7 @@
 
 ---
 
-**[下载 v0.8.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.0/Auto-Download-v0.8.0.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
+**[下载 v0.8.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.1/Auto-Download-v0.8.1.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
 
 ![使用虚构样本的 Auto Download 仪表盘](docs/dashboard.zh-CN.png)
 
@@ -162,7 +162,7 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 <a id="zh-demo"></a>
 ## 演示
 
-[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.0/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
+[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.1/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
 
 1. 运行 26 封样本，比较左侧复核数和仪表盘。累计邮件和 PDF 来自完整台账。本次待核仅统计当前会话。分类标签可重叠。
 2. 在 **PDF 文件库** 搜索 `000817`。两家不同供应商用了同一票号，一张欧元，一张加元。点开后用左右键或翻页按钮查看原件和最后的邮件正文。
@@ -229,7 +229,7 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 
 在本机浏览器即可导入获准导出的 `.eml`。需要多人共享仪表盘、历史记录、复核名单与 PDF 归档时，请参阅[内网团队试用指南](docs/TEAM.md#zh)。团队模式需要获批的 HTTPS 身份验证网关和一台有受限存储的主机。安装包不会自动部署服务。
 
-**同一工作区的所有成员都能查看当前邮件、附件、历史记录和已生成的 PDF。** 团队模式会把邮件传到内网主机。录入员（`entry`）可导入、核对、暂缓、预览及下载。复核员（`reviewer`）还可维护名单、解除暂缓及手动生成 PDF。团队模式禁用邮箱连接和样本运行。无权互看资料的团队请分设工作区。
+**同一工作区的所有成员都能查看当前邮件、附件、历史记录和已生成的 PDF。** 团队模式会把邮件传到内网主机。扫描员（`scanner`）可导入、核对、暂缓、预览及下载。主管（`supervisor`）还可维护名单、解除暂缓及手动生成 PDF。团队模式禁用邮箱连接和样本运行。无权互看资料的团队请分设工作区。
 
 <a id="zh-language"></a>
 ### 界面语言（中文 / English）
@@ -309,14 +309,14 @@ Windows PowerShell：
 
 | 类别 | 文件 | 行数 | 不含空行 |
 | --- | ---: | ---: | ---: |
-| 程序（Python） | 12 | 4,481 | 4,096 |
+| 程序（Python） | 12 | 4,487 | 4,101 |
 | 界面（HTML、CSS、JavaScript） | 1 | 1,126 | 1,124 |
 | macOS 文字识别（Objective-C） | 1 | 21 | 21 |
 | 启动器（macOS、Windows） | 2 | 115 | 113 |
-| 自动测试（Python） | 17 | 3,175 | 2,806 |
+| 自动测试（Python） | 17 | 3,199 | 2,828 |
 | PDF、演示和样本生成（Python） | 5 | 900 | 792 |
-| 文档（Markdown） | 12 | 1,792 | 1,293 |
-| **程序合计** | **16** | **5,743** | **5,354** |
+| 文档（Markdown） | 12 | 1,803 | 1,299 |
+| **程序合计** | **16** | **5,749** | **5,359** |
 
 ---
 
@@ -426,8 +426,8 @@ Windows PowerShell：
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.8.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.8.0
+[version-shield]: https://img.shields.io/badge/version-0.8.1-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.8.1
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

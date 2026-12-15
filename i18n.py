@@ -14,7 +14,7 @@ LANGS = ('zh', 'en')
 
 # Exact message -> English.
 EN = {
-    '此操作需要复核员权限。': 'Reviewer access is required.',
+    '此操作需要主管权限。': 'Supervisor access is required.',
     '下载已验证的成品': 'Verified PDF download',
     '请通过申请复核流程核对收据。': 'Use the claim workflow to reconcile the receipts.',
     '请联系薪资管理员核实。': 'Check with payroll administrator.',
