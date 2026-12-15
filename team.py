@@ -9,11 +9,17 @@ import secrets
 import stat
 from urllib.parse import urlsplit
 
+SCANNER = 'scanner'
+SUPERVISOR = 'supervisor'
+_ROLES = (SCANNER, SUPERVISOR)
+# Accept v0.8.0 names only when loading the private gateway configuration.
+_LEGACY = {'entry': SCANNER, 'reviewer': SUPERVISOR}
+
 _SHARED = frozenset({
     '/info', '/import', '/history', '/dashboard', '/outputs', '/page',
     '/pdf-page', '/download', '/hold', '/reopen', '/auto-status', '/claim-check',
 })
-_REVIEW = frozenset({
+_SUPERVISOR_ONLY = frozenset({
     '/release-hold', '/roster', '/roster-add', '/roster-remove', '/claim-publish', '/publish',
 })
 _MAX_CONFIG = 1024 * 1024
@@ -87,10 +93,10 @@ class Team:
             if (not isinstance(gateway, str) or not re.fullmatch(r'[A-Za-z0-9_-]{43,}', gateway)
                     or len(set(gateway)) < 10):
                 raise ValueError
-            if not isinstance(users, dict) or not users or any(
-                not _USER.fullmatch(name) or role not in ('entry', 'reviewer')
-                for name, role in users.items()
-            ):
+            if not isinstance(users, dict) or not users:
+                raise ValueError
+            users = {name: _LEGACY.get(role, role) for name, role in users.items()}
+            if any(not _USER.fullmatch(name) or role not in _ROLES for name, role in users.items()):
                 raise ValueError
         except (ValueError, TypeError, OSError, RecursionError):
             raise ValueError('Invalid or inaccessible private team configuration.') from None
@@ -110,9 +116,9 @@ class Team:
 
     @staticmethod
     def allowed(role, path):
-        if not isinstance(path, str) or role not in ('entry', 'reviewer'):
+        if not isinstance(path, str) or role not in _ROLES:
             return False
-        return path in _SHARED or (role == 'reviewer' and path in _REVIEW)
+        return path in _SHARED or (role == SUPERVISOR and path in _SUPERVISOR_ONLY)
 
     def _id(self, user):
         if not isinstance(user, str) or user not in self._users:

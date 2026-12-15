@@ -23,7 +23,7 @@ class TeamHTTPTests(unittest.TestCase):
         config = root / 'team.json'
         config.write_text(json.dumps({
             'origin': 'https://ap.example.invalid', 'gatewayKey': self.gateway,
-            'users': {'clerk': 'entry', 'lead': 'reviewer'},
+            'users': {'clerk': 'scanner', 'lead': 'supervisor'},
         }), encoding='utf-8')
         config.chmod(0o600)
         self.team = Team(config)
@@ -81,6 +81,19 @@ class TeamHTTPTests(unittest.TestCase):
             self.assertFalse(self.gateway.encode() in html)
             self.api('/info', user, override={'X-AP-Key': keys[0].decode()})
 
+    def test_legacy_config_returns_current_roles_and_enforces_current_permissions(self):
+        cfg = self.trial.state / 'legacy.json'
+        cfg.write_text(json.dumps({
+            'origin': self.team.origin, 'gatewayKey': self.gateway,
+            'users': {'clerk': 'entry', 'lead': 'reviewer'},
+        }), encoding='utf-8')
+        cfg.chmod(0o600)
+        self.team = self.server.team = Team(cfg)
+        self.assertEqual(self.api('/info')['role'], 'scanner')
+        self.assertEqual(self.api('/info', 'lead')['role'], 'supervisor')
+        self.api('/roster', status=403)
+        self.assertEqual(self.api('/roster', 'lead'), {'names': []})
+
     def test_gateway_origin_session_and_role_are_all_required(self):
         for override in ({'Host': 'wrong.invalid'}, {'Origin': None}, {'Origin': 'https://other.invalid'},
                          {'X-AP-User': 'lead'}, {'X-AP-User': None}, {'X-AP-Gateway': None},
@@ -89,7 +102,7 @@ class TeamHTTPTests(unittest.TestCase):
             self.api('/info', override=override, status=403)
         for path in ('/roster', '/roster-add', '/roster-remove', '/release-hold', '/claim-publish', '/publish'):
             with self.subTest(path=path):
-                self.api(path, payload={'role': 'reviewer'}, override={'X-AP-Role': 'reviewer'}, status=403)
+                self.api(path, payload={'role': 'supervisor'}, override={'X-AP-Role': 'supervisor'}, status=403)
         for user in ('clerk', 'lead'):
             for path in ('/graph', '/auto-start', '/stop', '/open', '/sample'):
                 with self.subTest(user=user, path=path):
@@ -108,12 +121,12 @@ class TeamHTTPTests(unittest.TestCase):
             self.assertNotIn('"matches"', json.dumps(data))
             self.assertNotIn('Sampleton', json.dumps(data))
         clerk = self.api('/info')
-        self.assertEqual(clerk['role'], 'entry')
+        self.assertEqual(clerk['role'], 'scanner')
         self.assertEqual(clerk['out'], '')
         self.assertEqual(clerk['settings'], {})
         self.assertTrue(clerk['session'][0]['payrollHold'])
         lead = self.api('/info', 'lead')
-        self.assertEqual(lead['role'], 'reviewer')
+        self.assertEqual(lead['role'], 'supervisor')
         self.assertEqual(lead['session'][0]['matches'], names[:1])
         release = {'mid': report['mid'], 'confirmed': True, 'reference': 'REF-TEST'}
         self.api('/release-hold', 'clerk', release, status=403)
@@ -123,7 +136,7 @@ class TeamHTTPTests(unittest.TestCase):
         self.assertFalse(current['payrollHold'])
         self.assertEqual(current['filesMade'], [])
 
-    def test_new_hold_blocks_existing_output_until_explicit_reviewer_release(self):
+    def test_new_hold_blocks_existing_output_until_explicit_supervisor_release(self):
         report = self.api('/import', 'clerk', app.claim_examples()[1].read_bytes())
         key = {'id': report['filesMade'][0]['id']}
         _, original = self.request('/download', 'clerk', key)

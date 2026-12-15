@@ -17,7 +17,7 @@ class TeamTests(unittest.TestCase):
         self.cfg = Path(tmp.name) / 'team.json'
         self.raw = dict(origin='https://ap.example.invalid',
                         gatewayKey=secrets.token_urlsafe(32),
-                        users={'staff-001': 'entry', 'staff-002': 'reviewer'})
+                        users={'staff-001': 'scanner', 'staff-002': 'supervisor'})
         self.write()
         self.team = Team(self.cfg)
 
@@ -52,8 +52,8 @@ class TeamTests(unittest.TestCase):
                 Team(self.cfg)
 
     def test_invalid_configuration_and_secret_redaction(self):
-        for bad in [dict(users={}), dict(users={'staff': 'admin'}), dict(users={'': 'entry'}),
-                    dict(users={'user name': 'entry'}), dict(users={'user': []}),
+        for bad in [dict(users={}), dict(users={'staff': 'admin'}), dict(users={'': 'scanner'}),
+                    dict(users={'user name': 'scanner'}), dict(users={'user': []}),
                     dict(gatewayKey='x'*50), dict(gatewayKey=secrets.token_urlsafe(30)),
                     dict(gatewayKey=secrets.token_urlsafe(34)+'+'), dict(unknown='value')]:
             self.write(**bad)
@@ -61,7 +61,7 @@ class TeamTests(unittest.TestCase):
                 Team(self.cfg)
             self.assertNotIn(self.raw['gatewayKey'], str(error.exception))
         for bad_text in ['{', 'null', '{"users": {}, "users": {}}',
-                         json.dumps(self.raw).replace('"staff-001":', '"staff-001":"reviewer","staff-001":')]:
+                         json.dumps(self.raw).replace('"staff-001":', '"staff-001":"supervisor","staff-001":')]:
             self.cfg.write_text(bad_text, encoding='utf8')
             with self.assertRaises(ValueError):
                 Team(self.cfg)
@@ -80,10 +80,21 @@ class TeamTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Team(link)
 
+    def test_prior_role_names_are_normalized_only_at_config_load(self):
+        for first, second in [('entry', 'reviewer'), ('scanner', 'reviewer'), ('entry', 'supervisor')]:
+            self.write(users={'staff-001': first, 'staff-002': second})
+            before = self.cfg.read_bytes()
+            team = Team(self.cfg)
+            self.assertEqual(self.cfg.read_bytes(), before)
+            self.assertEqual(team.role(self.headers()), 'scanner')
+            self.assertEqual(team.role(self.headers('staff-002')), 'supervisor')
+            for user in self.raw['users']:
+                self.assertEqual(team.audit_id(user), self.team.audit_id(user))
+
     def test_role_requires_both_verified_headers(self):
         self.assertEqual(self.team.user(self.headers()), 'staff-001')
-        self.assertEqual(self.team.role(self.headers()), 'entry')
-        self.assertEqual(self.team.role(self.headers('staff-002')), 'reviewer')
+        self.assertEqual(self.team.role(self.headers()), 'scanner')
+        self.assertEqual(self.team.role(self.headers('staff-002')), 'supervisor')
         for name in ('STAFF-001', 'staff-001 ', 'staff-003', 'staff-001,staff-002'):
             self.assertIsNone(self.team.user(self.headers(name)))
         for header in ['X-AP-Gateway', 'X-AP-User']:
@@ -100,11 +111,11 @@ class TeamTests(unittest.TestCase):
         shared = 'info import history dashboard outputs page pdf-page download hold reopen auto-status claim-check'
         review = 'release-hold roster roster-add roster-remove claim-publish publish'
         denied = 'sample graph read-status auto-start auto-stop progress open stop unknown'
-        for role in ('entry', 'reviewer', None, 'admin'):
+        for role in ('scanner', 'supervisor', 'entry', 'reviewer', None, 'admin'):
             for route in shared.split():
-                self.assertEqual(self.team.allowed(role, '/'+route), role in ('entry','reviewer'))
+                self.assertEqual(self.team.allowed(role, '/'+route), role in ('scanner','supervisor'))
             for route in review.split():
-                self.assertEqual(self.team.allowed(role, '/'+route), role == 'reviewer')
+                self.assertEqual(self.team.allowed(role, '/'+route), role == 'supervisor')
             for route in denied.split():
                 self.assertFalse(self.team.allowed(role, '/'+route))
             for path in (None, '/', '/info?', '//info', '/info/', '/INFO', '/info#fragment'):
