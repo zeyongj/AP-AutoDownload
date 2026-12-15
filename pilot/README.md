@@ -2,6 +2,12 @@
 
 [Open the pilot](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [中文说明](#zh) · [Fictional demo](https://zeyongj.github.io/AP-AutoDownload/demo/) · [Private team setup](../docs/TEAM.md)
 
+## Windows handoff and supervision
+
+On an approved Windows computer, open the [pilot URL](https://zeyongj.github.io/AP-AutoDownload/pilot/) in current Chrome or Edge and select the original private `.scanner` file. No desktop installation, Python or Microsoft 365 sign-in is required. The pilot opens in English on every load. Select **中文** for Chinese until the next reload or lock.
+
+The access file unlocks the application. A new browser profile starts with its own empty ledger. A supervisor on a different computer cannot monitor this profile live. Send the latest **Export summary CSV** for periodic reporting. A deployed [private team workspace](../docs/TEAM.md) lets a supervisor refresh shared totals for work imported into that service.
+
 ## Operating guide
 
 1. Have the pilot owner deliver one private `.scanner` file directly to the designated scanner through an approved channel. Keep this file private and unchanged. Never put it in Git, a public link, a screenshot or a ticket. Anyone with a copy can unlock the same build. It does not establish a person's identity or enforce a single device.
@@ -45,6 +51,12 @@ npm run build -- /private/path/Pilot.scanner
 Publish **only** `pilot/dist/index.html` to the pilot path. The repository contains the build sources. The existing demo path must remain separate. Updates to a review list require a new credential and a rebuilt pilot. The pilot cannot see existing payroll decisions on another machine. A detected match in a readable field stops generation. Screening cannot rule out missed identities. There is no browser OCR. Reimport originals into the [private team service](../docs/TEAM.md) for supervisor work. Use the CSV to reconcile totals, keep evaluation files separate and never copy pilot rows straight into an approved AP ledger.
 
 <a id="zh"></a>
+## Windows 交付及主管查看
+
+指定扫描员使用新版 Chrome 或 Edge 打开外网网址，选择私下收到的原始 `.scanner` 文件即可。无需安装本机版、Python 或登录 Microsoft 365。每次打开、刷新或锁定后均显示英文，点击 **中文** 可以切换。
+
+新的浏览器用户配置有独立的空台账。相同访问文件无法在另一台电脑上实时查看已有数据。请将最新一期的汇总 CSV 提供给主管。若 IT 部署了[内网团队版](../docs/TEAM.md#zh)，主管可以刷新查看导入该服务的数据。
+
 ## 扫描员操作
 
 1. 用获准设备、同一 Chrome 或 Edge 普通用户配置打开[评估入口](https://zeyongj.github.io/AP-AutoDownload/pilot/)，选择负责人单独交付的 `.scanner` 文件。仅开一个标签页。该文件可以复制，持有人可解锁对应版本。请勿公开、改写或放入代码仓库。它不验证个人身份，也不绑定设备。

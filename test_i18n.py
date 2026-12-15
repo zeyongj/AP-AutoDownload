@@ -114,8 +114,12 @@ class Catalog(unittest.TestCase):
             for k, v in old.items():
                 os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
         ui = (HERE / 'ui.html').read_text(encoding='utf8')
-        self.assertIn("let lang=pickLang(localStorage.getItem('ap-lang'))||'en';", ui)
-        self.assertNotIn('navigator.language', ui)
+        pilot = (HERE / 'pilot' / 'unlock.js').read_text(encoding='utf8')
+        self.assertIn("let lang='en';", ui)
+        self.assertIn("let zh=false", pilot)
+        for code in (ui, pilot):
+            self.assertNotIn('ap-lang', code)
+            self.assertNotIn('navigator.language', code)
         self.assertIn("or 'en'", (HERE / 'app.py').read_text(encoding='utf8'))
 
 

@@ -4,25 +4,25 @@
 
 ## Start locally
 
-1. Start **.command** on macOS or **.bat** on Windows. Leave the terminal open.
-2. If **Dashboard** does not open, paste the terminal link into your browser. Keep the link private.
-3. Use **中文** or **EN** to change languages. Check the output folder on **Import email**.
+1. On macOS, open **Start-Auto-Download.command**. On Windows 11, open **Start-Auto-Download.bat**.
+2. Leave the terminal open. If needed, paste its private link into your browser.
+3. Every load or refresh starts in English regardless of saved or browser settings. Select **中文** to use Chinese until you reload.
 
 > The trial creates PDFs and records. It cannot change or send mail, approve invoices or make payments.
 
 ## Import and download without a mailbox connection
 
-1. Use an authorized computer. See page 2 for Express and the single Scanner pilot.
-2. Drag up to 50 **.eml** files onto **Import email** or use the file picker. Each file can be up to 32 MiB. Turn off PDF creation if you want to inspect each suggestion first.
-3. Check the output in **Review** or **PDF library**. Open the preview and use **Download PDF** for a copy. Protect downloaded copies as carefully as the original archive.
+1. Check the output folder on **Import email**. See page 2 for Express and the Scanner pilot.
+2. Drop up to 50 **.eml** files or choose them on disk. Each file can be up to 32 MiB. Turn off PDF creation to inspect suggestions first.
+3. Preview files in **Review** or **PDF library**. Click **Download PDF**. Protect all copies.
 
-The local **test** folder is beside app.py. Check it with **Open folder**. Use separate **--out** and **--state** paths for training and live data. Changing only the output folder preserves the ledger.
+The **test** folder is beside app.py. Use separate **--out** and **--state** paths for training and live data. Changing only the output folder preserves the ledger.
 
-**Private team pilot.** Use the approved internal site. Files go to a shared host. Both **scanner** and **supervisor** roles can view active mail, attachments, history and PDFs. Only a **supervisor** can edit the list, release holds or generate PDFs manually. Mailbox access and samples are disabled in team mode.
+**Private team pilot.** Sign in to the approved internal site. Both roles can refresh the shared dashboard and view active mail, attachments, history and PDFs. Only supervisors can edit the list, release holds or file manually. Mailbox access and samples are disabled.
 
 ## Try the examples
 
-With a fresh test ledger, enable PDF creation and choose **Run 26 samples** on the dashboard. Local imports and samples do not require Microsoft sign-in.
+With a fresh test ledger, enable PDF creation and choose **Run 26 samples**. No sign-in is needed.
 
 | Find this example | What to check |
 | --- | --- |
@@ -30,7 +30,7 @@ With a fresh test ledger, enable PDF creation and choose **Run 26 samples** on t
 | AM-0058 | One resend links to a prior file. A revised amount needs a decision. |
 | PC-101 and ER-102 | Both balance. Only the first should create a PDF. The second triggers a training hold. |
 
-Expect 26 emails, 10 PDFs, 29 pages and 11 emails for review, including one payroll hold. Run the samples again and confirm no additional PDFs appear.
+Expect 26 emails, 10 PDFs, 29 pages and 11 emails for review, including one payroll hold. Repeat the run to confirm no extra PDFs appear.
 
 ---
 
@@ -50,12 +50,12 @@ Use **Download unverified PDF** to examine the copy. Express skips OCR and all t
 
 ## Evaluate in one Scanner browser
 
-Open **https://zeyongj.github.io/AP-AutoDownload/pilot/** in Chrome or Edge. The loading page is public. The separate **/demo/** page only replays fictional examples.
+Open **https://zeyongj.github.io/AP-AutoDownload/pilot/** in a regular Chrome or Edge profile on the designated computer. Windows 11 needs no app installation. **/demo/** shows only fictional examples.
 
-1. **Unlock.** Choose the private **.scanner** file issued for one operator. Anyone with a copy can unlock the pilot. This portable file does not verify corporate identity. Keep it private and separate from emails. No operator was assigned at release.
-2. **Import.** Start with a fictional .eml. Keep regular checks on or opt into Express for eligible requests. Emails and PDFs stay in the browser. A payroll list snapshot, if supplied, checks readable text only. This pilot has no OCR or supervisor tools. Refer holds to a supervisor outside the pilot.
-3. **Return.** Use the same device and browser profile. The encrypted ledger and PDFs stay in IndexedDB. Clearing site data can remove them. There is no cloud sharing or sync.
-4. **Report.** Export aggregate counts to a management CSV. It contains no email details. Protect any downloaded PDFs separately and lock the workspace when finished.
+1. **Unlock.** Select the private **.scanner** file issued to you. Anyone with a copy can unlock the pilot. Keep it separate from emails.
+2. **Import.** Try a fictional .eml in a separate browser profile before measuring real work. Use regular checks or Express. The optional payroll list screens readable text only. There is no OCR or supervisor access. Refer holds separately.
+3. **Return.** Use the same computer and profile. Clearing site data can erase the encrypted ledger and PDFs. Even with the same access file, a second computer cannot see your live dashboard.
+4. **Report.** Send the supervisor just the latest cumulative CSV. It contains no email details. Protect downloads and lock the workspace when finished.
 
 ---
 

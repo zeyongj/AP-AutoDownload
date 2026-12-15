@@ -62,6 +62,8 @@ class Docs(unittest.TestCase):
     def test_demo_matches_current_version(self):
         page = (ROOT / 'docs' / 'demo' / 'index.html').read_text(encoding='utf-8')
         self.assertIn(f'"version": "{app.VERSION}"', page, 'run: python docs/build_demo.py')
+        self.assertIn("let lang='en';", page)
+        self.assertNotIn('ap-lang', page)
         self.assertIn('window.fetch=', page)
         self.assertNotIn('/tmp', page)
         self.assertIn('AP-AutoDownload/test', page)
@@ -72,6 +74,22 @@ class Docs(unittest.TestCase):
         self.assertIn('"demo": true', page)
         self.assertIn('"requests": 6, "pending": 4, "mismatches": 3, "payroll": 1', page)
         self.assertNotIn('/Users/', page)
+
+    def test_pilot_version_and_default_language(self):
+        folder = ROOT / 'pilot'
+        template = (folder / 'index.html').read_text('utf-8')
+        self.assertIn('<html lang="en">', template)
+        self.assertIn('v' + app.VERSION, template)
+        self.assertIn('v' + app.VERSION, (folder / 'ledger.js').read_text('utf-8'))
+
+    def test_launchers_and_instructions(self):
+        expected = {'Start-Auto-Download.bat', 'Start-Auto-Download.command'}
+        found = {p.name for p in ROOT.iterdir() if p.suffix in {'.command', '.bat'}}
+        self.assertEqual(found, expected)
+        for path in ('README.md', 'README.zh-CN.md', 'docs/src/manual.en.md', 'docs/src/manual.zh-CN.md'):
+            content = (ROOT / path).read_text('utf-8')
+            for launcher in expected:
+                self.assertIn(launcher, content, path)
 
     def test_sources_exist_for_every_pdf(self):
         build = (ROOT / 'docs' / 'build_pdfs.py').read_text(encoding='utf-8')

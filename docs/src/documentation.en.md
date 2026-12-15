@@ -49,7 +49,7 @@ The **Review list** starts empty. Sample ER-102 demonstrates a hold with a ficti
 
 - **Local app.** Each workstation runs its own process and SQLite ledger. The dashboard, duplicate history and review list belong to that ledger. For Express and the single Scanner pilot, see page 3.
 - **Public demo.** Only fictional messages are visible. File imports, PDF downloads and list management are disabled.
-- **Private team pilot.** Deploy one private host behind an approved HTTPS identity gateway. Both **scanner** and **supervisor** roles can import .eml files, check receipts and view active mail, attachments, history and PDFs. Only a **supervisor** can edit the list, release holds or generate PDFs manually. See docs/TEAM.md.
+- **Private team pilot.** Use one host behind an approved HTTPS identity gateway. Both roles can refresh the shared dashboard, import .eml files, check receipts and view mail, attachments, history and PDFs. Only a **supervisor** can edit the list, release holds or generate PDFs manually. See docs/TEAM.md.
 
 ---
 
@@ -70,11 +70,11 @@ An **unverified** download lets the operator check page coverage and order. The 
 
 **https://zeyongj.github.io/AP-AutoDownload/pilot/**
 
-Chrome or Edge loads a public page. One private **.scanner** file unlocks the workspace. The file is portable. Possession grants access without verifying an employee's identity. Issue it privately to one operator and keep it separate from mail. No operator was assigned at release.
+Use a regular Chrome or Edge profile on the designated Windows 11 computer. No app installation is needed. The page opens in English on every load. Issue the private **.scanner** file to one operator. Anyone with a copy can unlock the pilot. Keep it separate from mail.
 
 - **Processing.** The browser handles .eml files and PDFs locally. The optional payroll snapshot screens readable text only. This pilot has no OCR or supervisor controls. Refer holds for separate review.
-- **Storage.** The browser stores the encrypted ledger and PDFs in IndexedDB. Keep the same device and browser profile. Clearing site data can erase records. There is no cloud sharing or synchronization.
-- **Reporting.** The management CSV contains aggregate counts without email details. Protect downloaded copies separately. The public **/demo/** remains a fictional replay.
+- **Storage.** The browser encrypts the ledger and PDFs in IndexedDB. Clearing site data can erase them. Another device or profile has its own dashboard even with the same access file.
+- **Reporting.** Send the supervisor the latest cumulative CSV, which excludes email details. Protect downloads separately. The public **/demo/** replays fictional data.
 
 ---
 
