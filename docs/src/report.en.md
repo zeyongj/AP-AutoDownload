@@ -8,9 +8,9 @@ Pilot local .eml imports on authorized computers without connecting Microsoft 36
 
 > Measure real accuracy, time saved and operating cost during the pilot.
 
-## What the trial covers
+Operators can import .eml files, split invoices and download PDFs. Regular review groups each petty cash, employee reimbursement or cheque request with its receipts and email.
 
-Operators can drag emails into the local browser, review and download PDFs. Invoices are split individually. Petty cash, employee reimbursements and cheque requests keep the form, receipts and email together.
+**Express** is optional for imported .eml requests in the local, team and single Scanner pilots. With at least one readable PDF, it combines all PDF pages and supported images in attachment order, then appends the email. It skips OCR and financial checks. Payroll holds, detected bank changes and damaged files still block generation.
 
 ## What the sample cases demonstrate
 
@@ -26,27 +26,26 @@ Operators can drag emails into the local browser, review and download PDFs. Invo
 
 ## How to read the dashboard
 
-A fresh run gives 26 emails, 10 PDFs and 29 pages. Of 11 emails in review, one is on payroll hold. Email and PDF totals cover the ledger. Review counts cover the current session. Tags can overlap.
+A fresh sample run gives 26 emails, 10 PDFs and 29 pages. Of 11 emails in review, one is on payroll hold. Email and PDF counts cover the ledger. Review counts cover the session.
 
-A PDF count cannot establish liabilities or confirm payment. Reconcile by legal entity and currency against approved AP records. Keep credit notes and statements separate from new invoices.
+Separate unverified Express copies from reviewed files. Reconcile liabilities by entity and currency with approved AP records.
 
 ---
 
-## Local pilot and shared service
-
-Staff can start with a local browser workflow while mailbox registration is pending. Management should define who may process the records and where the data may be stored. Use fictional messages until those arrangements are in place.
+## Choose a pilot
 
 | Operating model | Data location and control |
 | --- | --- |
-| Public demonstration | Only fictional messages are visible. Imports, downloads and list management are disabled. |
-| Local file import | The local application keeps PDFs, its review list and SQLite history on one computer. A browser download creates a separate copy to protect. |
-| Private team pilot | The release includes an optional service requiring separate deployment behind an approved identity gateway. It shares one ledger, dashboard and PDF archive without mailbox access. |
+| Public demo | /demo/ replays fictional messages only. |
+| Local application | Each computer has its own SQLite ledger and files. Keep one owner per submission. |
+| Private team | Use an approved identity gateway and a private host. The **scanner** and **supervisor** roles share active mail, attachments, history and PDFs. Only a supervisor can edit the list, release holds or file manually. |
+| Single Scanner | In Chrome or Edge, the browser processes .eml and PDF files locally. Its encrypted IndexedDB ledger and PDFs stay on one device and browser profile. There is no cloud sharing or sync. |
 
-> Both **scanner** and **supervisor** roles can view active mail, attachments, history and PDFs. Limit access to staff who may share these records. Only a **supervisor** can edit the list, release holds or file manually. See docs/TEAM.md.
+**https://zeyongj.github.io/AP-AutoDownload/pilot/**
 
-Separate local installations cannot check each other's ledger. Assign one owner per submission and reconcile with the AP register. Avoid sharing live SQLite files across computers.
+The Scanner loading page is public. A portable private **.scanner** file grants access to anyone holding it. It does not verify corporate identity. No operator was assigned at release. The optional payroll snapshot covers readable text only. There is no OCR or supervisor access. Refer holds separately. The management CSV contains aggregate counts without email details.
 
-## Three controls for each reimbursement
+## Three controls in regular review
 
 1. **Completeness.** AP matches every form row to its receipt reference. Multiple receipts can share one page. Request missing documents and investigate repeated or extra evidence.
 2. **Line accuracy.** AP checks the actual receipt total against the corresponding line in a single currency. On scanned documents, verify each image and enter the two sources independently.
@@ -56,7 +55,7 @@ Separate local installations cannot check each other's ledger. Assign one owner 
 
 A possible name match suspends automatic filing. An authorized supervisor checks the intended payee and payment route with payroll, records an internal reference and explicitly confirms the review. If the issue remains unresolved, keep the claim on hold.
 
-Assign responsibility for maintaining the list. Limit access to the names, internal references and downloaded files. The accounting system remains the source of payment decisions.
+Restrict access to the list, internal references and downloaded files. See docs/TEAM.md.
 
 ---
 

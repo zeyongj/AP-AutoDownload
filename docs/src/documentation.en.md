@@ -6,7 +6,7 @@ Auto Download creates local PDF packages for invoices and expense requests. On m
 
 > The trial never initiates a payment, posts to an accounting system or sends mail. An operator still needs to compare each file with the source and apply the organization's approval controls.
 
-## From email to PDF
+## Regular processing from email to PDF
 
 1. **Register the source.** The app identifies exact repeats by email digest. Forwarded mail can contain an old invoice.
 2. **Read the evidence.** Local rules classify messages and pages. Statements, inquiries, credit notes, notices, flyers or voicemail can accompany an invoice. Check scanned text by hand.
@@ -27,7 +27,7 @@ Auto Download creates local PDF packages for invoices and expense requests. On m
 
 ---
 
-## Reconcile expense requests
+## Regular checks for expense requests
 
 Auto Download recognizes **Petty Cash**, **Employee Reimbursement** and **Cheque Request**. The request form identifies what was claimed. Receipts document what was spent. Compare both sources even when the requested total seems plausible.
 
@@ -47,9 +47,34 @@ The **Review list** starts empty. Sample ER-102 demonstrates a hold with a ficti
 
 ## What the browser does
 
-- **Local app.** Each workstation runs its own process and SQLite ledger. The dashboard, duplicate history and review list belong to that ledger. Use **Download PDF** to save a copy of a verified output.
+- **Local app.** Each workstation runs its own process and SQLite ledger. The dashboard, duplicate history and review list belong to that ledger. For Express and the single Scanner pilot, see page 3.
 - **Public demo.** Only fictional messages are visible. File imports, PDF downloads and list management are disabled.
 - **Private team pilot.** Deploy one private host behind an approved HTTPS identity gateway. Both **scanner** and **supervisor** roles can import .eml files, check receipts and view active mail, attachments, history and PDFs. Only a **supervisor** can edit the list, release holds or generate PDFs manually. See docs/TEAM.md.
+
+---
+
+## Express merge for evaluation
+
+On local and private team installations, Express applies only when an operator enables PDF creation and opts in before importing an .eml. It does not apply to Microsoft 365 reads or the sample batch. It is also available for eligible .eml imports in the single Scanner pilot.
+
+| Decision | Result |
+| --- | --- |
+| Request identified | Petty Cash, Employee Reimbursement or Cheque Request with at least one readable PDF can qualify. Other mail follows normal rules. |
+| Original order | Combine all PDF pages and supported images in attachment order. Append the email last. A supporting page can precede the request form. |
+| Checks skipped | No OCR, receipt inventory, line matching or total calculation. Payroll screening uses readable text only. A name in an image can be missed. |
+| Reasons to stop | Payroll holds, detected bank changes and damaged or unsupported attachments block the copy. Review the original. Keep unresolved cases on hold. |
+
+An **unverified** download lets the operator check page coverage and order. The dashboard includes these PDFs in its output total. Keep their count separate when measuring checked work. Choose **Re-analyze** in the local or team app for regular checks.
+
+## Single Scanner evaluation
+
+**https://zeyongj.github.io/AP-AutoDownload/pilot/**
+
+Chrome or Edge loads a public page. One private **.scanner** file unlocks the workspace. The file is portable. Possession grants access without verifying an employee's identity. Issue it privately to one operator and keep it separate from mail. No operator was assigned at release.
+
+- **Processing.** The browser handles .eml files and PDFs locally. The optional payroll snapshot screens readable text only. This pilot has no OCR or supervisor controls. Refer holds for separate review.
+- **Storage.** The browser stores the encrypted ledger and PDFs in IndexedDB. Keep the same device and browser profile. Clearing site data can erase records. There is no cloud sharing or synchronization.
+- **Reporting.** The management CSV contains aggregate counts without email details. Protect downloaded copies separately. The public **/demo/** remains a fictional replay.
 
 ---
 

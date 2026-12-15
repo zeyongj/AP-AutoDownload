@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.8.1][version-shield]][version-url]
+[![Version 0.9.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
@@ -40,7 +40,9 @@
 
 ---
 
-**[下载 v0.8.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.1/Auto-Download-v0.8.1.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
+**[进入外网 Scanner 评估版](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [使用与交接说明](pilot/README.md#zh)**
+
+**[下载 v0.9.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.0/Auto-Download-v0.9.0.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
 
 ![使用虚构样本的 Auto Download 仪表盘](docs/dashboard.zh-CN.png)
 
@@ -159,10 +161,16 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 
 ---
 
+### 单扫描员外网评估
+
+[进入外网 Scanner 评估版](https://zeyongj.github.io/AP-AutoDownload/pilot/)，使用项目负责人单独提供的 `.scanner` 文件解锁。请固定使用同一台设备上的 Chrome 或 Edge 普通用户配置。拖入获准的真实 .eml，点击“下载 PDF”，用“导出汇总 CSV”向管理层提供数字。邮件在浏览器内处理，加密归档和台账保存在该浏览器。清理站点数据会删除记录。请保管好访问文件。该模式无集中身份认证和跨设备汇总。详见[操作限制及 IT 交接](pilot/README.md#zh)。
+
+**极速合并**可在本机版、内网团队版及外网评估版中选用。仅适用于导入的零用金、员工报销和支票申请，须至少有一份 PDF。按原顺序合并附件页，最后附邮件正文。跳过 OCR、收据匹配及金额核算。成品注明 **EXPRESS – UNVERIFIED**，单列统计并计入 PDF 总数。已有暂缓、检测到收款变更或附件无法完整读取时可能被拦截。图片内姓名可能漏检。生成副本不代表批准付款或解除复核。下方演示仅回放虚构样本。
+
 <a id="zh-demo"></a>
 ## 演示
 
-[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.8.1/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
+[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.0/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
 
 1. 运行 26 封样本，比较左侧复核数和仪表盘。累计邮件和 PDF 来自完整台账。本次待核仅统计当前会话。分类标签可重叠。
 2. 在 **PDF 文件库** 搜索 `000817`。两家不同供应商用了同一票号，一张欧元，一张加元。点开后用左右键或翻页按钮查看原件和最后的邮件正文。
@@ -309,14 +317,14 @@ Windows PowerShell：
 
 | 类别 | 文件 | 行数 | 不含空行 |
 | --- | ---: | ---: | ---: |
-| 程序（Python） | 12 | 4,487 | 4,101 |
-| 界面（HTML、CSS、JavaScript） | 1 | 1,126 | 1,124 |
+| 程序（Python） | 14 | 4,893 | 4,466 |
+| 界面（HTML、CSS、JavaScript） | 11 | 2,292 | 2,263 |
 | macOS 文字识别（Objective-C） | 1 | 21 | 21 |
 | 启动器（macOS、Windows） | 2 | 115 | 113 |
-| 自动测试（Python） | 17 | 3,199 | 2,828 |
-| PDF、演示和样本生成（Python） | 5 | 900 | 792 |
-| 文档（Markdown） | 12 | 1,803 | 1,299 |
-| **程序合计** | **16** | **5,749** | **5,359** |
+| 自动测试（Python） | 20 | 3,568 | 3,153 |
+| PDF、演示和样本生成（Python） | 6 | 959 | 844 |
+| 文档（Markdown） | 13 | 1,991 | 1,422 |
+| **程序合计** | **28** | **7,321** | **6,863** |
 
 ---
 
@@ -426,8 +434,8 @@ Windows PowerShell：
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.8.1-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.8.1
+[version-shield]: https://img.shields.io/badge/version-0.9.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.9.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

@@ -18,6 +18,8 @@ def kind(name):
         return None  # generated from ui.html by docs/build_demo.py
     if p.name.startswith('test_') and p.suffix == '.py':
         return ORDER[4]
+    if name.startswith('pilot/') and p.suffix in {'.js', '.css', '.mjs'}:
+        return ORDER[1]
     if name.startswith(('docs/', 'tools/')) and p.suffix == '.py':
         return ORDER[5]
     return {'.py': ORDER[0], '.html': ORDER[1], '.m': ORDER[2], '.bat': ORDER[3],
