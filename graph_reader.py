@@ -120,7 +120,7 @@ def _callback(state, result):
             text = ("登录回调已接收。请关闭此标签页并返回本地程序。" if ok else
                     "未完成授权。请返回本地程序。")
             # 浏览器页面中英并列 / bilingual page in the browser.
-            body = (text + "\n" + i18n.tr(text, "en")).encode()
+            body = (i18n.tr(text, "en") + "\n" + text).encode()
             self.send_response(200 if ok else 400)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.send_header("Cache-Control", "no-store")

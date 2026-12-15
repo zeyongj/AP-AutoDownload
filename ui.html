@@ -248,7 +248,7 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
  </nav>
  <div class="railbottom">
   <span class="status" data-i18n="statusLocal"></span>
-  <div><button id="langBtn" onclick="toggleLang()" aria-label="切换语言 / Switch language"></button><button onclick="stopAsk()"><i data-icon="exit"></i><span data-i18n="exit"></span></button></div>
+  <div><button id="langBtn" onclick="toggleLang()" data-i18n-aria="switchLanguage"></button><button onclick="stopAsk()"><i data-icon="exit"></i><span data-i18n="exit"></span></button></div>
  </div>
 </header>
 <main>
@@ -361,7 +361,7 @@ const key=gatewaySession||location.hash.slice(1)||sessionStorage.getItem('auto-d
 if(key&&!gatewaySession){sessionStorage.setItem('auto-download',key);history.replaceState(null,'','/')}
 // 界面文字 / UI strings. {0} {1} are filled in by t().
 const I18N={
-zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导入邮件',navReview:'复核工作台',navHistory:'处理记录',statusLocal:'本机运行 · 只读',exit:'退出',langSwitch:'EN',
+zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导入邮件',navReview:'复核工作台',navHistory:'处理记录',statusLocal:'本机运行 · 只读',exit:'退出',langSwitch:'EN',switchLanguage:'切换至英文',
  expressTitle:"极速合并 · 未核验",
  expressSub:"仅适用于导入的零用金、员工报销和支票申请 EML。按附件顺序合并 PDF 和图片，最后附上原信。跳过 OCR 和收据核对，仅可读文字用于匹配名单。薪资暂缓仍有效。",
  expressLabel:"极速 · 未核验",
@@ -493,7 +493,7 @@ zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导�
  totals:'累计 {0} 封原信，{1} 份已登记成品。下表显示最近 250 条事件。',thTime:'时间（本机）',thMail:'邮件摘要',thAction:'动作',thInfo:'说明',noRecords:'尚无记录。',
  exitTitle:'退出本地试用',exitBody:'程序将清理本次会话的临时邮件和附件，保留试用 PDF 和本机处理记录。关闭网页本身不会立即结束程序。',confirmExit:'确认退出',cancel:'取消',exited:'已退出本地试用',canClose:'可以关闭此页面。',checking:'检查本机环境',sep:'、',
  labels:{ATTACHMENT:'附件',PETTY_CASH:'零用金',EMPLOYEE_REIMBURSEMENT:'员工报销',CHEQUE_REQUEST:'支票申请',INVOICE:'发票',QUOTE:'报价','SERVICE ORDER':'工单',STATEMENT:'对账单',INQUIRY:'付款查询',UNKNOWN:'未识别',CREDIT:'贷项',NOTICE:'通知',FLYER:'宣传单',VOICE:'语音','PRO FORMA':'形式发票',RECEIPT:'收据','PURCHASE ORDER':'采购单'}},
-en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImport:'Import email',navReview:'Review',navHistory:'History',statusLocal:'Local · Read-only',exit:'Exit',langSwitch:'中文',
+en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImport:'Import email',navReview:'Review',navHistory:'History',statusLocal:'Local · Read-only',exit:'Exit',langSwitch:'中文',switchLanguage:'Switch to Chinese',
  expressTitle:"Express merge · Unverified",
  expressSub:"For imported petty cash, reimbursement and cheque request EMLs. Combine PDFs and images in attachment order, then append the email. Skip OCR and receipt checks. Name screening uses readable text only. Payroll holds still apply.",
  expressLabel:"Express · Unverified",
@@ -625,8 +625,8 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  totals:'{0} original email(s) and {1} registered output file(s) in total. The table shows the latest 250 events.',thTime:'Time (local)',thMail:'Email digest',thAction:'Action',thInfo:'Details',noRecords:'No records yet.',
  exitTitle:'Exit the local trial',exitBody:'The program will clear this session’s temporary emails and attachments, and keep the trial PDFs and local records. Closing the web page alone does not stop the program right away.',confirmExit:'Exit now',cancel:'Cancel',exited:'Local trial has exited',canClose:'You can close this page.',checking:'Checking the local environment',sep:', ',
  labels:{ATTACHMENT:'Attachment',PETTY_CASH:'Petty Cash',EMPLOYEE_REIMBURSEMENT:'Employee Reimbursement',CHEQUE_REQUEST:'Cheque Request',INVOICE:'Invoice',QUOTE:'Quote','SERVICE ORDER':'Service order',STATEMENT:'Statement',INQUIRY:'Payment inquiry',UNKNOWN:'Unknown',CREDIT:'Credit',NOTICE:'Notice',FLYER:'Flyer',VOICE:'Voice','PRO FORMA':'Pro forma',RECEIPT:'Receipt','PURCHASE ORDER':'Purchase order'}}};
-const pickLang=v=>/^zh/i.test(v||'')?'zh':/^en/i.test(v||'')?'en':'';
-let lang=pickLang(localStorage.getItem('ap-lang'))||'en';
+// The language switch applies to this page until it is reloaded.
+let lang='en';
 const t=(k,...a)=>String(I18N[lang][k]??I18N.zh[k]??k).replace(/\{(\d)\}/g,(_,i)=>a[i]??'');
 const lab=k=>I18N[lang].labels[k]||k;
 function applyLang(){
@@ -638,7 +638,7 @@ function applyLang(){
  $('ocrtext').textContent=conf.ocr===undefined?t('ocrChecking'):conf.ocr?t('ocrOn'):t('ocrOff');
 }
 async function toggleLang(){
- lang=lang==='zh'?'en':'zh';localStorage.setItem('ap-lang',lang);applyLang();msg('');
+ lang=lang==='zh'?'en':'zh';applyLang();msg('');
  // 重新取回当前会话，使服务端提示也换成新语言 / reload the session so server messages switch too.
  try{const r=await call('info');mails=r.session||mails}catch(e){}
  if(current==='results')show();if(current==='history')run(t('readingHistory'),historyPage);if(current==='graph')graphNote();if(current==='roster')paintRoster();autoView();modeView();refreshArchive();
@@ -692,7 +692,7 @@ function queue(){
  $('q').value='';claimsOnly=false;only=true;selected=mails.findIndex(waiting);go('results')
 }
 function metric(symbol,label,n,scope,action=''){
- const content='<span class="key"><span class="mark">'+icon(symbol)+'</span>'+esc(t(label))+'</span><strong>'+n.toLocaleString()+'</strong><small>'+esc(t(scope))+'</small>';
+ const content='<span class="key"><span class="mark">'+icon(symbol)+'</span>'+esc(t(label))+'</span><strong>'+n.toLocaleString(lang==='zh'?'zh-CN':'en-CA')+'</strong><small>'+esc(t(scope))+'</small>';
  return action?'<button class="metric" onclick="'+action+'">'+content+'<span class="linkmark">'+icon('arrow')+'</span></button>':'<div class="metric">'+content+'</div>'
 }
 function drawSession(){

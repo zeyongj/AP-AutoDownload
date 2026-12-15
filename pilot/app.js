@@ -74,7 +74,7 @@ export async function start({key,id,runtime,resources,sources,screen,text:t}){
   };
   function drawStats(){
     const s=stats(rows);
-    const card=(symbol,n,title,sub)=>'<div class="card metric"><div>'+icon(symbol)+' '+title+'</div><strong>'+n.toLocaleString()+'</strong><small>'+sub+'</small></div>';
+    const card=(symbol,n,title,sub)=>'<div class="card metric"><div>'+icon(symbol)+' '+title+'</div><strong>'+n.toLocaleString(document.documentElement.lang)+'</strong><small>'+sub+'</small></div>';
     $('metrics').innerHTML=
       card('mail',s.unique_emails,t('Emails','已导入邮件'),t('Duplicates skipped','重复跳过')+' · '+s.duplicates_skipped)+
       card('file',s.pdfs_created,t('PDFs created','已生成 PDF'),t('Pages','页数')+' · '+s.pages)+

@@ -494,7 +494,9 @@ class GraphReaderTest(TestCase):
             dummy.path = "/?" + params
             g._callback("s", result).do_GET(dummy)
             self.assertEqual(result, want)
-            self.assertNotIn(b"code=", dummy.wfile.write.call_args.args[0])
+            body = dummy.wfile.write.call_args.args[0]
+            self.assertNotIn(b"code=", body)
+            self.assertTrue(body.splitlines()[0].isascii())
 
 
 if __name__ == "__main__":

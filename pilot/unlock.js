@@ -1,10 +1,11 @@
 'use strict';
 const el=id=>document.getElementById(id);
-let zh=navigator.language.startsWith('zh'), refresh=()=>{};
+let zh=false, refresh=()=>{};
 function lang(){
   document.documentElement.lang=zh?'zh-CN':'en';
   for(const n of document.querySelectorAll('[data-en]')) n.textContent=zh?n.dataset.zh:n.dataset.en;
   el('lang').textContent=zh?'English':'中文';
+  el('lang').setAttribute('aria-label',zh?'切换至英文':'Switch to Chinese');
   refresh();
 }
 lang();
