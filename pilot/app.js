@@ -1,0 +1,233 @@
+import {makeEngine} from './engine.js';
+import {openVault,ingest,stats,csv} from './ledger.js';
+
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const glyphs={
+  mail:'M3 5h18v14H3z M3 6l9 7 9-7',
+  file:'M5 3h9l5 5v13H5z M14 3v6h5M9 13h6m-6 4h5',
+  download:'M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5',
+  upload:'M12 16V4m-4 4 4-4 4 4M4 15v5h16v-5',
+  review:'M12 8v5m0 3v.3 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
+  bolt:'M13 2 4 14h7l-1 8 10-13h-8z'
+};
+const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+glyphs[name]+'"/></svg>';
+const labels={
+  PETTY_CASH:['Petty Cash','零用金'], EMPLOYEE_REIMBURSEMENT:['Employee Reimbursement','员工报销'],
+  CHEQUE_REQUEST:['Cheque Request','支票申请'], INVOICE:['Invoice','发票'], RECEIPT:['Receipt','收据'],
+  QUOTE:['Quote','报价'], 'SERVICE ORDER':['Service order','工单'], STATEMENT:['Statement','对账单'],
+  INQUIRY:['Payment inquiry','付款查询'], VOICE:['Voice','语音'], UNKNOWN:['Unknown','未识别'],
+  FLYER:['Flyer','宣传单'], NOTICE:['Notice','通知'], CREDIT:['Credit note','贷项通知单']
+};
+const messages={
+  invalid:['Invalid or incomplete email or PDF.','邮件或 PDF 不完整，无法处理。'],
+  unsupported:['Unsupported attachment. Use the local review workspace.','存在不支持的附件，请用本机版复核。'],
+  missing:['Incomplete evidence or no PDF.','缺少凭证或没有 PDF 附件。'],
+  bank:['Payment detail change detected. Refer to a supervisor.','检测到收款资料变更，请联系主管。'],
+  payroll:['Payroll hold. Refer to a supervisor.','薪资暂缓。请联系主管。'],
+  scan:['Scan needs manual review. Eligible requests can use Express.','扫描件需要人工复核。三类申请可使用极速合并。'],
+  claim:['Receipt checks incomplete or failed.','收据核对未完成或存在差异。'],
+  invoice:['Check the invoice and its supporting pages.','请核对发票及附页。'],
+  ambiguous:['Document type or pages unclear.','文种或附件归属不明确。'],
+  revision:['Evidence changed under the same reference. Check the first copy.','同一编号出现不同凭证，请复核原件。'],
+  linked:['An existing package contains this evidence.','这些凭证已有归档。'],
+  engine:['Local processing could not start. Reload the page.','处理组件启动失败，请刷新页面。'],
+  LIMIT:['File, image or page limit exceeded.','文件、图像或页数超限。'],
+  IMAGE:['Unreadable or unsupported image.','图像无法读取或格式不支持。'],
+  PDF:['Could not read the whole PDF. Check for damage or encryption.','PDF 无法完整读取，请检查损坏或加密情况。'],
+  INCOMPLETE:['One or more pages could not be rendered.','部分页面无法完整显示。'],
+  TIMEOUT:['Processing timed out. Retry in the local app.','处理超时，请使用本机版重试。']
+};
+function saveAs(blob,name){
+  const link=document.createElement('a');
+  const url=URL.createObjectURL(blob);
+  link.href=url;link.download=name;
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function acquire(name){
+  return new Promise((resolve,reject)=>{
+    navigator.locks.request(name,{ifAvailable:true},lock=>{
+      if(!lock){reject(new Error('busy'));return}
+      resolve();
+      return new Promise(()=>{}); // One tab owns the archive until the page is closed.
+    }).catch(reject);
+  });
+}
+
+export async function start({key,id,runtime,resources,sources,screen,text:t}){
+  await acquire('scanner-'+id);
+  const vault=await openVault(key,id);
+  const run=await makeEngine(runtime,resources,sources,screen);
+  const rows=vault.rows;
+  let busy=false,express=false,filter='all',limit=25,query='',status='',warning=false;
+  let lastTouch=Date.now();
+  for(const event of ['keydown','pointerdown','drop'])document.addEventListener(event,()=>lastTouch=Date.now());
+  setInterval(()=>{if(!busy&&Date.now()-lastTouch>20*60*1000)location.reload()},30000);
+  window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
+  const pill=(text,tone='')=>'<span class="tag '+tone+'">'+esc(text)+'</span>';
+  const say=(message,bad=false)=>{
+    status=message;warning=bad;
+    $('notice').className=bad?'alert':'ok';
+    $('notice').textContent=message;
+    $('notice').hidden=!message;
+  };
+  function drawStats(){
+    const s=stats(rows);
+    const card=(symbol,n,title,sub)=>'<div class="card metric"><div>'+icon(symbol)+' '+title+'</div><strong>'+n.toLocaleString()+'</strong><small>'+sub+'</small></div>';
+    $('metrics').innerHTML=
+      card('mail',s.unique_emails,t('Emails','已导入邮件'),t('Duplicates skipped','重复跳过')+' · '+s.duplicates_skipped)+
+      card('file',s.pdfs_created,t('PDFs created','已生成 PDF'),t('Pages','页数')+' · '+s.pages)+
+      card('bolt',s.express_unverified,t('Express PDFs','极速 PDF'),t('Unverified · included in PDFs','未核验 · 已计入 PDF 总数'))+
+      card('review',s.needs_review+s.processing_errors+s.prior_review_open,t('Needs attention','待处理'),t('Payroll holds','薪资暂缓')+' · '+s.payroll_holds)+
+      card('download',s.downloads_requested,t('Downloads','下载请求'),t('Requests initiated','按发起次数统计'));
+  }
+  function descriptor(m){
+    if(m.files.some(f=>f.mode==='express'))return pill(t('Express · Unverified','极速 · 未核验'),'amber');
+    switch(m.status){
+      case 'ready':return pill(t('PDF ready','已生成 PDF'),'green');
+      case 'review':return pill(t('Review','待复核'),'amber');
+      case 'linked':return pill(t('Already filed','已关联'));
+      case 'classified':return pill(t('Classified','已分类'));
+      default:return pill(t('Error','处理失败'),'red');
+    }
+  }
+  function drawRows(){
+    const visible=rows.filter(m=>
+      (filter==='all'||filter==='pdf'&&m.files.length||filter==='express'&&m.files.some(f=>f.mode==='express')||
+       filter==='review'&&(m.priorReview||['review','error'].includes(m.status))) &&
+      [m.subject,...m.labels,...m.files.map(f=>f.name)].join(' ').toLowerCase().includes(query.toLowerCase().trim()));
+    $('count').textContent=visible.length;
+    $('more').hidden=visible.length<=limit;
+    const list=$('rows');list.replaceChildren();
+    if(!visible.length){
+      list.innerHTML='<div class="empty">'+icon('mail')+t('No matching emails yet.','还没有符合条件的邮件。')+'</div>';
+    }
+    for(const m of visible.slice(0,limit)){
+      const row=document.createElement('article');
+      const checks=m.checks?Object.entries(m.checks).map(([name,v])=>
+        pill(({included:t('Receipts','齐全'),amounts:t('Amounts','逐笔'),total:t('Total','合计')})[name]+' · '+
+          (v==='pass'?t('Pass','通过'):v==='fail'?t('Mismatch','不符'):t('Review','待核')),v==='pass'?'green':'amber')).join(''):'';
+      const reason=(m.priorReview?t('Earlier review still open. ','原复核项仍待处理。'):'')+
+        (m.reason?t(...(messages[m.reason]||messages.invalid)):'');
+      const date=new Date(m.at).toLocaleString(document.documentElement.lang.startsWith('zh')?'zh-CN':'en-CA',{dateStyle:'medium',timeStyle:'short'});
+      row.innerHTML='<div class="letter"><h3>'+esc(m.subject||t('Untitled email','无主题邮件'))+'</h3><small>'+
+        esc(m.labels.map(l=>labels[l]?t(...labels[l]):l).join(' · '))+' &nbsp; '+esc(date)+'</small>'+
+        (reason?'<p>'+esc(reason)+'</p>':'')+(checks?'<div class="checks">'+checks+'</div>':'')+'</div><div>'+descriptor(m)+'</div>';
+      const actions=document.createElement('div');actions.className='actions';
+      for(const file of m.files){
+        const btn=document.createElement('button');
+        btn.disabled=busy;btn.className='download';
+        btn.title=file.name;
+        btn.innerHTML=icon('download')+'<span>'+t('Download','下载')+' '+(m.files.length>1?esc(file.name.split('_').slice(1,-2).join(' ')):'PDF')+'</span>';
+        btn.onclick=async()=>{
+          if(busy)return;
+          setBusy(true);
+          try{
+            const content=await vault.readFile(file);
+            saveAs(new Blob([content],{type:'application/pdf'}),file.name);
+            await vault.noteDownload(m,file);
+            say(t('Download requested. Check your browser downloads.','已发起下载。请查看浏览器下载记录。'));
+          }catch{say(t('Could not read the archive or update the count. Check browser storage.','无法读取归档或更新计数，请检查浏览器存储。'),true)}
+          finally{setBusy(false)}
+        };
+        actions.append(btn);
+      }
+      row.append(actions);list.append(row);
+    }
+  }
+  function setBusy(value){
+    busy=value;
+    for(const id of ['lang','lock','choose','express','export','forget'])$(id).disabled=busy;
+    $('drop').classList.toggle('busy',busy);
+    $('progress').hidden=!busy;
+    if(!busy)lastTouch=Date.now();
+    drawStats();drawRows();
+  }
+  async function ingestBatch(input){
+    const batch=Array.from(input);
+    if(!batch.length||busy)return;
+    if(batch.length>50){say(t('Choose up to 50 emails at a time.','每次最多选择 50 封邮件。'),true);return}
+    const count={duplicate:0,error:0,review:0,ready:0,linked:0,classified:0,skipped:0};
+    setBusy(true);say('');
+    try{
+      for(const [i,file] of batch.entries()){
+        $('progress').value=i/batch.length;
+        say(t('Processing email ','正在处理邮件 ')+(i+1)+' / '+batch.length);
+        if(!/\.eml$/i.test(file.name)||!file.size||file.size>32*1024*1024){count.skipped++;continue}
+        const result=await ingest(file,express,vault,run);
+        count[result]++;
+        drawStats();
+      }
+      const attention=count.error+count.review;
+      const message=[t('Ready','已出件')+' '+count.ready,t('Classified','已分类')+' '+count.classified,
+        t('Needs attention','待处理')+' '+attention,t('Duplicates / resends','重复或重发')+' '+(count.duplicate+count.linked)];
+      if(count.skipped)message.push(t('Skipped (empty, too big or wrong format)','跳过（空文件、过大或格式不符）')+' '+count.skipped);
+      say(message.join('   ·   '),!!attention||!!count.skipped);
+    }catch{say(t('Import stopped. Check file permissions and browser storage. Earlier records are saved.','导入中断。请检查文件权限和浏览器空间。先前记录已保存。'),true)}
+    finally{
+      filter='all';query='';limit=25;$('filter').value=filter;$('search').value=query;
+      setBusy(false);
+    }
+  }
+  function paint(){
+    $('workspace').innerHTML=`
+      <div class="row top"><div><h1>${t('Scanner dashboard','扫描员仪表盘')}</h1>
+      <p>${t('Management pilot · Totals for this browser profile','管理层评估 · 当前浏览器配置的累计数据')}</p></div>
+      <button id="export">${icon('download')}${t('Export summary CSV','导出汇总 CSV')}</button></div>
+      <div class="metrics" id="metrics"></div>
+      <div class="card intake">
+        <div id="drop">
+          <div class="upload">${icon('upload')}</div>
+          <div><h2>${t('Drop .eml files here','拖入 .eml 邮件')}</h2>
+          <p>${t('Up to 50 emails · 32 MiB each · No uploads','每批最多 50 封 · 每封 32 MiB · 文件不上传')}</p></div>
+          <button id="choose" class="primary">${t('Choose emails','选择邮件')}</button>
+          <input type="file" accept=".eml,message/rfc822" id="mail" multiple hidden>
+        </div>
+        <div class="options">
+          <label><span>${icon('bolt')}${t('Express merge','极速合并')}</span><input id="express" type="checkbox" role="switch"></label>
+          <p>${t('Petty Cash, Employee Reimbursement and Cheque Request only. Combines attachments and the email without receipt or amount checks.','仅适用于零用金、员工报销和支票申请。按顺序合并附件和邮件，跳过收据及金额核验。')}</p>
+          <div id="policy"></div>
+        </div>
+      </div>
+      <progress id="progress" max="1" hidden></progress><div id="notice" role="status" hidden></div>
+      <div class="card archive">
+        <div class="row tools"><h2>${t('Email history','邮件记录')} <span id="count"></span></h2>
+          <div class="spacer"></div>
+          <input type="search" id="search" placeholder="${t('Search subject or number','搜索主题或单号')}" aria-label="${t('Search','搜索')}">
+          <select id="filter" aria-label="${t('Filter','筛选')}"><option value="all">${t('All emails','全部邮件')}</option>
+          <option value="pdf">${t('With PDFs','已出件')}</option><option value="express">${t('Express only','仅极速')}</option>
+          <option value="review">${t('Needs attention','待处理')}</option></select>
+        </div>
+        <div id="rows"></div>
+        <button id="more" hidden>${t('Show more','显示更多')}</button>
+      </div>
+      <div class="retention"><small>${t('Only this browser keeps the encrypted PDF archive and history. Clearing site data removes both. Export totals before ending the pilot. The workspace locks after 20 idle minutes.','加密 PDF 与历史只保存在此浏览器，清理站点数据会同时删除。评估结束前请导出汇总。空闲 20 分钟后自动锁定。')}</small><button id="forget">${t('Clear pilot data','清除试用数据')}</button></div>`;
+    function policy(){
+      $('policy').className=express?'warning':'';
+      $('policy').textContent=(express?t('Unverified copy. ','未核验副本。'):t('Standard checks on. ','已开启常规核对。'))+
+        (screen.keys.length?t('Payroll screening uses readable text only.','仅对可读文字匹配薪资名单。'):t('No payroll list loaded.','未配置薪资名单。'))+
+        t(' No OCR.',' 不执行 OCR。');
+    }
+    $('express').checked=express;
+    $('express').onchange=e=>{express=e.target.checked;policy()};policy();
+    $('choose').onclick=()=>$('mail').click();
+    $('mail').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';ingestBatch(files)};
+    $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};
+    $('drop').ondragleave=()=>$('drop').classList.remove('over');
+    $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');ingestBatch(e.dataTransfer.files)};
+    $('filter').value=filter;$('search').value=query;
+    $('filter').onchange=e=>{filter=e.target.value;limit=25;drawRows()};
+    $('search').oninput=e=>{query=e.target.value;limit=25;drawRows()};
+    $('more').onclick=()=>{limit+=25;drawRows()};
+    $('export').onclick=()=>saveAs(new Blob([csv(rows)],{type:'text/csv;charset=utf-8'}),'Scanner-summary-'+new Date().toISOString().slice(0,10)+'.csv');
+    $('forget').onclick=async()=>{
+      if(confirm(t('Permanently delete this browser’s pilot history, counts and archived PDFs? Downloaded files are unaffected.','确定永久清除本浏览器内的试用历史、计数及 PDF 归档？已经下载的文件不受影响。'))){
+        setBusy(true);
+        try{await vault.clear();location.reload()}catch{setBusy(false);say(t('Could not clear browser storage.','未能清除浏览器存储。'),true)}
+      }
+    };
+    setBusy(false);say(status,warning);
+  }
+  return paint;
+}

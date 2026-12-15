@@ -17,3 +17,9 @@ __pycache__/
 team*.json
 *.private.*
 *.csv
+
+# Build inputs and private single-scanner credentials
+node_modules/
+*.scanner
+/pilot/dist/
+/pilot/*.local.*
