@@ -4,6 +4,7 @@ The browser renders the PDFs. This module reads MIME and plans page groups using
 the same invoice and receipt rules as the desktop app. It never evaluates HTML.
 """
 import base64
+from decimal import Decimal
 from email import policy
 from email.parser import BytesParser
 import hashlib
@@ -11,7 +12,8 @@ from html.parser import HTMLParser
 import json
 import re
 
-from analyze import HISTORY, INV, STMT, UNKNOWN, analyze, bank_alert, clean
+from analyze import (CODE, HISTORY, INV, MARK, NUM_DATE, STMT, SUPPORT, UNKNOWN,
+                     analyze, bank_alert, clean)
 from claims import TYPES, analyze_claim
 
 MAX_MAIL = 32 * 1024**2
@@ -209,6 +211,56 @@ def _result(labels, reason='', plans=None, checks=None):
                 reason=reason, checks=checks, plans=plans or [])
 
 
+_SUBJECT_NUMBER = re.compile(r'(?:\binv(?:oice)?\b\.?|发票)\s*[-–—]?\s*'
+                             + MARK + '(' + CODE + r')(?![\w./-])', re.I)
+_MISSING_FIELDS = {'number': '票号', 'vendor': '供应商', 'date': '开票日期', 'currency': '币种'}
+
+
+def _review_number(subject, number, first_page):
+    """A subject can corroborate an isolated table cell, never replace evidence."""
+    refs = [ref for ref in _SUBJECT_NUMBER.findall(clean(subject)) if re.search(r'\d', ref)]
+    if number:
+        return number if all(ref.casefold() == number.casefold() for ref in refs) else ''
+    if len(refs) != 1 or re.fullmatch(NUM_DATE + r'|\d+\.\d{2}', refs[0]):
+        return ''
+    lines = clean(first_page).splitlines()[:24]
+    if lines.count(refs[0]) != 1:
+        return ''
+    # In a multi-column PDF the number may follow the other columns' values.
+    # Require an explicit number label above the matching standalone cell.
+    before = lines[:lines.index(refs[0])]
+    if any(re.fullmatch(r'(?:invoice|inv\.?)\s*(?:#|number|no\.?)\s*:?|发票号码?', line, re.I)
+           for line in before):
+        return refs[0]
+    return ''
+
+
+def _invoice_review(labels, report, pages, subject):
+    """Offer a preview-only proposal. No proposal ever enters automatic plans."""
+    result = _result(labels, 'invoice')
+    if (len(report['invoices']) != 1 or report['warnings'] or set(labels) - {INV, *SUPPORT}
+            or any(p.get('image') or not clean(p['text']) for p in pages)):
+        return result
+    inv = report['invoices'][0]
+    ordered = inv['pages'] + inv['support']
+    if (not inv['pages'] or sorted(ordered) != [p['id'] for p in pages]
+            or not inv['amount'] or Decimal(inv['amount']) <= 0):
+        return result
+    # Only the analyzer's exact missing-field warnings are recoverable. New
+    # warnings, conflicts, sequence gaps and uncertain associations stay blocked.
+    missing = [key for key in _MISSING_FIELDS if not inv[key]]
+    if set(inv['warnings']) != {'未可靠识别' + _MISSING_FIELDS[key] for key in missing}:
+        return result
+    if not inv['buyer']:
+        missing.append('buyer')
+    number = _review_number(subject, inv['number'], pages[ordered[0] - 1]['text'])
+    if number:
+        candidate = _package('invoice', INV, ordered, pages, dict(inv, number=number))
+        result['review'] = dict(missing=missing, number=number, amount=inv['amount'],
+                                currency=inv['currency'], candidate=candidate)
+    return result
+
+
 def plan(mail, pages, express=False):
     """Plan every package together. A blocked message never returns a partial plan."""
     headers, body = mail['headers'], mail['body']
@@ -272,7 +324,7 @@ def plan(mail, pages, express=False):
     packages, used = [], set()
     for inv in report['invoices']:
         if inv['warnings'] or not inv['pages'] or not inv['buyer']:
-            return _result(labels, 'invoice')
+            return _invoice_review(labels, report, pages, headers['Subject'])
         ordered = inv['pages'] + inv['support']
         used.update(ordered)
         packages.append(_package('invoice', INV, ordered, pages, inv))

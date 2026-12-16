@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.11.0][version-shield]][version-url]
+[![Version 0.12.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
@@ -42,7 +42,7 @@
 
 **[Open Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Open Supervisor dashboard](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [Pilot guide](pilot/README.md)**
 
-**[Download v0.11.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.11.0/Auto-Download-v0.11.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
+**[Download v0.12.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.12.0/Auto-Download-v0.12.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
 
 ![Auto Download dashboard with synthetic data](docs/dashboard.png)
 
@@ -180,6 +180,12 @@ On Windows 11, neither role requires a desktop installation or a Microsoft 365 c
 
 **While Scanner loads.** Choose the original `.scanner` file as soon as the page opens. You can search history, download archived PDFs and export a CSV while the processing engine downloads. The first email import loads the PDF tools before reading the message. The browser verifies encrypted components and caches them for reuse when storage is available. If a download fails, reconnect and retry without clearing site data.
 
+**Import emails.** Drop up to 50 exported `.eml` files anywhere in the unlocked Scanner workspace, up to 32 MiB each. You can also click **Choose emails**. If Outlook passes a shortcut or a `.msg` file, export the message as `.eml` first. The banner summarizes the latest batch. The dashboard counts the entire local history.
+
+**Find a review.** Under **Email history**, click **Review** on the email. If prompted, choose or drop just the original `.eml`. Scanner checks that its contents match the saved record. Compare the email and original pages. For a single readable invoice missing only metadata, verify its reference and positive total, check the parties, date, amount and currency, tick the confirmation box, then click **Create PDF** and **Download PDF**. This saves a filing copy. It grants no amount or payment approval.
+
+Scans, conflicting or unclear pages, revisions, claim exceptions, payroll holds and payment warnings remain blocked. Follow the [Scanner review guide](pilot/README.md#review) for next steps.
+
 **On-device OCR.** For scanned PDFs and images, turn off Express and enable **On-device OCR** before choosing the EML. The optional component recognizes English and Simplified Chinese on up to eight weak-text pages per email. Open **OCR text** to compare a local excerpt against the evidence. Scans stay in review even when the confidence score is high. [Try a fictional scan](pilot/README.md#ocr).
 
 **What gets shared.** Sharing starts off. The scanner browser remembers the switch. Once enabled, it sends the current cumulative snapshot and updates it when counts change. Only 12 fixed counts leave the browser in the report. They cover unique emails, outcomes, earlier reviews still open, duplicate skips, PDFs, pages, Express copies and download requests. Email headers and bodies, attachments, PDFs, names, identifiers, amounts, payroll figures and category counts stay on the scanner computer. The service records the update time and handles normal connection and authorization metadata.
@@ -193,7 +199,7 @@ On Windows 11, neither role requires a desktop installation or a Microsoft 365 c
 <a id="en-demo"></a>
 ## Demo
 
-[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.11.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
+[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.12.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
 
 1. Select **Run 26 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
 2. In **PDF library**, search for `000817`. Different suppliers used the same number, one in EUR and one in CAD. Select either file and use the arrow keys or page controls to inspect the invoice and the email at the end.
@@ -342,14 +348,14 @@ Run `python docs/count_lines.py` in a Git checkout to count the current sources.
 
 | Kind | Files | Lines | Non-blank |
 | --- | ---: | ---: | ---: |
-| Program (Python) | 15 | 5,333 | 4,875 |
-| Interface (HTML, CSS, JavaScript) | 26 | 4,711 | 4,609 |
+| Program (Python) | 15 | 5,385 | 4,921 |
+| Interface (HTML, CSS, JavaScript) | 30 | 5,469 | 5,335 |
 | macOS text recognition (Objective-C) | 1 | 21 | 21 |
 | Launchers (macOS, Windows) | 2 | 115 | 113 |
-| Automatic tests (Python) | 21 | 3,845 | 3,415 |
+| Automatic tests (Python) | 21 | 3,919 | 3,484 |
 | PDF, demo and sample builders (Python) | 7 | 1,019 | 899 |
-| Documentation (Markdown) | 14 | 2,321 | 1,636 |
-| **Program total** | **44** | **10,180** | **9,618** |
+| Documentation (Markdown) | 14 | 2,371 | 1,670 |
+| **Program total** | **48** | **10,990** | **10,390** |
 
 ---
 
@@ -422,6 +428,7 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 - [x] Accepted on the 26 fictional samples
 - [x] Three receipt checks, payroll review list and PDF downloads
 - [x] Optional cross-device Supervisor dashboard for aggregate counts
+- [x] Drop EML files anywhere in Scanner and review eligible invoices in email history
 - [ ] Validate team access and backup recovery in an approved private environment
 - [ ] Test with real vendor layouts
 - [ ] Test Microsoft 365 sign-in with a real tenant
@@ -463,8 +470,8 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.11.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.11.0
+[version-shield]: https://img.shields.io/badge/version-0.12.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.12.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

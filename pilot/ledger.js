@@ -27,7 +27,7 @@ export function stats(rows){
 
 export function csv(rows){
   const snapshot=stats(rows);
-  const result=['Auto Download v0.11.0,Single browser pilot','Export UTC,'+new Date().toISOString(),
+  const result=['Auto Download v0.12.0,Single browser pilot','Export UTC,'+new Date().toISOString(),
                 'Metric,Count',...Object.entries(snapshot).map(([k,v])=>k+','+v)];
   // Fixed labels only. Never include any value copied from a message.
   for(const k of ['PETTY_CASH','EMPLOYEE_REIMBURSEMENT','CHEQUE_REQUEST','INVOICE','STATEMENT','INQUIRY']){
@@ -92,11 +92,26 @@ export async function openVault(key,id){
   return {rows,save,readFile,noteDownload,clear};
 }
 
+const safeNumber=n=>String(n||'').replace(/[^a-zA-Z0-9-]+/g,'-').slice(0,40);
+function sameNumber(file,number){
+  if(file.number)return file.number.toLowerCase()===number.toLowerCase();
+  // Older releases saved only the sanitized reference in the download name.
+  const legacy=/^AP_INVOICE_(.+)_[a-f0-9]{10}_\d+\.pdf$/i.exec(file.name||'');
+  return !!legacy&&legacy[1].toLowerCase()===safeNumber(number).toLowerCase();
+}
+
 function checkEvidence(rows,record){
   if(!record.plans.length)return;
   const files=rows.flatMap(m=>m.files),fresh=[];
   for(const item of record.plans){
-    const same=[...files,...fresh].find(f=>f.identity===item.identity);
+    const archived=[...files,...fresh];
+    // Manual archives can lack one or both party fields. Never silently
+    // create another copy under the same number with different evidence.
+    if(item.mode==='invoice'&&item.number&&archived.some(f=>f.mode==='invoice'&&
+        (item.manual||f.manual)&&sameNumber(f,item.number)&&f.evidence!==item.evidence)){
+      record.status='review';record.reason='revision';record.plans=[];return;
+    }
+    const same=archived.find(f=>f.identity===item.identity);
     if(same&&same.evidence!==item.evidence){
       record.status='review';record.reason='revision';record.plans=[];return;
     }
@@ -107,7 +122,53 @@ function checkEvidence(rows,record){
   record.plans=fresh;
 }
 
-export async function ingest(file,express,vault,process,useOCR=false,onProgress){
+function fileEntries(outputs,hash){
+  return outputs.map(({mode,number,identity,evidence,pages,label,manual},i)=>{
+    const num=safeNumber(number);
+    const name=[isExpress({mode})?'EXPRESS_UNVERIFIED':'AP',label,num,hash.slice(0,10),i+1].filter(Boolean).join('_')+'.pdf';
+    return {id:uid(),name,mode,number,identity,evidence,pages,downloads:0,manual:!!manual};
+  });
+}
+
+// The same browser lock used for imports must be held throughout this call.
+// An explicit review is not an import. Never add a row or increment skip counts.
+export async function revisit(file,original,vault,process,show){
+  const current=()=>vault.rows.find(row=>row.id===original.id);
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  if(await digest(bytes)!==original.hash)return 'mismatch';
+  if(current()!==original)return 'stale';
+  let accepted=false;
+  const result=await process(bytes,false,()=>{},undefined,async context=>{
+    const {record,proposal}=context;
+    const plan=proposal?.candidate;
+    const eligible=original.status==='review'&&original.reason==='invoice'&&!original.files.length&&
+      !original.priorReview&&record.status==='review'&&record.reason==='invoice'&&
+      plan?.mode==='invoice'&&plan.number&&context.pages.length>0&&plan.ids.length===context.pages.length&&
+      new Set(plan.ids).size===context.pages.length&&context.pages.every(p=>plan.ids.includes(p.id));
+    let decision=null;
+    if(eligible){
+      decision={status:'ready',reason:'',plans:[{...plan,manual:true}]};
+      checkEvidence(vault.rows,decision);
+    }
+    const confirmed=await show({...context,offer:decision?.status==='ready'?proposal:null,
+      reason:decision?.reason||(original.reason==='invoice'?record.reason:original.reason)||original.reason});
+    if(confirmed!==true||decision?.status!=='ready'||current()!==original)return false;
+    accepted=true;
+    Object.assign(record,decision);
+    return true;
+  });
+  if(current()!==original)return 'stale';
+  if(!accepted||!result)return 'cancel';
+  if(current()!==original||result.status!=='ready'||result.outputs?.length!==1||
+     !result.outputs[0].manual)return 'stale';
+  const files=fileEntries(result.outputs,original.hash);
+  const updated={...original,status:'ready',reason:'',files,reviewedAt:Date.now()};
+  delete updated.missing;
+  await vault.save(updated,result.outputs);
+  return 'ready';
+}
+
+export async function ingest(file,express,vault,process,useOCR=false,onProgress,onReview){
   const {rows,save}=vault;
   const bytes=new Uint8Array(await file.arrayBuffer());
   const hash=await digest(bytes);
@@ -117,6 +178,7 @@ export async function ingest(file,express,vault,process,useOCR=false,onProgress)
     (express && !old.expressAttempt && ['claim','scan','missing','ambiguous'].includes(old.reason)));
   if(old&&!retry){
     await save({...old,skips:old.skips+1});
+    if(old.status==='review'||old.priorReview)onReview?.(old.id,file);
     return 'duplicate';
   }
   const meta={id:old?.id||uid(),hash,at:old?.at||Date.now(),skips:old?.skips||0,
@@ -126,11 +188,7 @@ export async function ingest(file,express,vault,process,useOCR=false,onProgress)
     const data=await process(bytes,express,r=>checkEvidence(rows,r),onProgress);
     outputs=data.outputs;
     delete data.outputs;
-    const files=outputs.map(({mode,number,identity,evidence,pages,label},i)=>{
-      const num=String(number||'').replace(/[^a-zA-Z0-9-]+/g,'-').slice(0,40);
-      const name=[isExpress({mode})?'EXPRESS_UNVERIFIED':'AP',label,num,hash.slice(0,10),i+1].filter(Boolean).join('_')+'.pdf';
-      return {id:uid(),name,mode,identity,evidence,pages,downloads:0};
-    });
+    const files=fileEntries(outputs,hash);
     record={...meta,...data,files};
     if(old?.ocrPages?.length&&!record.ocrPages?.length){
       record.ocrPages=old.ocrPages;
@@ -148,5 +206,6 @@ export async function ingest(file,express,vault,process,useOCR=false,onProgress)
     outputs=[];
   }
   await save(record,outputs);
+  if(record.status==='review'||record.priorReview)onReview?.(record.id,file);
   return record.status;
 }

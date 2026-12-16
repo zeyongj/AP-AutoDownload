@@ -213,7 +213,7 @@ $('refresh').onclick = async () => {
 $('export').onclick = () => {
   if (!session || !snapshot.counts || snapshot.status === 'offline' || isStale()) return;
   const data = [
-    'Auto Download v0.11.0,Supervisor',
+    'Auto Download v0.12.0,Supervisor',
     'Last sync UTC,' + new Date(snapshot.updatedAt).toISOString(),
     'Last successful check UTC,' + new Date(snapshot.checkedAt).toISOString(),
     'Metric,Count',

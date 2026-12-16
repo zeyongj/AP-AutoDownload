@@ -1,6 +1,6 @@
 # Auto Download · Live totals / 外网实时统计
 
-[On-device OCR example with a fictional scan / 虚构扫描件的本机识别示例](../docs/ocr-sample.png)
+[Email history / 邮件记录](../docs/scanner-history.png) · [Review / 发票复核](../docs/scanner-review.png) · [On-device OCR example with a fictional scan / 虚构扫描件的本机识别示例](../docs/ocr-sample.png)
 
 [Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Supervisor](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [中文说明](#zh) · [Fictional demo](https://zeyongj.github.io/AP-AutoDownload/demo/) · [Private team setup](../docs/TEAM.md)
 
@@ -11,6 +11,17 @@
 - Both pages open in English and support Chinese. No desktop installation or Microsoft 365 sign-in is needed. Keep the access files separate, unchanged and outside shared folders. They are portable and do not verify employee identity.
 - **Last sync** is the server time of the last changed report. **Last successful check** is the last time this dashboard reached the reporting service. Neither proves the operator is online. Background tabs, network loss, browser suspension and processing time can delay updates. Both workspaces lock after 20 idle minutes. Unlock again to resume.
 - **Connection loss.** Archived files remain available in the unlocked workspace. New imports need the processing components to be ready. An unlocked scanner with sharing enabled retries the latest counts when connectivity returns. Reopening the same profile with sharing still on uses the saved ledger. The supervisor can see a warning and the last available values during a connection problem. An empty dashboard waits for the first nonempty report.
+
+<a id="review"></a>
+## From a dropped email to a filing copy
+
+1. Unlock Scanner. Drag up to 50 exported `.eml` files anywhere in the workspace, up to 32 MiB each, or click **Choose emails**. If Outlook provides a shortcut or a `.msg` file, export the message as `.eml` and drag that file from Finder or File Explorer. Renaming a file does not convert it.
+2. Check **Email history** for the message. The banner shows the latest batch. The dashboard counts the whole profile. Two separate imports can therefore show one item in the banner and two in history.
+3. Click **Review** on the message. Scanner keeps a limited number of recent file references in memory. After reloading or for an older record, choose or drop **one original EML** when prompted. Scanner checks the SHA-256 hash on this device. A forwarded or re-exported copy may fail this check. Keep the original file and the browser history.
+4. Read the email and inspect every attachment page. Only a single clearly identified, readable invoice with a positive total and confirmed invoice reference can proceed here when the only issue is missing metadata. Check each value against the source. If anything is unclear, stop and escalate.
+5. Confirm the fields, click **Create PDF**, then **Download PDF**. The original history entry is updated in place. The PDF is a filing copy. Creating it does not approve an amount or authorize payment.
+
+If creation is blocked, keep the evidence and follow your organization's review process. Scans, conflicting details, multiple invoices requiring manual grouping, unidentified pages, revised invoices, claim exceptions, bank warnings and payroll holds require separate handling. Use the approved local app for detailed review where appropriate. The external Supervisor sees totals only and cannot release a hold.
 
 ## Opening Scanner on a slow connection
 
@@ -44,7 +55,7 @@ Each export is a cumulative snapshot for one browser profile. The scanner’s lo
 | --- | --- |
 | Unique emails | Distinct EML byte sequences admitted to processing, including failures. Empty, oversized and non-EML inputs are skipped before admission. |
 | With PDF / classified / linked / review / error | The current processing outcome for each unique email. Each email has one outcome. |
-| Repeated imports | Byte-identical inputs skipped. Resends with different EML bytes can link to existing evidence. |
+| Repeated imports | Repeated imports skipped as duplicates. Reopening the original in Review keeps one history entry. Resends with different EML bytes can link to existing evidence. |
 | PDF and page counts | New packages and output pages, including the email. One email may yield several PDFs. |
 | Express | A subset of PDF count. An Express copy of a previously flagged claim leaves its earlier review open. Prior reviews and payroll holds can overlap other counts. |
 | Needs attention | Current reviews, retained prior reviews and processing errors. A fresh Express copy skips receipt checks and remains unverified, even when no review was opened. |
@@ -80,6 +91,17 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 4. 扫描员拖入导出的 EML，每批最多 50 封，每封 32 MiB，附件合计最多 80 页。常规模式检查收据，三类申请可用极速合并。极速副本跳过核验和 OCR，不能用作付款批准。请保留原件，妥善保管下载的 PDF。外网主管只能读汇总，不能打开凭证或解除暂缓。
 5. 同步内容为 12 项整数计数。邮件、主题、人员资料、附件、金额、发票编号、文档摘要、薪资标记及分类均不传送。扫描员本地 CSV 含额外的分类及薪资暂缓计数，对外汇报请用主管端 CSV。服务记录最后一次统计变化时间，托管平台可见网络地址、请求时间等常规连接信息。小样本统计也须保密。
 6. 断网时可在解锁的工作区查看归档。新导入需要处理组件就绪。共享已开启时，连接恢复或重新解锁后会补传最新汇总。若出现累计数回退提示，请回到原浏览器配置。关闭共享或清理本机数据不会删除已共享的快照。清理网站数据可能永久丢失本地加密档案。更换电脑或开始新一轮统计前，请联系负责人留存原汇总并安排切换。
+
+<a id="zh-review"></a>
+### 如何拖入邮件、复核与下载
+
+1. 解锁扫描员工作区后，可把导出的 `.eml` 拖到页面任意位置，每批最多 50 封，每封不超过 32 MiB。也可点 **Choose emails**。如果 Outlook 只提供快捷方式或 `.msg`，请先导出为 `.eml`，再从访达或文件资源管理器拖入。修改扩展名无法转换格式。
+2. 在 **Email history（邮件历史）** 找到邮件。提示条只显示最近一批的结果，仪表盘统计当前浏览器配置中的全部记录。若分两次各导入一封，提示条可以显示 1 封，历史中则有 2 封。
+3. 点击该邮件旁的 **Review（复核）**。浏览器只在内存中临时保留最近少量待复核文件的引用。页面刷新后或打开旧记录时，如有提示，请只选择或拖入**对应的一封原始 EML**。浏览器在本机校验 SHA-256 摘要。转发或重新导出的副本可能与原件不一致。请保留原邮件文件和浏览器历史。
+4. 阅读邮件，逐页查看附件。只有一张可明确识别且清晰可读的发票、总额为正、发票编号已核实且仅缺少部分字段时，才能在此复核归档。请逐项对照原件，如有疑问应暂停并上报。
+5. 确认全部字段后，依次点 **Create PDF（生成 PDF）** 和 **Download PDF（下载 PDF）**。原历史记录会就地更新。归档副本不代表金额获批或付款授权。
+
+若仍不能生成 PDF，请保留凭据并按公司流程处理。扫描件、内容冲突、需要人工拆分的多张发票、归属不明的页面、修订件、申请异常、收款警告与薪资暂缓均需另行复核。必要时可使用获准的本机版查看详情。外网主管只能查看汇总，无法解除暂缓。
 
 ### 网速较慢时怎样操作
 

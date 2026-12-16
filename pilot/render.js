@@ -324,6 +324,17 @@ export async function inspect(attachments, express = false, recognize = null) {
       throw e instanceof RenderError ? e : error('PDF')
     }
   }
+  async function preview(id, target) {
+    check(!closed && lookup.has(id), 'INCOMPLETE')
+    const { source, index } = lookup.get(id)
+    await drawSource(source, index, async canvas => {
+      try {
+        target.width = canvas.width
+        target.height = canvas.height
+        target.getContext('2d', {alpha: false}).drawImage(canvas, 0, 0)
+      } finally { canvas.width = 0 }
+    })
+  }
   let failure = 'PDF'
   try {
     check(Array.isArray(attachments) && attachments.length <= 60)
@@ -381,7 +392,7 @@ export async function inspect(attachments, express = false, recognize = null) {
         lookup.set(id, { source, index: page })
       }
     }
-    return { pages, build, close }
+    return { pages, build, preview, close }
   } catch (e) {
     await close()
     throw e instanceof RenderError ? e : error(failure)

@@ -106,22 +106,23 @@ See IT-Graph.md. Tests use synthetic messages and simulated Graph responses. Ver
 
 ## Hand off work on the private site
 
-Everyone in one workspace can see its active mail, attachments, shared ledger and archived PDFs. Use a separate workspace for each team that needs restricted access.
+All members see active mail, attachments, the ledger and archived PDFs. Separate teams that need restricted access.
 
-1. Open **Dashboard** to see cumulative emails, PDFs and pages. **Active reviews** counts open tasks. A case can be both assigned and on hold. Avoid adding these counts together.
-2. In **Queue**, choose **Unassigned** and select **Claim**. Select **Mine** to return. Release a task to hand it back. If a colleague changed the case first, refresh and read the new state before trying again.
-3. A supervisor can assign work, resolve a review with a reason or reopen it. Resolve only after checking the evidence. A review decision cannot clear a payroll hold, repair a PDF or authorize payment.
-4. The visible dashboard, queue and audit log check for changes every five seconds when idle. Close any dialog to resume updates. If disconnected, reconnect and refresh before making a decision.
-5. After a restart, reimport the same original EML if source pages are unavailable. Choose **Re-analyze** as needed. Keep the original EML under your organization's retention policy.
+1. **Dashboard** shows cumulative mail, PDFs and pages. **Active reviews** counts open tasks. Assigned and held counts can overlap.
+2. In **Queue**, choose **Unassigned**, then **Claim**. Find work under **Mine**. Release it to hand it back. If someone else changed the case, refresh and check before retrying.
+3. Supervisors can assign, resolve with a reason or reopen. Resolution cannot clear a payroll hold, repair evidence or authorize payment.
+4. The visible dashboard, queue and audit log check for changes every five seconds when idle. Close dialogs or reconnect and refresh to resume.
+5. Keep original EML files. After a restart, reimport the original and choose **Re-analyze** if pages are missing.
 
 ## Trace a decision
 
-Supervisors can filter **Audit log** by operator ID, record reference, action or result and export a filtered CSV. Times are UTC. Keep exports private. A download records a request and cannot prove the file was saved.
+Supervisors can filter **Audit log** by operator ID, reference, action or result and export CSV. Times are UTC. Protect exports. A download request cannot prove a file was saved.
 
-## Read a scan in the external Scanner
+## Import and review in the external Scanner
 
-1. Leave **Express merge** off. Turn on **On-device OCR** before import. The first use downloads about 6.1 MB of extra components. Recognition runs in this browser.
-2. Import the EML. Up to eight pages with little readable text per email are eligible for English and Simplified Chinese recognition. Reimport the original to retry a review case without a PDF.
-3. In **Email history**, expand **OCR text**. Check names, amounts and page coverage against the originals. Search uses local excerpts of up to 2,400 characters per page. A high confidence score can still hide an error.
+1. Drop up to 50 .eml files anywhere after unlocking, up to 32 MiB each. If Outlook delivers a shortcut or .msg file, export the message as .eml first. The banner covers the last batch. The dashboard covers all history.
+2. In **Email history**, click **Review**. The browser keeps references to a few recent files in memory. If prompted, choose or drop one original .eml for a local hash check.
+3. Read the email and inspect every page. For one clear invoice missing only metadata, verify the reference and positive total. Check the parties, date, amount and currency. Tick the confirmation box. Click **Create PDF**, then **Download PDF**. Filing does not approve amounts or payments.
+4. Escalate scans, unclear or conflicting pages, revisions, claim exceptions and payroll or bank warnings. Use the approved local app for further review.
 
-> Scans stay in review. OCR text is excluded from both shared totals and the summary CSV. This setting starts off on each reload.
+> For scans, turn off Express and enable **On-device OCR** before import. The first use adds about 6.1 MB. Reimport the original to retry a scan. English and Simplified Chinese recognition covers up to eight pages per email with little readable text. Check **OCR text** against originals. Searchable excerpts stay local and out of shared totals and CSV. Scans stay in review. OCR starts off on reload.
