@@ -1,21 +1,112 @@
-'use strict';
+import {loadAsset,onceReady} from './assets.js';
+
 const el=id=>document.getElementById(id);
+const assets=__ASSETS__;
 let zh=false, refresh=()=>{};
+const text=(en,cn)=>zh?cn:en;
+const panel=el('loading');
+let component='engine', stage='loading', percent=0, retry;
+function paintProgress(){
+  const label=component==='engine'?text('Email engine','邮件引擎'):text('PDF tools','PDF 工具');
+  const loading=stage==='loading';
+  const failed=stage==='error';
+  panel.dataset.state=stage;
+  el('engineLabel').textContent=failed?label+text(' unavailable. Check your connection.','加载失败，请检查网络。'):
+    stage==='ready'?label+text(' ready','已就绪'):
+    loading?text('Loading ','正在加载')+label:text('Starting ','正在启动')+label;
+  el('enginePercent').textContent=loading?percent+'%':'';
+  el('engineProgress').hidden=!loading;
+  el('engineProgress').value=percent;
+  el('engineRetry').hidden=!failed;
+}
+function report(name,state,value=0){
+  if(component===name&&stage===state&&value===percent)return;
+  component=name;stage=state;percent=value;
+  paintProgress();
+}
 function lang(){
   document.documentElement.lang=zh?'zh-CN':'en';
-  for(const n of document.querySelectorAll('[data-en]')) n.textContent=zh?n.dataset.zh:n.dataset.en;
-  el('lang').textContent=zh?'English':'中文';
-  el('lang').setAttribute('aria-label',zh?'切换至英文':'Switch to Chinese');
+  for(const n of document.querySelectorAll('[data-en]'))n.textContent=text(n.dataset.en,n.dataset.zh);
+  el('lang').textContent=text('中文','English');
+  el('lang').setAttribute('aria-label',text('Switch to Chinese','切换至英文'));
   refresh();
+  paintProgress();
 }
 lang();
 el('lang').onclick=()=>{zh=!zh;lang()};
 el('lock').onclick=()=>location.reload();
 for(const type of ['dragover','drop'])window.addEventListener(type,event=>event.preventDefault());
 el('unlock').onclick=()=>el('credential').click();
-const text=(en,cn)=>zh?cn:en;
+el('engineRetry').onclick=()=>retry();
 const url=script=>URL.createObjectURL(new Blob([script],{type:'text/javascript'}));
 const bytes=b64=>Uint8Array.fromBase64?Uint8Array.fromBase64(b64):Uint8Array.from(atob(b64),v=>v.charCodeAt(0));
+async function moduleFrom(code){
+  const source=url(code);
+  try{return await import(source)}finally{URL.revokeObjectURL(source)}
+}
+const enc=s=>new TextEncoder().encode(s);
+const derive=(key,info)=>crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc('Auto Download pilot 1'),info:enc(info)},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+async function unseal(key,name,payload){
+  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:payload.subarray(0,12)},
+    await derive(key,'component-v1-'+name),payload.subarray(12));
+  return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+}
+function componentBytes(name) {
+  return onceReady(async()=>{
+    if(!assets)return bytes(el(name+'Data').textContent);
+    report(name,'loading');
+    return loadAsset(location.href,name,assets[name],n=>report(name,'loading',n));
+  });
+}
+const engineBytes=componentBytes('engine'),pdfBytes=componentBytes('pdf');
+function background(task){
+  retry=()=>background(task);
+  task().catch(()=>report(component,'error'));
+}
+const prefetch=async()=>{
+  await engineBytes();
+  report('engine','ready');
+};
+if(assets)background(prefetch);
+else report('engine','ready');
+
+function tools(sourceKey,makeEngine,screen){
+  const start=onceReady(async()=>{
+    const data=await engineBytes();
+    report('engine','starting');
+    const {worker,resources,sources}=await unseal(sourceKey,'engine',data);
+    const runtime=url(worker);
+    try{
+      const process=await makeEngine(runtime,resources,sources,screen);
+      report('engine','ready');
+      return process;
+    }catch(error){URL.revokeObjectURL(runtime);throw error}
+  });
+  const prepare=onceReady(async()=>{
+    const process=await start();
+    const data=await pdfBytes();
+    report('pdf','starting');
+    const {render,worker}=await unseal(sourceKey,'pdf',data);
+    const {inspect}=await moduleFrom(render);
+    window.pdfWorkerURL=url(worker);
+    report('pdf','ready');
+    return (...args)=>process(inspect,...args);
+  });
+  return {
+    panel,
+    warm:()=>background(start),
+    async prepare(){
+      try{return await prepare()}
+      catch(error){
+        // Retain only the component task, never the selected EML files.
+        report(component,'error');
+        retry=()=>background(prepare);
+        throw error;
+      }
+    }
+  };
+}
+
 el('credential').onchange=async event=>{
   const file=event.target.files[0];
   if(!file)return;
@@ -25,29 +116,23 @@ el('credential').onchange=async event=>{
   msg.textContent=text('Opening the local workspace…','正在打开本地工作区…');
   let phase=0;
   try{
-    if(!globalThis.crypto?.subtle||!globalThis.DecompressionStream||!globalThis.indexedDB||!navigator.locks) {
-      msg.textContent=text('Use a recent Chrome or Edge browser over HTTPS.','请使用新版 Chrome 或 Edge，通过 HTTPS 访问。');return
+    if(!globalThis.crypto?.subtle||!globalThis.DecompressionStream||!globalThis.indexedDB||!navigator.locks){
+      msg.textContent=text('Use a recent Chrome or Edge browser over HTTPS.','请使用新版 Chrome 或 Edge，通过 HTTPS 访问。');return;
     }
     if(file.size>2e6)throw Error();
     const keyData=await file.arrayBuffer(),profile=JSON.parse(new TextDecoder().decode(keyData));
     const key=await crypto.subtle.importKey('raw',keyData,'HKDF',false,['deriveKey','deriveBits']);
-    const enc=s=>new TextEncoder().encode(s);
-    const derive=info=>crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc('Auto Download pilot 1'),info:enc(info)},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-    const payload=bytes(el('sealed').textContent.trim());
-    const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:payload.subarray(0,12)},await derive('bundle'),payload.subarray(12));
+    const app=await unseal(key,'app',bytes(el('sealed').textContent));
     phase=1;
-    const bundle=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
-    const code=url(bundle.app);
-    window.pdfWorkerURL=url(bundle.pdf);
-    const {start}=await import(code);
-    URL.revokeObjectURL(code);
-    const workspace=await start({sourceKey:key,key:await derive('archive'),id:profile.secret.slice(0,20),screen:profile.screen,
-      runtime:url(bundle.worker),resources:bundle.resources,sources:bundle.sources,text});
+    const {start,makeEngine}=await moduleFrom(app);
+    const loader=tools(key,makeEngine,profile.screen);
+    refresh=await start({sourceKey:key,key:await derive(key,'archive'),id:profile.secret.slice(0,20),
+      screen:profile.screen,text,loader});
     el('sealed').remove();
-    refresh=workspace;
     el('gate').hidden=true;
     el('workspace').hidden=el('lock').hidden=false;
     lang();
+    loader.warm();
   }catch(error){
     msg.textContent=error.message==='busy'?text('Close the other Scanner tab before unlocking.','请先关闭另一个扫描员标签页。'):phase?text('Cannot open the workspace. Reload in Chrome or Edge and allow browser storage.','工作区启动失败。请使用新版 Chrome 或 Edge，允许浏览器存储后刷新。'):
       text('Access file not recognized. Choose the original .scanner file.','访问文件不匹配。请使用原始 .scanner 文件。');

@@ -114,3 +114,19 @@ article{display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,auto) minm
 #shareStatus:is([data-state=shared],[data-state=waiting]){color:var(--green)}
 #shareStatus:is([data-state=offline],[data-state=denied],[data-state=conflict]){color:var(--warn)}
 @media(max-width:780px){#sharing{align-items:stretch;flex-direction:column;gap:10px;padding:16px}.shareAction{text-align:left;justify-content:space-between}.shareAction #share{margin-left:auto}}
+
+/* Keep access and archive controls usable during the first download. */
+.intakeColumn{display:flex;flex-direction:column;min-width:0}
+.intakeColumn #drop{flex:1}
+#loading{margin-top:16px;color:var(--muted);font-size:13px}
+.loadLine{display:flex;align-items:center;gap:8px;min-height:22px}
+.loadLine strong{font-variant-numeric:tabular-nums;margin-left:auto;color:var(--blue)}
+#engineProgress{height:6px;border-radius:4px;overflow:hidden;appearance:none;border:none;background:#e2ebf9;margin-top:7px}
+#engineProgress::-webkit-progress-bar{background:#e2ebf9}
+#engineProgress::-webkit-progress-value{background:var(--blue);border-radius:4px}
+#engineProgress::-moz-progress-bar{background:var(--blue)}
+#loading[data-state=ready] .loadLine{color:var(--green)}
+#loading[data-state=ready] .loadLine::before{content:"✓";font-weight:700}
+#loading[data-state=error] .loadLine{color:var(--warn)}
+#engineRetry{width:auto;min-height:38px;margin-left:auto;padding:6px 14px;color:var(--blue)}
+#workspace #loading{margin:10px 0 0}
