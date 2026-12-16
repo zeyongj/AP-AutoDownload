@@ -16,11 +16,12 @@ _ROLES = (SCANNER, SUPERVISOR)
 _LEGACY = {'entry': SCANNER, 'reviewer': SUPERVISOR}
 
 _SHARED = frozenset({
+    '/team-status', '/queue', '/queue-action',
     '/info', '/import', '/history', '/dashboard', '/outputs', '/page',
     '/pdf-page', '/download', '/hold', '/reopen', '/auto-status', '/claim-check',
 })
 _SUPERVISOR_ONLY = frozenset({
-    '/release-hold', '/roster', '/roster-add', '/roster-remove', '/claim-publish', '/publish',
+    '/audit', '/release-hold', '/roster', '/roster-add', '/roster-remove', '/claim-publish', '/publish',
 })
 _MAX_CONFIG = 1024 * 1024
 _USER = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}')
@@ -124,6 +125,9 @@ class Team:
         if not isinstance(user, str) or user not in self._users:
             raise ValueError('Unknown team identity.')
         return user.encode('ascii')
+
+    def members(self):
+        return [dict(actor=self.audit_id(user), role=role) for user, role in self._users.items()]
 
     def key(self, user):
         """Per-user request token valid only for this server process."""

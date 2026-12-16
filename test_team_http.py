@@ -1,9 +1,11 @@
 """Exercise the real loopback HTTP handler, with synthetic mail and a temporary ledger."""
+from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
 import json
 from pathlib import Path
 import re
 import secrets
+import sqlite3
 import tempfile
 from threading import Thread
 import unittest
@@ -23,7 +25,7 @@ class TeamHTTPTests(unittest.TestCase):
         config = root / 'team.json'
         config.write_text(json.dumps({
             'origin': 'https://ap.example.invalid', 'gatewayKey': self.gateway,
-            'users': {'clerk': 'scanner', 'lead': 'supervisor'},
+            'users': {'clerk': 'scanner', 'peer': 'scanner', 'lead': 'supervisor'},
         }), encoding='utf-8')
         config.chmod(0o600)
         self.team = Team(config)
@@ -54,7 +56,10 @@ class TeamHTTPTests(unittest.TestCase):
                          headers={k: v for k, v in headers.items() if v is not None})
             response = conn.getresponse()
             data = response.read()
-            self.assertEqual(response.status, status, (method, path, user))
+            if isinstance(status, tuple):
+                self.assertIn(response.status, status, (method, path, user))
+            else:
+                self.assertEqual(response.status, status, (method, path, user))
             self.assertEqual(response.headers['Cache-Control'], 'no-store')
             return response.headers, data
         finally:
@@ -181,6 +186,201 @@ class TeamHTTPTests(unittest.TestCase):
         self.api('/download', 'clerk', key, status=400)
         self.api('/pdf-page', 'lead', dict(key, page=1), status=400)
         self.assertEqual(self.api('/dashboard')['held'], 1)
+
+    def change(self, row, op, user='lead', status=200, **fields):
+        return self.api('/queue-action', user, dict(mid=row['mid'], version=row['version'],
+                                                   action=op, **fields), status=status)
+
+    def restart(self):
+        # Recreate the persistent state and server session without any original emails.
+        with self.server.lock:
+            new=Trial(self.trial.out, self.trial.state)
+            self.addCleanup(new.close)
+            self.server.trial=self.trial=new
+            self.server.workspace=app.TeamWorkspace(new)
+
+    def test_concurrent_claims_one_winner_and_release_assignment_guard(self):
+        report=self.api('/import', payload=app.claim_examples()[3].read_bytes())
+        self.assertTrue(report['needsReview'])
+        queue=self.api('/queue')
+        self.assertEqual(queue['total'],1)
+        self.assertFalse(queue['members'])
+        task=queue['items'][0]
+        self.assertEqual(task['mid'],report['mid'])
+        self.assertEqual(task['version'],report['teamVersion'])
+        self.assertTrue(task['available'])
+        self.assertEqual(task['reason'],'claim')
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            replies=list(pool.map(lambda user:self.change(task,'claim',user,(200,409)),['clerk','peer']))
+        self.assertEqual(sum('error' in r for r in replies),1)
+        self.assertIn({'error':'TEAM_STALE'},replies)
+        claimed=next(r for r in replies if 'owner' in r)
+        owner='clerk' if claimed['owner']==self.team.audit_id('clerk') else 'peer'
+        other='clerk' if owner=='peer' else 'peer'
+        mine=self.api('/queue',owner,{'status':'mine'})
+        self.assertEqual(mine['counts']['mine'],1)
+        self.assertEqual(self.api('/queue',other,{'status':'mine'})['items'],[])
+        self.change(claimed,'release',other,409)
+        self.change(claimed,'assign',other,403,target=self.team.audit_id(other))
+        self.change(claimed,'assign',status=400,target='fake')
+        self.change(claimed,'resolve',status=409,reason='verified')
+        member=self.api('/queue','lead')['members']
+        self.assertEqual({m['actor'] for m in member},
+                         {self.team.audit_id(k) for k in ['lead','clerk','peer']})
+        assigned=self.change(claimed,'assign',target=self.team.audit_id(other))
+        self.assertEqual(assigned['owner'],self.team.audit_id(other))
+        arg={'mid':task['mid'],'teamVersion':assigned['version']}
+        self.assertEqual(self.api('/hold',owner,arg,status=409)['error'],'TEAM_ASSIGNED')
+        self.api('/reopen',owner,arg,status=409)
+        self.api('/hold',other,dict(arg,teamVersion=task['version']),status=409)
+        self.api('/hold',other,{'mid':task['mid']},status=409)
+        held=self.api('/hold',other,arg)
+        self.assertGreater(held['teamVersion'],assigned['version'])
+        self.assertEqual(held['teamVersion'],held['report']['teamVersion'])
+        row=self.api('/queue',other,{'status':'held'})['items'][0]
+        self.assertTrue(row['held'])
+        self.change(row,'release')
+        counts=self.api('/team-status')['counts']
+        self.assertEqual((counts['open'],counts['active'],counts['held'],counts['claimed']),(1,1,1,0))
+        audit=self.api('/audit','lead',{'result':'conflict'})
+        self.assertTrue(any(e['reason']=='stale' for e in audit['items']))
+
+    def test_manual_hold_reimport_reanalysis_and_resolution_after_restart(self):
+        raw=app.examples()[1].read_bytes()
+        report=self.api('/import',payload=raw,override={'X-Auto':'0'})
+        mid=report['mid']
+        initial=self.api('/team-status')
+        self.api('/hold',payload={'mid':mid,'teamVersion':report['teamVersion']})
+        queue=self.api('/queue')
+        self.assertGreater(queue['revision'],initial['revision'])
+        self.assertEqual(self.api('/dashboard')['team']['session']['total'],1)
+        self.assertEqual(self.api('/team-status')['revision'],queue['revision'])
+        self.restart()
+        row=self.api('/queue')['items'][0]
+        self.assertFalse(row['available'])
+        self.assertEqual(row['subject'],'')
+        self.assertEqual(row['reason'],'hold')
+        self.assertTrue(row['held'])
+        self.api('/import',payload=raw,override={'X-Express':'1'},status=409)
+        repeat=self.api('/import',payload=raw)
+        self.assertTrue(repeat['prior'])
+        self.assertEqual(repeat['filesMade'],[])
+        edited=self.api('/reopen',payload={'mid':mid,'teamVersion':repeat['teamVersion'],'auto':True})
+        self.assertEqual(edited['filesMade'],[])
+        row=self.api('/queue')['items'][0]
+        self.assertTrue(row['available'])
+        self.change(row,'resolve','clerk',403,reason='duplicate')
+        self.change(row,'resolve',status=400)
+        self.change(row,'resolve',status=400,reason='free form')
+        self.change(row,'resolve',status=400,reason=['duplicate'])
+        closed=self.change(row,'resolve',reason='not_required')
+        self.assertEqual(closed['status'],'resolved')
+        self.assertEqual(closed['resolution'],'not_required')
+        self.assertFalse(closed['held'])
+        self.api('/reopen',payload={'mid':mid,'teamVersion':closed['version']},status=409)
+        self.assertEqual(self.api('/queue')['total'],0)
+        self.change(closed,'reopen','peer',403)
+        self.restart()
+        self.assertEqual(self.api('/queue',payload={'status':'resolved'})['items'][0]['mid'],mid)
+        self.assertEqual(self.change(closed,'reopen')['status'],'open')
+        self.assertEqual(self.api('/dashboard')['files'],0)
+
+    def test_manual_hold_prevents_express_retry_and_does_not_fabricate_approval(self):
+        raw=app.claim_examples()[3].read_bytes()
+        report=self.api('/import',payload=raw)
+        self.assertTrue(report['needsReview'])
+        mid=report['mid']
+        self.api('/hold',payload={'mid':mid,'teamVersion':report['teamVersion']})
+        self.api('/import','peer',raw,override={'X-Express':'1'},status=409)
+        task=self.api('/queue')['items'][0]
+        claimed=self.change(task,'claim','peer')
+        self.api('/import','peer',raw,override={'X-Express':'1'},status=409)
+        self.restart()
+        again=self.api('/import','clerk',raw)
+        self.assertTrue(again['prior'])
+        self.assertEqual(again['teamVersion'],claimed['version'])
+        self.api('/reopen','clerk',{'mid':mid,'teamVersion':claimed['version']},status=409)
+        recheck=self.api('/reopen','peer',{'mid':mid,'teamVersion':claimed['version']})
+        self.assertFalse(recheck['prior'])
+        self.assertFalse(recheck['filesMade'])
+        self.assertTrue(recheck['needsReview'])
+        manual=self.api('/queue','peer',{'status':'mine'})['items'][0]
+        free=self.change(manual,'release','peer')
+        self.change(free,'resolve',reason='handled_elsewhere')
+        dash=self.api('/dashboard')
+        self.assertEqual(dash['team']['counts']['active'],0)
+        self.assertEqual(dash['claims']['pending'],1)
+        self.assertEqual(dash['files'],0)
+        self.api('/import','clerk',raw,override={'X-Express':'1'},status=409)
+
+    def test_payroll_and_damaged_evidence_cannot_be_closed_via_queue(self):
+        raw=app.claim_examples()[1].read_bytes()
+        report=self.api('/import',payload=raw)
+        key=report['filesMade'][0]
+        name='Starvale, Morgan'
+        self.api('/roster-add','lead',{'names':[name,'Secret, Test']})
+        self.assertEqual(self.api('/team-status')['counts']['held'],1)
+        row=self.api('/queue')['items'][0]
+        self.assertEqual(row['reason'],'payroll')
+        self.assertEqual(self.change(row,'resolve',status=409,reason='verified')['error'],'TEAM_PAYROLL')
+        self.api('/roster-remove','lead',{'name':name})
+        self.assertTrue(self.api('/queue')['items'][0]['held'])
+        self.api('/release-hold','lead',{'mid':row['mid'],'confirmed':True,'reference':'REF-TEST'})
+        released=self.api('/queue')['items'][0]
+        self.assertFalse(released['held'])
+        self.change(released,'resolve',reason='verified')
+        self.assertEqual(self.api('/queue')['total'],0)
+        (self.trial.out/key['name']).unlink()
+        self.restart()
+        task=self.api('/queue')['items'][0]
+        self.assertEqual(task['reason'],'error')
+        self.assertEqual(self.change(task,'resolve',status=409,reason='verified')['error'],'TEAM_BLOCKED')
+        self.api('/download',payload={'id':key['id']},status=400)
+        self.assertEqual(self.api('/queue')['total'],1)
+        text=json.dumps(self.api('/audit','lead'))
+        for marker in ('REF-TEST','Secret','Starvale',key['name']):
+            self.assertNotIn(marker,text)
+        events=self.api('/history')['events']
+        self.assertFalse(any(e['id']=='payroll' for e in events))
+        self.assertTrue(all(not e['info'] or re.fullmatch(r'\[[0-9a-f]{32}\]',e['info']) for e in events))
+
+    def test_audit_filter_export_and_no_poll_noise(self):
+        report=self.api('/import',payload=app.claim_examples()[0].read_bytes())
+        mid=report['mid']
+        self.api('/import',payload=app.claim_examples()[0].read_bytes())
+        self.api('/audit',status=403)
+        self.api('/roster-add',payload={'names':['Secret, Test']},status=403)
+        self.api('/download',payload={'id':'arbitrary'},status=400)
+        self.request('/download',payload={'id':report['filesMade'][0]['id']})
+        revision=self.api('/team-status')['revision']
+        page=self.api('/audit','lead',{'limit':2})
+        self.assertEqual(page['revision'],revision)
+        self.assertEqual(len(page['items']),2)
+        self.assertEqual(page['items'][0]['result'],'ok')
+        self.assertEqual(page['items'][1]['result'],'failed')
+        self.assertEqual(self.api('/audit','lead',{'result':'denied'})['total'],2)
+        self.assertEqual(self.api('/audit','lead',{'action':'import'})['items'][0]['reason'],'repeat')
+        self.assertEqual(self.api('/audit','lead',{'search':mid[:12]})['total'],3)
+        self.assertEqual(self.api('/team-status')['revision'],revision)
+        export=self.api('/audit','lead',{'export':True,'before':revision})
+        self.assertEqual(export['total'],page['total'])
+        self.assertEqual(self.api('/audit','lead',{'action':'audit-export'})['total'],1)
+        self.assertEqual(self.api('/audit','lead',{'offset':2,'before':revision})['items'],export['items'][2:])
+        for item in export['items']:
+            self.assertRegex(item['created'],r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$')
+            self.assertEqual(item['actor'],self.team.audit_id('clerk'))
+            self.assertEqual(item['role'],'scanner')
+        text=json.dumps(export)
+        for marker in ('Secret','clerk',self.gateway,self.team.key('clerk'),report['filesMade'][0]['name']):
+            self.assertNotIn(marker,text)
+        for bad in [{'offset':-1},{'limit':999},{'export':'1'},{'action':['invalid']},{'before':True}]:
+            self.api('/audit','lead',bad,status=400)
+        for bad in [{'status':'unknown'},{'search':True},{'offset':True},{'limit':0}]:
+            self.api('/queue',payload=bad,status=400)
+        with self.trial.db, self.assertRaises(sqlite3.IntegrityError):
+            self.trial.db.execute('DELETE FROM team_audit')
+        with self.trial.db, self.assertRaises(sqlite3.IntegrityError):
+            self.trial.db.execute("UPDATE team_audit SET role='admin'")
 
 
 if __name__ == '__main__':
