@@ -55,12 +55,12 @@ The **Review list** starts empty. Sample ER-102 demonstrates a hold with a ficti
 
 ## Express merge for evaluation
 
-On local and private team installations, Express applies only when an operator enables PDF creation and opts in before importing an .eml. It does not apply to Microsoft 365 reads or the sample batch. It is also available for eligible .eml imports in the single Scanner pilot.
+On local and private team installations, Express applies only when an operator enables PDF creation and opts in before importing an .eml. It does not apply to Microsoft 365 reads or the sample batch. The external Scanner also offers Express for ordinary invoices. See the last page.
 
 | Decision | Result |
 | --- | --- |
-| Request identified | Petty Cash, Employee Reimbursement or Cheque Request with at least one readable PDF can qualify. Other mail follows normal rules. |
-| Original order | Combine all PDF pages and supported images in attachment order. Append the email last. A supporting page can precede the request form. |
+| Eligible requests | All modes cover Petty Cash, Employee Reimbursement and Cheque Request with a readable PDF. Local and team Express cover only these three. |
+| Request page order | Combine all PDF pages and supported images in attachment order. Append the email last. A supporting page can precede the request form. |
 | Checks skipped | No OCR, receipt inventory, line matching or total calculation. Payroll screening uses readable text only. A name in an image can be missed. |
 | Reasons to stop | Payroll holds, detected bank changes and damaged or unsupported attachments block the copy. Review the original. Keep unresolved cases on hold. |
 
@@ -118,11 +118,11 @@ All members see active mail, attachments, the ledger and archived PDFs. Separate
 
 Supervisors can filter **Audit log** by operator ID, reference, action or result and export CSV. Times are UTC. Protect exports. A download request cannot prove a file was saved.
 
-## Import and review in the external Scanner
+## Download invoices in the external Scanner
 
-1. Drop up to 50 .eml files anywhere after unlocking, up to 32 MiB each. If Outlook delivers a shortcut or .msg file, export the message as .eml first. The banner covers the last batch. The dashboard covers all history.
-2. In **Email history**, click **Review**. The browser keeps references to a few recent files in memory. If prompted, choose or drop one original .eml for a local hash check.
-3. Read the email and inspect every page. For one clear invoice missing only metadata, verify the reference and positive total. Check the parties, date, amount and currency. Tick the confirmation box. Click **Create PDF**, then **Download PDF**. Filing does not approve amounts or payments.
-4. Escalate scans, unclear or conflicting pages, revisions, claim exceptions and payroll or bank warnings. Use the approved local app for further review.
+1. **Skip review.** In the hosted or standalone Scanner, turn on **Express merge** before dropping original .eml files. In **Email history**, click **Download PDF**. No confirmation box is required. Each identifiable invoice gets one PDF with its linked support and the email last. **EXPRESS · UNVERIFIED** copies do not authorize payment.
+2. **Retry a pending invoice.** Use the same profile, workspace and .scanner file. With Express on, drop the exact original again, even after an earlier attempt in an older version. Or choose **Express PDF** on the eligible row. Success updates that row.
+3. **Standard review.** Import with Express off. Click **Review** and supply the original if prompted. For one eligible invoice missing only metadata, verify the fields, tick the box and choose **Create PDF**, then **Download PDF**.
+4. Express skips OCR and field, receipt and amount checks. It can miss image content. Damaged or missing pages, unclear grouping, conflicting revisions, payroll holds and detected bank changes still block output.
 
-> For scans, turn off Express and enable **On-device OCR** before import. The first use adds about 6.1 MB. Reimport the original to retry a scan. English and Simplified Chinese recognition covers up to eight pages per email with little readable text. Check **OCR text** against originals. Searchable excerpts stay local and out of shared totals and CSV. Scans stay in review. OCR starts off on reload.
+> Drop up to 50 .eml files of 32 MiB each. Export Outlook shortcuts or .msg as .eml first. In standard mode, **On-device OCR** adds about 6.1 MB on first use. It reads up to eight English or Simplified Chinese scans per email. Scans still need review. Excerpts stay local and out of reports.

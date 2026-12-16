@@ -2,6 +2,15 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.13.0] - 2026-12-16
+
+### External Scanner Express invoices / 外网发票极速合并
+
+- [#31](https://github.com/zeyongj/AP-AutoDownload/issues/31) Enable Express merge before importing ordinary invoices to download an unverified copy without confirming missing fields. Keep one PDF per identifiable invoice with its linked supporting pages and the full email at the end. 在外网 Scanner 导入前开启极速合并，普通发票无需确认缺失字段即可下载未核验副本。每张可明确区分的发票单独出件，附上对应凭证和完整邮件正文。
+- [#32](https://github.com/zeyongj/AP-AutoDownload/issues/32) Drop previously blocked originals again or use **Express PDF** on an eligible row. Reuse the original email record and check for duplicates across modes. 重新拖入曾经待复核的原始邮件，或在相应记录点**极速出件**。继续使用原记录，跨模式检查重复文件。
+
+Express remains optional in the browser. Payment changes, payroll holds, damaged or missing pages, conflicting revisions and uncertain page grouping still require separate handling. This release leaves desktop and team settings unchanged. 浏览器极速模式默认关闭。收款变更、薪资暂缓、缺页、损坏、版本冲突及归属不明仍需另行处理。本机桌面版及内网权限保持原样。
+
 ## [0.12.0] - 2026-12-16
 
 ### Scanner review and file drops / 外网复核和拖入邮件

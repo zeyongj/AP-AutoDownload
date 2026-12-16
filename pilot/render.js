@@ -246,13 +246,17 @@ async function drawEmail(mail, mode, append) {
   await append(ctx.canvas)
 }
 
-async function assemble(ids, lookup, mail, mode) {
+async function assemble(ids, lookup, mail, mode, label) {
   check(['express', 'invoice', 'reviewed'].includes(mode), 'INCOMPLETE')
   check(Array.isArray(ids) && ids.length && new Set(ids).size === ids.length &&
     ids.every(id => lookup.has(id)), 'INCOMPLETE')
-  // A whole claim must never silently lose a page.
-  if (mode !== 'invoice') check(ids.length === lookup.size, 'INCOMPLETE')
-  if (mode === 'express') check(ids.every((id, i) => id === i + 1), 'INCOMPLETE')
+  // Each invoice has its own page group. Claims still require every page,
+  // in original order for Express. The label comes from the screened planner.
+  const splitInvoice = mode === 'invoice' || (mode === 'express' && label === 'INVOICE')
+  if (!splitInvoice) {
+    check(ids.length === lookup.size, 'INCOMPLETE')
+    if (mode === 'express') check(ids.every((id, i) => id === i + 1), 'INCOMPLETE')
+  }
   const pdf = await PDFDocument.create()
   pdf.setCreator('Auto Download')
   pdf.setTitle(mode === 'express' ? 'EXPRESS · UNVERIFIED' : 'Auto Download')
@@ -316,10 +320,10 @@ export async function inspect(attachments, express = false, recognize = null) {
       worker?.destroy()
     }
   }
-  async function build(ids, mail, mode) {
+  async function build(ids, mail, mode, label) {
     check(!closed, 'INCOMPLETE')
     try {
-      return await assemble(ids, lookup, mail, mode)
+      return await assemble(ids, lookup, mail, mode, label)
     } catch (e) {
       throw e instanceof RenderError ? e : error('PDF')
     }

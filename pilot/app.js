@@ -2,7 +2,7 @@ import {installDrop,eligibleEmail} from './drop.js';
 import {reviewDesk,missingLabels} from './review.js';
 import {createPublisher,sharingAvailable} from './live.js';
 export {makeEngine} from './engine.js';
-import {openVault,ingest,stats,csv} from './ledger.js';
+import {openVault,ingest,stats,csv,canExpressInvoice} from './ledger.js';
 
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -160,7 +160,11 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
       const checks=m.checks?Object.entries(m.checks).map(([name,v])=>
         pill(({included:t('Receipts','齐全'),amounts:t('Amounts','逐笔'),total:t('Total','合计')})[name]+' · '+
           (v==='pass'?t('Pass','通过'):v==='fail'?t('Mismatch','不符'):t('Review','待核')),v==='pass'?'green':'amber')).join(''):'';
-      const reason=(m.priorReview?t('Earlier review still open. ','原复核项仍待处理。'):'')+
+      const retry=express&&canExpressInvoice(m);
+      const original=retry&&desk.source(m.id);
+      const reason=retry?(original?t('Use the original from this session to make an unverified copy.','可用本次导入的原件直接生成未核验副本。'):
+        t('Choose the same .eml or drop it again to merge without review.','选择或重新拖入同一封 .eml，无需复核即可合并。')):
+        (m.priorReview?t('Earlier review still open. ','原复核项仍待处理。'):'')+
         (m.reason==='invoice'&&m.missing?.length?t('Please verify ','请核实')+missingLabels(m.missing,t):
           m.reason?t(...(messages[m.reason]||messages.invalid)):'');
       const date=new Date(m.at).toLocaleString(document.documentElement.lang.startsWith('zh')?'zh-CN':'en-CA',{dateStyle:'medium',timeStyle:'short'});
@@ -186,7 +190,23 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
         row.querySelector('.letter').append(detail);
       }
       const actions=document.createElement('div');actions.className='actions';
-      if(m.status==='review'||m.priorReview||m.status==='error'){
+      if(retry){
+        const quick=document.createElement('button');
+        quick.className='primary expressAction';
+        quick.disabled=busy;
+        quick.innerHTML=icon('bolt')+t('Express PDF','极速出件');
+        quick.onclick=()=>{
+          if(busy||!express)return;
+          if(original){ingestBatch([original],'',m);return}
+          const input=document.createElement('input');
+          input.type='file';input.accept='.eml,message/rfc822';
+          input.onchange=()=>{
+            if(input.files.length&&express&&!busy)ingestBatch([input.files[0]],'',m);
+          };
+          input.click();
+        };
+        actions.append(quick);
+      }else if(m.status==='review'||m.priorReview||m.status==='error'){
         const review=document.createElement('button');
         review.className='primary reviewAction';
         review.disabled=busy;
@@ -196,7 +216,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
       }
       for(const file of m.files){
         const btn=document.createElement('button');
-        btn.disabled=busy;btn.className='download';
+        btn.disabled=busy;btn.className='download'+(file.mode==='express'&&!m.priorReview?' primary':'');
         btn.title=file.name;
         btn.innerHTML=icon('download')+'<span>'+t('Download','下载')+' '+(m.files.length>1?esc(file.name.split('_').slice(1,-2).join(' ')):'PDF')+'</span>';
         btn.onclick=async()=>{
@@ -224,7 +244,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
     if(!busy)lastTouch=Date.now();
     drawStats();drawRows();
   }
-  async function ingestBatch(input,dropWarning=''){
+  async function ingestBatch(input,dropWarning='',expectedRow){
     const batch=Array.from(input);
     if(!batch.length||busy)return;
     if(batch.length>50){say(t('Choose up to 50 emails at a time.','每次最多选择 50 封邮件。'),true);return}
@@ -252,7 +272,12 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
         if(!eligible(file)){count.skipped++;continue}
         const result=await ingest(file,express,vault,run,useOCR&&!express,page=>{
           say(t('Reading scan · Email ','正在识别 · 邮件 ')+(i+1)+' / '+batch.length+t(' · Scan ',' · 扫描页 ')+page);
-        },desk.remember);
+        },desk.remember,expectedRow);
+        if(result==='mismatch'){
+          say(t('That file does not match this record. Choose the original .eml or drop a new email in the workspace.','文件与记录不符，请选择原始 .eml。新邮件请拖到工作区。'),true);
+          return;
+        }
+        if(expectedRow&&result==='ready')desk.forget(expectedRow.id);
         count[result]++;
         drawStats();
       }
@@ -261,12 +286,16 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
         t('Needs attention','待处理')+' '+attention,t('Duplicates / resends','重复或重发')+' '+(count.duplicate+count.linked)];
       if(count.skipped)message.push(t('Skipped (empty, too big or wrong format)','跳过（空文件、过大或格式不符）')+' '+count.skipped);
       if(dropWarning)message.push(dropWarning);
+      if(express&&count.ready)message.push(t('Download your PDFs below. Express copies are unverified.','请在下方下载 PDF。极速副本未核验。'));
       if(attention)message.push(t('Select Review beside an email below.','点击下方邮件旁的复核按钮。'));
       say(t('Last import · ','本次导入 · ')+message.join('   ·   '),!!attention||!!count.skipped||!!dropWarning);
     }catch{say(t('Import stopped. Check file permissions and browser storage. Earlier records are saved.','导入中断。请检查文件权限和浏览器空间。先前记录已保存。'),true)}
     finally{
       filter='all';query='';limit=25;$('filter').value=filter;$('search').value=query;
-      setBusy(false);revealNotice();
+      if(expectedRow)limit=Math.max(limit,rows.findIndex(m=>m.id===expectedRow.id)+1);
+      setBusy(false);
+      const button=expectedRow&&$('rows').querySelector('[data-entry="'+expectedRow.id+'"] .download');
+      if(button)button.focus();else revealNotice();
     }
   }
   function paint(){
@@ -293,7 +322,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
         </div></div>
         <div class="options">
           <label><span>${icon('bolt')}${t('Express merge','极速合并')}</span><input id="express" type="checkbox" role="switch"></label>
-          <p>${t('Petty Cash, Employee Reimbursement and Cheque Request only. Combines attachments and the email without receipt or amount checks.','仅适用于零用金、员工报销和支票申请。按顺序合并附件和邮件，跳过收据及金额核验。')}</p>
+          <p>${t('Invoices, Petty Cash, Employee Reimbursement and Cheque Requests. One PDF per invoice with the email last. Skips field and amount checks.','适用于发票、零用金、员工报销和支票申请。每张发票生成一份 PDF，邮件正文在末尾。跳过字段和金额核验。')}</p>
           <div class="ocrOption">
             <label for="ocr"><span>${icon('file')}${t('On-device OCR','本机 OCR')}</span><input id="ocr" type="checkbox" role="switch" aria-describedby="ocrNote"></label>
             <p id="ocrNote"></p>
@@ -321,7 +350,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
       $('ocrNote').textContent=express?t('Express skips recognition. Turn it off for OCR.','极速模式跳过 OCR，关闭后可识别。'):
         t('English and Simplified Chinese · Up to 8 scans per email. Check the text against the original.','英文及简体中文 · 每封最多识别 8 个扫描页，请与原件核对。');
       $('policy').className=express?'warning':'';
-      $('policy').textContent=(express?t('Unverified copy. ','未核验副本。'):t('Standard checks on. ','已开启常规核对。'))+
+      $('policy').textContent=(express?t('Unverified copies · No manual confirmation. ','未核验副本 · 无需人工确认。'):t('Standard checks on. ','已开启常规核对。'))+
         (screen.keys.length?t('Payroll screening uses readable text only.','仅对可读文字匹配薪资名单。'):t('No payroll list loaded.','未配置薪资名单。'))+
         (useOCR&&!express?t(' OCR text stays here.',' 识别文字仅留在本机。'):'');
     }
@@ -331,7 +360,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
       paintSharing();
     }
     $('express').checked=express;
-    $('express').onchange=e=>{express=e.target.checked;if(express)useOCR=false;policy()};
+    $('express').onchange=e=>{express=e.target.checked;if(express)useOCR=false;policy();drawRows()};
     $('ocr').onchange=e=>{useOCR=!express&&e.target.checked;policy()};
     policy();
     $('choose').onclick=()=>$('mail').click();

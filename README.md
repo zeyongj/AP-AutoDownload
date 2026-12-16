@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.12.0][version-shield]][version-url]
+[![Version 0.13.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
@@ -42,7 +42,7 @@
 
 **[Open Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Open Supervisor dashboard](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [Pilot guide](pilot/README.md)**
 
-**[Download v0.12.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.12.0/Auto-Download-v0.12.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
+**[Download v0.13.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.13.0/Auto-Download-v0.13.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
 
 ![Auto Download dashboard with synthetic data](docs/dashboard.png)
 
@@ -180,11 +180,15 @@ On Windows 11, neither role requires a desktop installation or a Microsoft 365 c
 
 **While Scanner loads.** Choose the original `.scanner` file as soon as the page opens. You can search history, download archived PDFs and export a CSV while the processing engine downloads. The first email import loads the PDF tools before reading the message. The browser verifies encrypted components and caches them for reuse when storage is available. If a download fails, reconnect and retry without clearing site data.
 
+**Download an invoice without review.** In the hosted or standalone Scanner, turn on **Express merge** before dropping the original `.eml` files. In **Email history**, choose **Download PDF**. No **Review** step or confirmation box is required. Each identifiable invoice gets its own unverified PDF, with the invoice first, its linked supporting pages next and the email last.
+
+**Already in review?** Keep the same browser profile, site data and `.scanner` file. Turn on Express and drop the exact original again, even if you tried Express in an earlier version. You can also choose **Express PDF** on an eligible row and supply the original if prompted. A successful retry updates the existing invoice entry and removes it from the review count. If the PDF already exists, download it from history.
+
 **Import emails.** Drop up to 50 exported `.eml` files anywhere in the unlocked Scanner workspace, up to 32 MiB each. You can also click **Choose emails**. If Outlook passes a shortcut or a `.msg` file, export the message as `.eml` first. The banner summarizes the latest batch. The dashboard counts the entire local history.
 
-**Find a review.** Under **Email history**, click **Review** on the email. If prompted, choose or drop just the original `.eml`. Scanner checks that its contents match the saved record. Compare the email and original pages. For a single readable invoice missing only metadata, verify its reference and positive total, check the parties, date, amount and currency, tick the confirmation box, then click **Create PDF** and **Download PDF**. This saves a filing copy. It grants no amount or payment approval.
+**Standard review.** Leave Express off. Under **Email history**, click **Review** on the email. If prompted, choose or drop just the original `.eml`. Scanner checks that its contents match the saved record. Compare the email and original pages. For a single readable invoice missing only metadata, verify its reference and positive total, check the parties, date, amount and currency, tick the confirmation box, then click **Create PDF** and **Download PDF**. This saves a filing copy. It grants no amount or payment approval.
 
-Scans, conflicting or unclear pages, revisions, claim exceptions, payroll holds and payment warnings remain blocked. Follow the [Scanner review guide](pilot/README.md#review) for next steps.
+Standard review cannot release scans, conflicting or unclear pages, revisions, claim exceptions, payroll holds or payment warnings. Follow the [Scanner review guide](pilot/README.md#review) for next steps.
 
 **On-device OCR.** For scanned PDFs and images, turn off Express and enable **On-device OCR** before choosing the EML. The optional component recognizes English and Simplified Chinese on up to eight weak-text pages per email. Open **OCR text** to compare a local excerpt against the evidence. Scans stay in review even when the confidence score is high. [Try a fictional scan](pilot/README.md#ocr).
 
@@ -194,12 +198,14 @@ Scans, conflicting or unclear pages, revisions, claim exceptions, payroll holds 
 
 **One publishing profile.** The service keeps the latest snapshot. It rejects updates that would roll back cumulative activity. Switching off sharing stops future updates. Clearing site data can erase local encrypted history and PDFs. Neither action erases the shared snapshot. For a change of computer, access-file rotation or retention questions, see the [pilot and IT guide](pilot/README.md).
 
-**Express merge** is optional for imported Petty Cash, Employee Reimbursement and Cheque Request emails in local, team and external modes. Include at least one PDF. It combines attachment pages in source order, then the email text. It skips OCR, receipt matching and total checks. Files are marked **EXPRESS – UNVERIFIED** and counted separately within PDF totals. Existing holds, detected bank changes and unreadable attachments can block creation. Names on scans may be missed. A copy never approves payment or clears a review. The sample demo below uses recorded results only.
+**Express limits.** Express skips OCR, field completion, receipt matching and amount checks. It marks copies **EXPRESS · UNVERIFIED** and counts them within PDF totals. Damaged or missing pages, unclear grouping, conflicting revisions, payroll holds and detected bank changes still block output. Names and payment instructions in images may go undetected. A copy grants no payment approval.
+
+**Expense requests.** The local app, private team site and Scanner all support Express for Petty Cash, Employee Reimbursement and Cheque Request. Include at least one readable PDF. Request attachments stay in their original order, followed by the email. Earlier claim reviews stay open. Only the external Scanner extends Express to ordinary invoices.
 
 <a id="en-demo"></a>
 ## Demo
 
-[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.12.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
+[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.13.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
 
 1. Select **Run 26 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
 2. In **PDF library**, search for `000817`. Different suppliers used the same number, one in EUR and one in CAD. Select either file and use the arrow keys or page controls to inspect the invoice and the email at the end.
@@ -348,14 +354,14 @@ Run `python docs/count_lines.py` in a Git checkout to count the current sources.
 
 | Kind | Files | Lines | Non-blank |
 | --- | ---: | ---: | ---: |
-| Program (Python) | 15 | 5,385 | 4,921 |
-| Interface (HTML, CSS, JavaScript) | 30 | 5,469 | 5,335 |
+| Program (Python) | 15 | 5,458 | 4,986 |
+| Interface (HTML, CSS, JavaScript) | 30 | 5,657 | 5,513 |
 | macOS text recognition (Objective-C) | 1 | 21 | 21 |
 | Launchers (macOS, Windows) | 2 | 115 | 113 |
-| Automatic tests (Python) | 21 | 3,919 | 3,484 |
+| Automatic tests (Python) | 21 | 4,006 | 3,567 |
 | PDF, demo and sample builders (Python) | 7 | 1,019 | 899 |
-| Documentation (Markdown) | 14 | 2,371 | 1,670 |
-| **Program total** | **48** | **10,990** | **10,390** |
+| Documentation (Markdown) | 14 | 2,414 | 1,695 |
+| **Program total** | **48** | **11,251** | **10,633** |
 
 ---
 
@@ -470,8 +476,8 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.12.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.12.0
+[version-shield]: https://img.shields.io/badge/version-0.13.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.13.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

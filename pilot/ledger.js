@@ -3,6 +3,9 @@
 const enc = new TextEncoder(), dec = new TextDecoder();
 const uid = () => crypto.randomUUID();
 const isExpress = f => f.mode==='express';
+const isExpressInvoice = f => isExpress(f)&&f.label==='INVOICE';
+const isInvoice = f => f.mode==='invoice'||isExpressInvoice(f);
+const uncertainParties = f => f.manual||(isExpressInvoice(f)&&!f.partiesKnown);
 const total = (rows, fn) => rows.reduce((sum,row)=>sum+fn(row),0);
 export const digest = async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
 
@@ -27,7 +30,7 @@ export function stats(rows){
 
 export function csv(rows){
   const snapshot=stats(rows);
-  const result=['Auto Download v0.12.0,Single browser pilot','Export UTC,'+new Date().toISOString(),
+  const result=['Auto Download v0.13.0,Single browser pilot','Export UTC,'+new Date().toISOString(),
                 'Metric,Count',...Object.entries(snapshot).map(([k,v])=>k+','+v)];
   // Fixed labels only. Never include any value copied from a message.
   for(const k of ['PETTY_CASH','EMPLOYEE_REIMBURSEMENT','CHEQUE_REQUEST','INVOICE','STATEMENT','INQUIRY']){
@@ -105,17 +108,17 @@ function checkEvidence(rows,record){
   const files=rows.flatMap(m=>m.files),fresh=[];
   for(const item of record.plans){
     const archived=[...files,...fresh];
-    // Manual archives can lack one or both party fields. Never silently
-    // create another copy under the same number with different evidence.
-    if(item.mode==='invoice'&&item.number&&archived.some(f=>f.mode==='invoice'&&
-        (item.manual||f.manual)&&sameNumber(f,item.number)&&f.evidence!==item.evidence)){
+    // Manual and Express invoices can lack one or both party fields.
+    // If either side is uncertain, check the number across filing modes.
+    if(isInvoice(item)&&item.number&&archived.some(f=>isInvoice(f)&&
+        (uncertainParties(item)||uncertainParties(f))&&sameNumber(f,item.number)&&f.evidence!==item.evidence)){
       record.status='review';record.reason='revision';record.plans=[];return;
     }
     const same=archived.find(f=>f.identity===item.identity);
     if(same&&same.evidence!==item.evidence){
       record.status='review';record.reason='revision';record.plans=[];return;
     }
-    if(same||[...files,...fresh].some(f=>f.evidence===item.evidence))continue;
+    if(same||archived.some(f=>f.evidence===item.evidence))continue;
     fresh.push(item);
   }
   if(!fresh.length){record.status='linked';record.reason='linked'}
@@ -123,10 +126,10 @@ function checkEvidence(rows,record){
 }
 
 function fileEntries(outputs,hash){
-  return outputs.map(({mode,number,identity,evidence,pages,label,manual},i)=>{
+  return outputs.map(({mode,number,identity,evidence,pages,label,manual,partiesKnown},i)=>{
     const num=safeNumber(number);
     const name=[isExpress({mode})?'EXPRESS_UNVERIFIED':'AP',label,num,hash.slice(0,10),i+1].filter(Boolean).join('_')+'.pdf';
-    return {id:uid(),name,mode,number,identity,evidence,pages,downloads:0,manual:!!manual};
+    return {id:uid(),name,mode,label,number,identity,evidence,pages,downloads:0,manual:!!manual,partiesKnown:!!partiesKnown};
   });
 }
 
@@ -168,13 +171,35 @@ export async function revisit(file,original,vault,process,show){
   return 'ready';
 }
 
-export async function ingest(file,express,vault,process,useOCR=false,onProgress,onReview){
-  const {rows,save}=vault;
+// v0.12 could mark Express as attempted even though it only supported
+// requests. Track invoice support independently, once per planner generation.
+const invoiceExpressVersion=1;
+function invoiceRetry(row,allowUnknownScan){
+  if(row?.status!=='review'||row.files.length||row.priorReview||
+     (row.invoiceExpressVersion??0)>=invoiceExpressVersion)return false;
+  if(row.reason==='invoice')return true;
+  if(row.reason!=='scan'&&row.reason!=='ambiguous')return false;
+  // Old scan rows may lack a label because the filename was not inspected.
+  // Only a deliberate reimport can supply that missing original evidence.
+  return row.labels.includes('INVOICE')||(allowUnknownScan&&row.reason==='scan'&&
+    row.labels.length===1&&row.labels[0]==='UNKNOWN');
+}
+
+export function canExpressInvoice(row){
+  return invoiceRetry(row,false);
+}
+
+export async function ingest(file,express,vault,process,useOCR=false,onProgress,onReview,expectedRow){
   const bytes=new Uint8Array(await file.arrayBuffer());
   const hash=await digest(bytes);
+  const {rows,save}=vault;
   const old=rows.find(m=>m.hash===hash);
+  // A one-row action must never import a different email or affect its counts.
+  if(expectedRow!==undefined&&(old!==expectedRow||!express||!canExpressInvoice(old)))return 'mismatch';
+  const retryInvoice=express&&invoiceRetry(old,true);
   const retry=old && !old.files.length && (old.status==='error' ||
     (useOCR && !express && !old.ocrAttempt && ['scan','claim'].includes(old.reason)) ||
+    retryInvoice ||
     (express && !old.expressAttempt && ['claim','scan','missing','ambiguous'].includes(old.reason)));
   if(old&&!retry){
     await save({...old,skips:old.skips+1});
@@ -182,6 +207,7 @@ export async function ingest(file,express,vault,process,useOCR=false,onProgress,
     return 'duplicate';
   }
   const meta={id:old?.id||uid(),hash,at:old?.at||Date.now(),skips:old?.skips||0,
+              invoiceExpressVersion:express?invoiceExpressVersion:old?.invoiceExpressVersion??0,
               expressAttempt:express||!!old?.expressAttempt,ocrAttempt:(useOCR&&!express)||!!old?.ocrAttempt,labels:[],files:[],subject:'',checks:null};
   let record,outputs;
   try{
@@ -194,8 +220,9 @@ export async function ingest(file,express,vault,process,useOCR=false,onProgress,
       record.ocrPages=old.ocrPages;
       record.ocrSkipped=old.ocrSkipped;
     }
-    // Producing a copy never resolves the earlier control exception.
-    if(old?.status==='review' && files.some(isExpress)){
+    // Invoice filing skips the missing metadata review by design. Express
+    // request copies must still carry their earlier reconciliation exception.
+    if(old?.status==='review' && files.some(isExpress)&&!(retryInvoice&&files.every(isExpressInvoice))){
       record.priorReview=true;
       record.checks=old.checks;
       record.reason=old.reason;
@@ -205,6 +232,7 @@ export async function ingest(file,express,vault,process,useOCR=false,onProgress,
     record={...meta,status:'error',reason:typeof e.code==='string'?e.code:'invalid'};
     outputs=[];
   }
+  if(expectedRow!==undefined&&vault.rows.find(m=>m.hash===hash)!==expectedRow)return 'mismatch';
   await save(record,outputs);
   if(record.status==='review'||record.priorReview)onReview?.(record.id,file);
   return record.status;

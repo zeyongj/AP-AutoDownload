@@ -139,12 +139,99 @@ class PilotBridge(unittest.TestCase):
         result = plan(mail, pages, True)
         self.assertEqual(result['status'], 'ready')
         self.assertEqual([(p['mode'], p['number'], p['ids']) for p in result['plans']],
-                         [('invoice', 'NM-1048', [1, 2, 4, 5]), ('invoice', 'NM-1049', [3, 4])])
-        self.assertEqual(plan(*example(7), False)['plans'][0]['ids'], [2, 1])
-        self.assertEqual(plan(*example(16), False)['plans'][0]['ids'], [2])
+                         [('express', 'NM-1048', [1, 2, 4, 5]), ('express', 'NM-1049', [3, 4])])
+        for regular, express in zip(plan(mail, pages)['plans'], result['plans'], strict=True):
+            self.assertEqual(express, dict(regular, mode='express', partiesKnown=True))
+        for express in (False, True):
+            self.assertEqual(plan(*example(7), express)['plans'][0]['ids'], [2, 1])
+            self.assertEqual(plan(*example(16), express)['plans'][0]['ids'], [2])
         same, pages = example(9)
         self.assertEqual(len(set(same['names'])), 2)
         self.assertEqual(len(plan(same, pages, False)['plans']), 2)
+        self.assertEqual(len(plan(same, pages, True)['plans']), 2)
+
+    def test_express_invoice_skips_manual_confirmation_but_preserves_identifiers(self):
+        for mail, pages in [
+            invoice_review('Test invoice 6293', 'Invoice\nInvoice for\nPayable to\nInvoice #\n'
+                           'Sample client\nSample supplies\n6293\nProject\nPainting\nTotal: $42.95'),
+            invoice_review('FW: Test service invoice - #9267 - Sample office',
+                           'Invoice #9267\nService call\nTotal $55.00'),
+            example(17),  # currency unknown
+        ]:
+            regular = plan(mail, pages)
+            self.assertEqual(regular['status'], 'review')
+            self.assertFalse(regular['plans'])
+            candidate = regular['review']['candidate']
+            result = plan(mail, pages, True)
+            self.assertEqual(result['status'], 'ready')
+            self.assertNotIn('review', result)
+            item, = result['plans']
+            self.assertEqual(item['mode'], 'express')
+            self.assertEqual(item['label'], 'INVOICE')
+            for name in ('ids', 'identity', 'evidence', 'number'):
+                self.assertEqual(item[name], candidate[name])
+
+    def test_express_no_total_or_number_never_invents_fields_or_merges_different_invoices(self):
+        first, second = [plan(*invoice_review('Invoice attached', 'Invoice\n' + text), True)['plans'][0]
+                         for text in ('Painting', 'Paving')]
+        self.assertNotEqual(first['identity'], second['identity'])
+        self.assertFalse(first['number'])
+        self.assertFalse(first['partiesKnown'])
+        mail, pages = invoice_review('Documents', 'Quote Q-68\nFor invoice 9267',
+                                     'Invoice #9267\nDate 03/02/2026\nService call')
+        self.assertEqual(plan(mail, pages)['status'], 'review')
+        item, = plan(mail, pages, True)['plans']
+        self.assertEqual(item['ids'], [2, 1])
+        self.assertEqual(item['number'], '9267')
+        self.assertFalse(item['partiesKnown'])
+
+    def test_express_does_not_override_conflicts_or_publish_partial_packages(self):
+        doc = 'Invoice #9267\nService call'
+        for attachments in [
+            [doc.replace('9267', '5380')], [doc, doc], [doc, 'Invoice #5101\nPage 1 of 2'],
+            [doc, 'Quote Q-65\nFor invoice 5317'], [doc, 'Unrelated text'],
+            [doc + '\nInvoice #8019'], [doc + '\nUpdated banking details'],
+            [doc, 'Credit note #5105'], [doc, 'Invoice\nNo reference'],
+        ]:
+            with self.subTest(attachments=attachments):
+                result = plan(*invoice_review('Test invoice #9267', *attachments), True)
+                self.assertEqual(result['status'], 'review')
+                self.assertFalse(result['plans'])
+        mail, pages = invoice_review('Invoice #9267', doc)
+        for flag in ('bank', 'invalid', 'unsupported'):
+            self.assertFalse(plan(dict(mail, flags=[flag]), pages, True)['plans'])
+        self.assertEqual(plan(mail, [], True)['reason'], 'missing')
+
+    def test_express_single_scan_needs_clear_label_and_no_competing_documents(self):
+        mail, pages = invoice_review('Test invoice', '')
+        pages[0]['ocr'] = True
+        self.assertEqual(plan(mail, pages)['reason'], 'scan')
+        item, = plan(mail, pages, True)['plans']
+        self.assertEqual((item['mode'], item['label'], item['ids']), ('express', 'INVOICE', [1]))
+        self.assertFalse(item['number'])
+        for subject in ('Documents', 'Invoice payment reminder', 'Invoice and credit note', 'Invoices'):
+            mail['headers']['Subject'] = subject
+            self.assertFalse(plan(mail, pages, True)['plans'])
+        mail['headers']['Subject'] = 'Documents'
+        pages[0]['file'] = mail['attachments'][0]['file'] = 'Test_Invoice_351.pdf'
+        item, = plan(mail, pages, True)['plans']
+        self.assertEqual(item['number'], '351')
+        self.assertFalse(item['partiesKnown'])
+        mail['headers']['Subject'] = 'Invoice #351'
+        self.assertEqual(plan(mail, pages, True)['plans'][0]['identity'], item['identity'])
+        for field in ('ocrUsed', 'ocrSkipped', 'image'):
+            self.assertFalse(plan(mail, [dict(pages[0], **{field: True})], True)['plans'])
+        self.assertFalse(plan(mail, [dict(pages[0], text='?')], True)['plans'])
+        self.assertFalse(plan(mail, [dict(pages[0], text='Statement')], True)['plans'])
+        for name in ('Quote_351.pdf', 'statement.pdf', 'Invoice 984.pdf', 'Credit Note.pdf'):
+            pages[0]['file'] = mail['attachments'][0]['file'] = name
+            self.assertFalse(plan(mail, pages, True)['plans'])
+        pages[0]['file'] = mail['attachments'][0]['file'] = 'scan.pdf'
+        self.assertEqual(plan(mail, pages, True)['plans'][0]['number'], '351')
+        mail['attachments'][0]['type'] = 'image'
+        self.assertFalse(plan(mail, pages, True)['plans'])
+        mail, pages = invoice_review('Invoice attached', '', '')
+        self.assertFalse(plan(mail, [dict(p, ocr=True) for p in pages], True)['plans'])
 
     def test_resend_and_revision_are_distinguishable(self):
         first, again, revised = (plan(*example(n), False)['plans'][0] for n in (10, 11, 12))
@@ -156,7 +243,7 @@ class PilotBridge(unittest.TestCase):
         self.assertNotEqual(plan(*example(7), False)['plans'][0]['identity'],
                             plan(*example(8), False)['plans'][0]['identity'])
 
-    def test_non_requests_are_never_expressed(self):
+    def test_other_documents_and_unresolved_groups_are_never_expressed(self):
         for n, label in [(2, 'STATEMENT'), (4, 'FLYER'), (5, 'INQUIRY'),
                          (6, 'NOTICE'), (18, 'CREDIT'), (20, 'VOICE')]:
             with self.subTest(n=n):
@@ -164,7 +251,7 @@ class PilotBridge(unittest.TestCase):
                 self.assertEqual(result['status'], 'classified')
                 self.assertIn(label, result['labels'])
                 self.assertFalse(result['plans'])
-        for n in (3, 13, 14, 15, 17, 19):
+        for n in (3, 13, 14, 15, 19):
             with self.subTest(n=n):
                 result = plan(*example(n), True)
                 self.assertEqual(result['status'], 'review')
