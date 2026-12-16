@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.9.1][version-shield]][version-url]
+[![Version 0.10.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
@@ -40,9 +40,9 @@
 
 ---
 
-**[Open the external Scanner pilot](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Pilot instructions](pilot/README.md)**
+**[Open Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Open Supervisor dashboard](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [Pilot guide](pilot/README.md)**
 
-**[Download v0.9.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.1/Auto-Download-v0.9.1.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
+**[Download v0.10.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.10.0/Auto-Download-v0.10.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
 
 ![Auto Download dashboard with synthetic data](docs/dashboard.png)
 
@@ -64,6 +64,7 @@
         <li><a href="#en-installation">Installation</a></li>
       </ul>
     </li>
+    <li><a href="#en-external">Scanner and Supervisor dashboard</a></li>
     <li><a href="#en-demo">Demo</a></li>
     <li><a href="#en-docs">Documents (PDF)</a></li>
     <li>
@@ -129,6 +130,8 @@ Auto Download classifies accounts payable emails, splits invoices and checks req
 <a id="en-getting-started"></a>
 ## Getting Started
 
+To use the browser pilot, skip the desktop installation and go to [Scanner and Supervisor dashboard](#en-external).
+
 <a id="en-prerequisites"></a>
 ### Prerequisites
 
@@ -161,18 +164,32 @@ Auto Download classifies accounts payable emails, splits invoices and checks req
 
 ---
 
-### Single-Scanner evaluation
+<a id="en-external"></a>
+### Scanner and Supervisor dashboard
 
-On Windows 11, give the designated scanner the [pilot URL](https://zeyongj.github.io/AP-AutoDownload/pilot/) and privately deliver the original `.scanner` file through an approved channel. Chrome or Edge can run it directly. No desktop installation or Graph sign-in is needed. A supervisor on another device cannot see these counts live, even with the same file. Share the latest summary CSV or use the [private team service](docs/TEAM.md) and select **Refresh shared workspace**.
+The external pilot pairs one designated scanner with a read-only dashboard on another computer. Deliver each access file privately to its intended holder. Anyone with a copy can use that role. The files do not verify employee identity.
 
-The [external Scanner pilot](https://zeyongj.github.io/AP-AutoDownload/pilot/) accepts authorized real .eml exports. Use the private `.scanner` file from the pilot owner and one regular Chrome or Edge profile. Drop the files, choose **Download PDF**, then **Export summary CSV** for management. The scanner handles the files in the browser. Encrypted history and PDFs stay in that browser profile. Clearing site data erases them. Keep the access file private. There is no central identity service or cross-device reporting. See [setup, limits and IT handoff](pilot/README.md).
+| Role | How to start | Access |
+| --- | --- | --- |
+| [Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) | Select the original `.scanner` file in one regular Chrome or Edge profile. Turn on **Share totals** for the evaluation. | Import authorized `.eml` files and download PDFs on the scanner computer. |
+| [Supervisor](https://zeyongj.github.io/AP-AutoDownload/supervisor/) | Select the separate `.supervisor` file on your computer. | View totals and export the summary CSV. You cannot open documents, release holds or change counts. |
+
+[Supervisor screenshot · fictional test batch](docs/supervisor.png)
+
+On Windows 11, neither role requires a desktop installation or a Microsoft 365 connection. The existing Scanner file and archive continue to work in the original browser profile. Use a separate profile with sharing off for fictional files.
+
+**What gets shared.** Sharing starts off. The scanner browser remembers the switch. Once enabled, it sends the current cumulative snapshot and updates it when counts change. Only 12 fixed counts leave the browser in the report. They cover unique emails, outcomes, earlier reviews still open, duplicate skips, PDFs, pages, Express copies and download requests. Email headers and bodies, attachments, PDFs, names, identifiers, amounts, payroll figures and category counts stay on the scanner computer. The service records the update time and handles normal connection and authorization metadata.
+
+**How current are the figures?** The Supervisor page checks every 10 seconds while visible. **Last sync** shows when shared totals changed. **Last successful check** shows when the dashboard last reached the service. An offline dashboard may show older figures. Export the latest Supervisor CSV for reporting and avoid adding overlapping snapshots together.
+
+**One publishing profile.** The service keeps the latest snapshot. It rejects updates that would roll back cumulative activity. Switching off sharing stops future updates. Clearing site data can erase local encrypted history and PDFs. Neither action erases the shared snapshot. For a change of computer, access-file rotation or retention questions, see the [pilot and IT guide](pilot/README.md).
 
 **Express merge** is optional for imported Petty Cash, Employee Reimbursement and Cheque Request emails in local, team and external modes. Include at least one PDF. It combines attachment pages in source order, then the email text. It skips OCR, receipt matching and total checks. Files are marked **EXPRESS – UNVERIFIED** and counted separately within PDF totals. Existing holds, detected bank changes and unreadable attachments can block creation. Names on scans may be missed. A copy never approves payment or clears a review. The sample demo below uses recorded results only.
 
 <a id="en-demo"></a>
 ## Demo
 
-[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.1/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
+[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.10.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
 
 1. Select **Run 26 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
 2. In **PDF library**, search for `000817`. Different suppliers used the same number, one in EUR and one in CAD. Select either file and use the arrow keys or page controls to inspect the invoice and the email at the end.
@@ -237,14 +254,14 @@ Changing the list rechecks active, analyzed emails. Reimport and re-analyze olde
 <a id="en-team"></a>
 ### Use the browser without Microsoft 365
 
-Local import works directly with authorized `.eml` exports. For a shared dashboard, history, review list and PDF archive, see the [private team pilot guide](docs/TEAM.md). The pilot requires an approved HTTPS identity gateway and a single host with private storage. No service is deployed by installing the package.
+Local import works directly with authorized `.eml` exports. For counts only, use the [external Supervisor dashboard](#en-external). For shared history, review lists and PDF archives, see the [private team pilot guide](docs/TEAM.md). Team mode needs an approved HTTPS identity gateway and a single host with private storage. Installing the package does not deploy that service.
 
 **Everyone in the workspace can see active emails, attachments, history and finished PDFs.** In team mode, files transfer to the private host. The `scanner` role can import, check, hold, preview and download. The `supervisor` role also manages the list, releases holds and can generate PDFs manually. Team mode disables mailbox connections and sample runs. Use separate workspaces for teams that cannot share records.
 
 <a id="en-language"></a>
 ### Interface language (中文 / English)
 
-* Every page opens and reloads in English, including the Scanner pilot and demo. Browser language and previous choices do not change the default.
+* Every page opens and reloads in English, including Scanner, Supervisor and the demo. Browser language and previous choices do not change the default.
 * Select **中文** to use Chinese until you reload. You can switch back to English at any time.
 * Program messages (warnings, review notes, history) switch too. Email content, file names and invoice data are never translated.
 * The console is in English by default. Switch it with `python app.py --lang zh`, or set `AP_LANG=zh`.
@@ -320,13 +337,13 @@ Run `python docs/count_lines.py` in a Git checkout to count the current sources.
 | Kind | Files | Lines | Non-blank |
 | --- | ---: | ---: | ---: |
 | Program (Python) | 14 | 4,893 | 4,466 |
-| Interface (HTML, CSS, JavaScript) | 11 | 2,293 | 2,264 |
+| Interface (HTML, CSS, JavaScript) | 19 | 3,364 | 3,297 |
 | macOS text recognition (Objective-C) | 1 | 21 | 21 |
 | Launchers (macOS, Windows) | 2 | 115 | 113 |
-| Automatic tests (Python) | 20 | 3,592 | 3,175 |
+| Automatic tests (Python) | 20 | 3,602 | 3,184 |
 | PDF, demo and sample builders (Python) | 6 | 959 | 844 |
-| Documentation (Markdown) | 13 | 2,022 | 1,439 |
-| **Program total** | **28** | **7,322** | **6,864** |
+| Documentation (Markdown) | 14 | 2,105 | 1,500 |
+| **Program total** | **36** | **8,393** | **7,897** |
 
 ---
 
@@ -371,6 +388,8 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 | `claims.py`, `review.py` | Request detection, receipt reconciliation and manual review |
 | `payroll.py` | Payroll review list and name matching |
 | `team.py`, [`docs/TEAM.md`](docs/TEAM.md) | Private team configuration, roles and pilot guide |
+| [`pilot/`](pilot/README.md) | Browser processing, encrypted archive and optional sharing of aggregate counts |
+| `supervisor/`, `relay/` | Read-only Supervisor dashboard and reporting service |
 | `tools/build_claim_examples.py` | Build fictional samples 21–26 |
 | `store.py`, `ledger.py` | Processing, duplicate checks and the SQLite ledger |
 | `graph_reader.py` | Read-only Microsoft Graph source |
@@ -395,6 +414,7 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 - [x] Chinese/English interface
 - [x] Accepted on the 26 fictional samples
 - [x] Three receipt checks, payroll review list and PDF downloads
+- [x] Optional cross-device Supervisor dashboard for aggregate counts
 - [ ] Validate team access and backup recovery in an approved private environment
 - [ ] Test with real vendor layouts
 - [ ] Test Microsoft 365 sign-in with a real tenant
@@ -436,8 +456,8 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.9.1-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.9.1
+[version-shield]: https://img.shields.io/badge/version-0.10.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.10.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

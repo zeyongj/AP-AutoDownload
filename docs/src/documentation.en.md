@@ -66,15 +66,13 @@ On local and private team installations, Express applies only when an operator e
 
 An **unverified** download lets the operator check page coverage and order. The dashboard includes these PDFs in its output total. Keep their count separate when measuring checked work. Choose **Re-analyze** in the local or team app for regular checks.
 
-## Single Scanner evaluation
+## External pilot and Supervisor dashboard
 
-**https://zeyongj.github.io/AP-AutoDownload/pilot/**
+Use Chrome or Edge. Each role receives its own private access file. Anyone with a copy can act in that role.
 
-Use a regular Chrome or Edge profile on the designated Windows 11 computer. No app installation is needed. The page opens in English on every load. Issue the private **.scanner** file to one operator. Anyone with a copy can unlock the pilot. Keep it separate from mail.
-
-- **Processing.** The browser handles .eml files and PDFs locally. The optional payroll snapshot screens readable text only. This pilot has no OCR or supervisor controls. Refer holds for separate review.
-- **Storage.** The browser encrypts the ledger and PDFs in IndexedDB. Clearing site data can erase them. Another device or profile has its own dashboard even with the same access file.
-- **Reporting.** Send the supervisor the latest cumulative CSV, which excludes email details. Protect downloads separately. The public **/demo/** replays fictional data.
+- **Scanner.** Open **https://zeyongj.github.io/AP-AutoDownload/pilot/** with the original **.scanner**. PDFs and the encrypted ledger remain in this profile. There is no OCR.
+- **Share totals.** Off by default. Enable on one profile to share 12 cumulative counts including prior work. No names, files, amounts, categories or payroll flags are sent. The host sees normal request metadata.
+- **Supervisor.** Use **.supervisor** at **https://zeyongj.github.io/AP-AutoDownload/supervisor/**. While visible it checks every 10 seconds. Distinguish last change from last successful check. Export only the latest CSV. Stopping updates leaves the last snapshot.
 
 ---
 

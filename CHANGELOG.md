@@ -2,6 +2,14 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.10.0] - 2026-12-15
+
+### Live Supervisor dashboard / 外网主管实时统计
+
+- [#20](https://github.com/zeyongj/AP-AutoDownload/issues/20) Add a [read-only Supervisor dashboard](https://zeyongj.github.io/AP-AutoDownload/supervisor/). It checks every ten seconds while visible and exports an aggregate CSV. 新增外网只读主管仪表盘，前台每 10 秒检查一次，支持汇总 CSV。
+- The existing [Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) can share 12 cumulative counters. Sharing starts off. Existing access files and local archives remain valid. 原扫描员文件和台账继续有效，开启共享后只同步 12 个累计计数。
+- Separate credentials, strict schema validation, retry and rollback protection keep files and personal data on the Scanner computer. 读写权限独立，支持断网重试，阻止累计数回退。邮件和个人资料留在扫描员本机。
+
 ## [0.9.1] - 2026-12-15
 
 ### English startup and Windows handoff / 英文启动与 Windows 交接
