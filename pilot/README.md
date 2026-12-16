@@ -19,6 +19,11 @@
 2. Drop the original `.eml` files onto the workspace. If an invoice is pending with no PDF, drop the exact original again, even if you tried Express in an older version. Alternatively, choose **Express PDF** on the eligible row and supply the original if prompted. A successful invoice retry updates that row and removes it from the review count. If a PDF already exists, use that copy.
 3. In **Email history**, click **Download PDF**. For multiple invoices, choose each numbered download. No review or confirmation box is required. Each identifiable invoice gets a separate PDF containing the invoice, its linked supporting pages and the email, in that order.
 
+<a id="thread"></a>
+**One invoice PDF and one attached email.** Keep both inside the original .eml and drop it once. Express puts the invoice first, the attached conversation second and the covering email last. If standard import or an older version held the message, turn on **Express merge** and drop the same original again. You can also use **Express PDF** if shown.
+
+The attached email must be a readable `message/rfc822` part with a plain text or HTML body. Small inline signature images are supported within size limits. Additional documents inside that email, multiple attached emails and unclear groupings still need review. Only this workflow drops trailing invoice pages, and only when they have no text and render entirely white.
+
 A single image-only PDF page can qualify when its subject or file name clearly identifies an invoice. Scanner cannot split multiple scanned pages in Express mode.
 
 Express marks copies **EXPRESS · UNVERIFIED**. It skips OCR, field completion, receipt matching and amount checks. It cannot reliably detect names or payment instructions in images. Damaged or missing pages, unclear grouping, conflicting revisions, payroll holds and detected bank changes still block output. Keep the originals. Copies do not authorize posting or payment.
@@ -109,6 +114,11 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 1. 使用原来的浏览器配置和 `.scanner` 文件打开外网 Scanner 网页版或单文件离线版。请继续使用原工作区，先开启 **Express merge（极速合并）**。
 2. 拖入原始 `.eml` 文件。若发票已在待复核列表且尚无 PDF，即使旧版已试过极速合并，仍可重新拖入完全相同的原邮件。也可点对应记录旁的 **Express PDF（极速出件）**，按提示选择原件。成功后更新原记录，待复核数相应减少。已有 PDF 时直接下载原副本。
 3. 在 **Email history（邮件记录）** 点 **Download PDF（下载 PDF）**，无需进入复核或勾选确认。若有多张发票，请按编号分别下载。每张可明确区分的发票各生成一份 PDF，依次包含发票、已匹配的附页和邮件正文。
+
+<a id="zh-thread"></a>
+**一份发票 PDF 和一封邮件作为附件。** 保留两个附件，直接拖入外层原始 .eml 一次。成品依次包含发票、随附邮件中的对话和外层邮件正文。若常规导入或旧版将该邮件暂缓，开启 **Express merge（极速合并）** 后重拖同一原件。若记录旁显示 **Express PDF（极速出件）**，也可直接点击。
+
+随附邮件须为可读取的 `message/rfc822`，正文可为纯文本或 HTML。支持尺寸符合限制的内嵌签名图片。随附邮件中另有文件、附有多封邮件或归属不明时仍需复核。只有此流程会略去发票末尾没有文字且渲染后全白的页面。
 
 纯图片 PDF 只有一页且主题或文件名明确标示为发票时，也可能直接出件。极速模式无法拆分多页扫描件。
 

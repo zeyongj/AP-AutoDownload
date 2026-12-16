@@ -2,6 +2,13 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.13.1] - 2026-12-16
+
+### Express invoices with attached email / 发票及随附邮件极速合并
+
+- [#34](https://github.com/zeyongj/AP-AutoDownload/issues/34) The external Scanner can now combine one invoice PDF, one attached email thread and the covering email in that order. Turn on **Express merge** and drop the same original again to retry a pending record. 外网 Scanner 可依次合并一份发票 PDF、一封随附邮件中的对话和外层邮件正文。开启**极速合并**后重新拖入同一原件即可重试待处理记录。
+- Only trailing pages with no text and a completely white rendering are omitted in this workflow. Additional documents in the attached message, multiple attached emails and unclear groupings still require review. 此流程仅略去没有文字且渲染后全白的末尾空页。随附邮件中另有文件、附有多封邮件或归属不明时仍需复核。
+
 ## [0.13.0] - 2026-12-16
 
 ### External Scanner Express invoices / 外网发票极速合并
