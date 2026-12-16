@@ -70,7 +70,7 @@ An **unverified** download lets the operator check page coverage and order. The 
 
 Use Chrome or Edge. Each role receives its own private access file. Anyone with a copy can act in that role.
 
-- **Scanner.** Open **https://zeyongj.github.io/AP-AutoDownload/pilot/** with the original **.scanner**. PDFs and the encrypted ledger remain in this profile. There is no OCR.
+- **Scanner.** Open **https://zeyongj.github.io/AP-AutoDownload/pilot/** with the original **.scanner**. Open local history while the engine downloads. The first import loads PDF tools. The browser verifies and caches encrypted components. PDFs and the ledger stay local. No OCR.
 - **Share totals.** Off by default. Enable on one profile to share 12 cumulative counts including prior work. No names, files, amounts, categories or payroll flags are sent. The host sees normal request metadata.
 - **Supervisor.** Use **.supervisor** at **https://zeyongj.github.io/AP-AutoDownload/supervisor/**. While visible it checks every 10 seconds. Distinguish last change from last successful check. Export only the latest CSV. Stopping updates leaves the last snapshot.
 

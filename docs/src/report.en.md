@@ -74,7 +74,7 @@ Restrict access to the list, internal references and downloaded files. See docs/
 ## Measure the business case
 
 1. **Choose a representative period.** Include a month-end or month-start peak. Define the in-scope mailbox folders and arrival dates before starting. The initial Graph read covers up to the latest 50 emails, so reconcile earlier items separately.
-2. **Compare the same workload.** Time the current process and the pilot on comparable batches. Include review, corrections, retries and support. Separate setup time from recurring work.
+2. **Compare the same workload.** Time comparable batches, including review, corrections, retries and support. Measure first-time Scanner downloads separately from repeat visits with cached components.
 3. **Check quality.** Compare every output with an independently prepared list of expected invoices. Count missing, duplicate, misassigned and incorrectly transcribed items separately. Record the number reviewed alongside each error count.
 4. **Estimate value.** Multiply net staff hours saved by the agreed hourly cost. Deduct recurring IT, storage and support costs. Report one-time implementation costs separately. The project's MIT licence does not cover these operating costs.
 

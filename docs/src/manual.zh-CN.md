@@ -52,7 +52,7 @@
 
 使用 Chrome 或 Edge 普通窗口。请将两个访问文件分别交付给对应人员，持有副本的人也能使用相应权限。
 
-1. 扫描员用原 **.scanner** 文件打开 **https://zeyongj.github.io/AP-AutoDownload/pilot/**。固定使用同一浏览器用户配置。用单独配置练习并保持共享关闭。
+1. 打开 **https://zeyongj.github.io/AP-AutoDownload/pilot/** 即可选择原 **.scanner** 文件。组件下载时可查历史。首次导入会加载 PDF 组件，断网后请重连再试。固定一个配置，练习用单独配置并关闭共享。
 2. 开启 **Share totals** 后同步 12 个累计计数，包含以往活动。邮件、凭证、姓名与金额保留在本机。此版本没有 OCR，暂缓事项请另行复核。
 3. 主管用 **.supervisor** 打开 **https://zeyongj.github.io/AP-AutoDownload/supervisor/**。页面在前台时每 10 秒检查一次，可导出最新汇总 CSV。
 4. 离开前锁定。关闭共享会保留最后的汇总。清理网站数据可能导致本机台账丢失。

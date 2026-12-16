@@ -8,12 +8,18 @@
 - **Supervisor.** Open the Supervisor link on your own computer with the separate `.supervisor` file. The visible dashboard checks every ten seconds and offers **Refresh** and **Export summary CSV**. Lock the page before leaving. Anyone holding a copy of a file can use its role.
 - Both pages open in English and support Chinese. No desktop installation or Microsoft 365 sign-in is needed. Keep the access files separate, unchanged and outside shared folders. They are portable and do not verify employee identity.
 - **Last sync** is the server time of the last changed report. **Last successful check** is the last time this dashboard reached the reporting service. Neither proves the operator is online. Background tabs, network loss, browser suspension and processing time can delay updates. Both workspaces lock after 20 idle minutes. Unlock again to resume.
-- **Offline.** Processing stays local. An unlocked scanner with sharing enabled retries the latest counts when connectivity returns. Reopening the same profile with sharing still on uses the saved ledger. The supervisor can see a warning and the last available values during a connection problem. An empty dashboard waits for the first nonempty report.
+- **Connection loss.** Archived files remain available in the unlocked workspace. New imports need the processing components to be ready. An unlocked scanner with sharing enabled retries the latest counts when connectivity returns. Reopening the same profile with sharing still on uses the saved ledger. The supervisor can see a warning and the last available values during a connection problem. An empty dashboard waits for the first nonempty report.
+
+## Opening Scanner on a slow connection
+
+- **Unlock right away.** Choose your `.scanner` file while the processing engine downloads. Once unlocked, you can search the current profile’s history, retrieve an archived PDF or export a CSV without waiting for the engine.
+- **First import.** Selecting an eligible EML starts loading the PDF tools before the browser reads the message. If the download stops and you see **Nothing imported**, reconnect, choose **Retry** by the progress indicator, then select the emails again. An interrupted component download leaves email counts unchanged. The browser checks component integrity and can reuse encrypted copies across visits. An update, storage limits or browser settings can require a new download.
+- **Keep your history.** Clearing site data can also remove the encrypted ledger and archived PDFs. Use the retry control if a component fails to load. The separate offline HTML file has all components built in. It does not share totals and may use a different browser storage area. Stay on the original HTTPS link and profile for the evaluation.
 
 ## Scanner operating guide
 
 1. Have the pilot owner deliver one private `.scanner` file directly to the designated scanner through an approved channel. Keep this file private and unchanged. Never put it in Git, a public link, a screenshot or a ticket. Anyone with a copy can unlock the same build. It does not establish a person's identity or enforce a single device.
-2. Use an approved device and one regular Chrome or Edge profile. Open the exact HTTPS pilot URL above and choose the file. Keep only one pilot tab open. The static site supplies the application. The browser loads the bundled runtime, decrypts the workspace and processes mail locally. Test with fictional records in a separate browser profile before starting the measured evaluation.
+2. Use an approved device and one regular Chrome or Edge profile. Open the exact HTTPS pilot URL above and choose the file. Keep only one pilot tab open. The browser unlocks the workspace and processes mail locally. Test with fictional records in a separate browser profile before starting the measured evaluation.
 3. Drop authorized exported `.eml` files or use **Choose emails**. Up to 50 files per batch, 32 MiB each and 80 attachment pages per message. The browser reads text PDFs and supported single-frame images. It never connects to a mailbox. Save Outlook messages as EML first. MSG files, encrypted PDFs, nested mail and some image formats need separate handling.
 4. Standard processing splits clearly identified invoices and checks eligible claims. For **Petty Cash**, **Employee Reimbursement** and **Cheque Request**, optionally enable **Express merge** before importing. It needs a readable PDF, appends the attachment pages in message order, then adds the email headers and visible body text. It skips OCR and receipt checks. Scanned pages may contain names the app cannot detect. Each Express page is marked **EXPRESS - UNVERIFIED**. This copy authorizes no payment or accounting entry.
 5. Use **Download PDF** to save a local copy. Files are flattened to pixels, including the email text. Keep the original EML and attachments for signatures, source text and audit. If the app detects a payroll hold, changed payment instructions or an incomplete attachment, ask the supervisor to check the original in a separate approved workspace. No supervisor controls are available here.
@@ -36,6 +42,8 @@ Each export is a cumulative snapshot for one browser profile. The scanner’s lo
 
 ## What crosses the network
 
+The Scanner downloads encrypted program components from fixed paths on the same site. These requests carry no email data. The browser checks each component against its SHA-256 digest before using it, including when reading a cached copy.
+
 The reporting service receives a strict allowlist of aggregate integers and records the time of the most recent change. It accepts no other reporting data. The Scanner never sends an email, subject, name, address, document, amount, invoice number, mail digest, file path, payroll flag or category. The access file itself stays on the computer. Requests use a separate derived bearer value for each role. Hosting providers can see ordinary HTTPS request metadata, including network address and timing. Totals for a small group can still be sensitive. Limit access accordingly.
 
 The application keeps one active cumulative snapshot. Identical retries do not add counts. A drop in cumulative activity is rejected. If the scanner displays a conflict, return to the original profile and retry. Only one profile should publish. The service cannot combine work from several profiles or identify which person used a file. Do not use a second profile to reset a reporting period.
@@ -44,7 +52,7 @@ Turning off sharing stops future updates. It does not erase the last shared snap
 
 ## IT handoff
 
-The browser assets are built from this directory and [supervisor/](../supervisor). Review the [reporting service, installation and rotation procedure](../relay/README.md). Run a separate review build with a new fictional credential, never a production access file. Omitting the reporting endpoint produces the offline-only Scanner, with network requests disabled. The sample demo contains only fictional mail. For shared PDFs, human approvals and corporate login use a separate [private team deployment](../docs/TEAM.md).
+The browser assets are built from this directory and [supervisor/](../supervisor). Review the [reporting service, installation and rotation procedure](../relay/README.md). Run a separate review build with a new fictional credential, never a production access file. For HTTPS deployment, include `pilot/dist/index.html` and the matching `pilot/dist/assets/` directory. Keep the standalone `pilot/dist/offline.html` separate. The sample demo contains only fictional mail. For shared PDFs, human approvals and corporate login use a separate [private team deployment](../docs/TEAM.md).
 
 <a id="zh"></a>
 ## 两台电脑的使用方法
@@ -54,6 +62,13 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 3. 页面在前台时每 10 秒检查一次。**Last sync** 表示统计最后一次变化的时间。**Last successful check** 表示主管页面最后一次成功连接服务的时间。两者均不能证明扫描员在线。可手动刷新或导出最新汇总 CSV，不要累加多期快照。空闲 20 分钟后页面会锁定。
 4. 扫描员拖入导出的 EML，每批最多 50 封，每封 32 MiB，附件合计最多 80 页。常规模式检查收据，三类申请可用极速合并。极速副本跳过核验和 OCR，不能用作付款批准。请保留原件，妥善保管下载的 PDF。外网主管只能读汇总，不能打开凭证或解除暂缓。
 5. 同步内容为 12 项整数计数。邮件、主题、人员资料、附件、金额、发票编号、文档摘要、薪资标记及分类均不传送。扫描员本地 CSV 含额外的分类及薪资暂缓计数，对外汇报请用主管端 CSV。服务记录最后一次统计变化时间，托管平台可见网络地址、请求时间等常规连接信息。小样本统计也须保密。
-6. 断网期间可继续处理，连接恢复或重新解锁后会补传最新汇总。若出现累计数回退提示，请回到原浏览器配置。关闭共享或清理本机数据不会删除已共享的快照。清理网站数据可能永久丢失本地加密档案。更换电脑或开始新一轮统计前，请联系负责人留存原汇总并安排切换。
+6. 断网时可在解锁的工作区查看归档。新导入需要处理组件就绪。共享已开启时，连接恢复或重新解锁后会补传最新汇总。若出现累计数回退提示，请回到原浏览器配置。关闭共享或清理本机数据不会删除已共享的快照。清理网站数据可能永久丢失本地加密档案。更换电脑或开始新一轮统计前，请联系负责人留存原汇总并安排切换。
+
+### 网速较慢时怎样操作
+
+- 进入页面即可选择原 `.scanner` 文件。解锁后，处理引擎仍在后台下载时也能查阅历史、下载已归档的 PDF 或导出 CSV。
+- 首次导入符合要求的 EML 时，浏览器先加载 PDF 组件，再读取邮件内容。若下载中断并提示“本批尚未导入”，请恢复网络，点进度条旁的 **Retry（重试）**，待工具就绪后重新选择邮件。组件下载中断不会增加邮件计数。请勿通过清除网站数据排障，以免丢失本机档案。
+- 加密程序组件来自本站固定路径，请求不含邮件内容。浏览器使用前会核验 SHA-256 摘要，包括缓存的副本。版本更新、存储空间或浏览器设置都可能导致重新下载。
+- 单文件离线版内含全部组件，不共享统计，存储区域可能与网页不同。正式评估请继续使用原网址和同一个浏览器配置。
 
 [IT 部署说明](../relay/README.md) · [内网团队服务](../docs/TEAM.md#zh)
