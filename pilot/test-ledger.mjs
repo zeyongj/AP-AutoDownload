@@ -47,3 +47,25 @@ test('Express copies preserve the earlier exception and never release a payroll 
   assert.equal(s.express_unverified,1);
   assert.equal(s.payroll_holds,1);
 });
+
+test('OCR revisits a scan in place. The excerpt stays local and OCR holds block Express',async()=>{
+  const db=setup();db.save=db.save.bind(db);
+  const review=reason=>async()=>({status:'review',labels:['PETTY_CASH'],reason,outputs:[]});
+  const read=reason=>async()=>({...await review(reason)(),ocrPages:[{page:1,text:'Sensitive excerpt'}]});
+  for(const n of [1,2,3])await ingest(mail(n),false,db,review('scan'));
+  const id=db.rows[0].id;
+  assert.equal(await ingest(mail(1),false,db,read('scan'),true),'review');
+  assert(db.rows.some(r=>r.id===id&&r.ocrAttempt));
+  assert.equal(await ingest(mail(1),false,db,read('scan'),true),'duplicate');
+  assert.equal(await ingest(mail(1),true,db,fake('R1','p')),'ready');
+  assert.equal(db.rows.find(r=>r.id===id).ocrPages[0].text,'Sensitive excerpt');
+  for(const [n,reason] of [[2,'payroll'],[3,'bank']]){
+    assert.equal(await ingest(mail(n),false,db,read(reason),true),'review');
+    assert.equal(await ingest(mail(n),true,db,fake('R2','q')),'duplicate');
+    assert.equal(await ingest(mail(n),false,db,read('scan'),true),'duplicate');
+  }
+  assert.equal(stats(db.rows).unique_emails,3);
+  assert.equal(stats(db.rows).pdfs_created,1);
+  assert.equal(stats(db.rows).prior_review_open,1);
+  assert.doesNotMatch(csv(db.rows)+JSON.stringify(stats(db.rows)),/Sensitive|excerpt/);
+});

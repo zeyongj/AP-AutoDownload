@@ -1,15 +1,18 @@
 {
   "name": "auto-download-scanner",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node build.mjs"
   },
   "dependencies": {
+    "@tesseract.js-data/chi_sim": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
     "esbuild": "0.28.2",
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.5.438",
-    "pyodide": "0.29.3"
+    "pyodide": "0.29.3",
+    "tesseract.js-core": "6.1.2"
   }
 }

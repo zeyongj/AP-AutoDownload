@@ -284,9 +284,28 @@ async function assemble(ids, lookup, mail, mode) {
   return { bytes, pages: pdf.getPageCount() }
 }
 
-export async function inspect(attachments, express = false) {
+// A weak native text layer must remain reviewable even when OCR produces a
+// convincing number. Preserve the original sparse text for warning checks.
+async function readScan(source, index, recognize, record) {
+  await drawSource(source, index, async canvas => {
+    try {
+      const {text, confidence} = await recognize(canvas)
+      check(typeof text === 'string' && Number.isInteger(confidence) &&
+        confidence >= 0 && confidence <= 100, 'OCR')
+      record.ocrUsed = true
+      record.ocrConfidence = confidence
+      record.ocrUncertain = confidence < 70 || text.replace(/[^\p{L}\p{N}]/gu, '').length < 8
+      if (text && text !== record.text) {
+        record.text = [record.text, text].filter(Boolean).join('\n')
+      }
+    } catch { throw error('OCR') }
+    finally { canvas.width = 0 }
+  })
+}
+
+export async function inspect(attachments, express = false, recognize = null) {
   const pages = [], lookup = new Map(), tasks = []
-  let worker, closed = false, inputSize = 0, textSize = 0
+  let worker, closed = false, inputSize = 0, textSize = 0, scans = 0
   async function close() {
     if (closed) return
     closed = true
@@ -348,11 +367,17 @@ export async function inspect(attachments, express = false) {
         if (source.pdf && !express) {
           const original = await bounded(source.pdf.getPage(page))
           try { text = await extract(original) } finally { original.cleanup() }
-          check((textSize += text.length) <= 2_000_000)
         }
         const id = pages.length + 1
         const ocr = text.replace(/[^\p{L}\p{N}]/gu, '').length < 26 || (text.match(/\ufffd/g) || []).length > 8
-        pages.push({ id, part, file, page, text, ocr, sha, image: !!source.image })
+        const record = { id, part, file, page, text, ocr, sha, image: !!source.image }
+        if (!express && recognize && ocr) {
+          // Bound work per EML without dropping attachment pages or evidence.
+          if (scans++ < 8) await readScan(source, page, recognize, record)
+          else record.ocrSkipped = true
+        }
+        check(record.text.length <= 110000 && (textSize += record.text.length) <= 2_000_000)
+        pages.push(record)
         lookup.set(id, { source, index: page })
       }
     }

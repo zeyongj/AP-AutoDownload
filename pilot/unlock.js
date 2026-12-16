@@ -7,7 +7,8 @@ const text=(en,cn)=>zh?cn:en;
 const panel=el('loading');
 let component='engine', stage='loading', percent=0, retry;
 function paintProgress(){
-  const label=component==='engine'?text('Email engine','邮件引擎'):text('PDF tools','PDF 工具');
+  const label=component==='engine'?text('Email engine','邮件引擎'):
+    component==='pdf'?text('PDF tools','PDF 工具'):text('On-device OCR','本机 OCR');
   const loading=stage==='loading';
   const failed=stage==='error';
   panel.dataset.state=stage;
@@ -58,7 +59,7 @@ function componentBytes(name) {
     return loadAsset(location.href,name,assets[name],n=>report(name,'loading',n));
   });
 }
-const engineBytes=componentBytes('engine'),pdfBytes=componentBytes('pdf');
+const engineBytes=componentBytes('engine'),pdfBytes=componentBytes('pdf'),ocrBytes=componentBytes('ocr');
 function background(task){
   retry=()=>background(task);
   task().catch(()=>report(component,'error'));
@@ -82,7 +83,16 @@ function tools(sourceKey,makeEngine,screen){
       return process;
     }catch(error){URL.revokeObjectURL(runtime);throw error}
   });
-  const prepare=onceReady(async()=>{
+  const ocr=onceReady(async()=>{
+    const data=await ocrBytes();
+    report('ocr','starting');
+    const model=await unseal(sourceKey,'ocr',data);
+    const {createOCR}=await moduleFrom(model.client);
+    const recognize=await createOCR(model);
+    report('ocr','ready');
+    return recognize;
+  });
+  const pdf=onceReady(async()=>{
     const process=await start();
     const data=await pdfBytes();
     report('pdf','starting');
@@ -90,17 +100,24 @@ function tools(sourceKey,makeEngine,screen){
     const {inspect}=await moduleFrom(render);
     window.pdfWorkerURL=url(worker);
     report('pdf','ready');
-    return (...args)=>process(inspect,...args);
+    return {process,inspect};
   });
+  // Select components from an explicit setting before reading any messages.
+  // Requests to the static host never depend on page content.
+  async function prepare(useOCR){
+    const {process,inspect}=await pdf();
+    const recognize=useOCR?await ocr():null;
+    return (...args)=>process(inspect,recognize,...args);
+  }
   return {
     panel,
     warm:()=>background(start),
-    async prepare(){
-      try{return await prepare()}
+    async prepare(useOCR){
+      try{return await prepare(useOCR)}
       catch(error){
         // Retain only the component task, never the selected EML files.
         report(component,'error');
-        retry=()=>background(prepare);
+        retry=()=>background(()=>prepare(useOCR));
         throw error;
       }
     }

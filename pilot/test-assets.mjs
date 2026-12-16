@@ -91,3 +91,14 @@ test('Overlapping warm-up and import share one promise, failure allows a clean r
   assert.deepEqual(await Promise.all([run(),run()]),[42,42]);
   assert.equal(n,2);
 });
+
+test('OCR is a named component with the same verified cache rules and no user path',async t=>{
+  const {data}=useCache(t);
+  const url=assetURL(base,'ocr',hash);
+  assert.equal(url,'https://app.example/pilot/assets/ocr-'+hash+'.bin');
+  const request=t.mock.method(globalThis,'fetch',async()=>new Response(bytes));
+  await loadAsset(base,'ocr',spec,noChange);
+  assert(data.has(url));
+  await loadAsset(base,'ocr',spec,noChange);
+  assert.equal(request.mock.callCount(),1);
+});

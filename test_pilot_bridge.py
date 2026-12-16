@@ -119,6 +119,19 @@ class PilotBridge(unittest.TestCase):
             mail['kind'] = 'CHEQUE_REQUEST'
             self.assertEqual(plan(mail, pages, True)['plans'][0]['ids'], [1, 2])
 
+    def test_ocr_is_evidence_for_review_never_auto_publication(self):
+        for n in (1, 21, 22, 23):
+            mail, pages = example(n)
+            pages[0].update(ocrUsed=True, ocrConfidence=100)
+            result = plan(mail, pages)
+            self.assertEqual(result['reason'], 'scan')
+            self.assertEqual(result['status'], 'review')
+            self.assertFalse(result['plans'])
+            if n != 1:
+                self.assertEqual(set(result['checks'].values()), {'review'})
+            pages[0].update(ocrUsed=False, ocrSkipped=True)
+            self.assertFalse(plan(mail, pages)['plans'])
+
     def test_scan_and_filename_and_page_only_detection(self):
         msg = BytesParser(policy=policy.default).parsebytes(sample(21))
         msg.replace_header('Subject', 'Supplies')
@@ -130,7 +143,7 @@ class PilotBridge(unittest.TestCase):
         mail, pages = parse(msg.as_bytes())
         self.assertEqual(mail['kind'], 'PETTY_CASH')
         scans = [dict(p, text='', ocr=True) for p in pages]
-        self.assertEqual(plan(mail, scans, False)['reason'], 'claim')
+        self.assertEqual(plan(mail, scans, False)['reason'], 'scan')
         self.assertEqual(plan(mail, scans, True)['plans'][0]['ids'], [1, 2, 3])
 
     def test_express_cannot_mask_missing_page_or_unsupported_parts(self):

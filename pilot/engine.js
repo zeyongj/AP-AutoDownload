@@ -26,7 +26,7 @@ export async function makeEngine(runtime, resources, sources, screen){
     await request('init',{resources,sources,screen});
   }
   await boot();
-  return async function process(inspect,bytes,express,prepare){
+  return async function process(inspect,recognize,bytes,express,prepare,onProgress){
     if(!worker)await boot();
     const mail=await request('parse',bytes);
     const parts=mail.attachments.map(a=>{
@@ -34,10 +34,25 @@ export async function makeEngine(runtime, resources, sources, screen){
       delete a.base64;
       return {...a,bytes:data};
     });
-    const packet=await inspect(parts,false);
+    let page=0;
+    const readScan=recognize&&!express?canvas=>{
+      onProgress?.(++page);
+      return recognize(canvas);
+    }:undefined;
+    // Express still reads native text for bank and payroll warnings.
+    const packet=await inspect(parts,false,readScan);
     try{
       const plan=await request('plan',JSON.stringify([mail,packet.pages,express]));
       const record={subject:mail.headers.Subject, ...plan};
+      if(readScan){
+        // A bounded excerpt lives only in the encrypted local row. Never
+        // attach recognition text to a PDF, an asset URL or a shared report.
+        record.ocrPages=packet.pages.filter(p=>p.ocrUsed).map(p=>({
+          page:p.id,confidence:p.ocrConfidence,uncertain:!!p.ocrUncertain,
+          text:p.text.slice(0,2400).replace(/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/g,'')
+        }));
+        record.ocrSkipped=packet.pages.filter(p=>p.ocrSkipped).length;
+      }
       await prepare(record);
       const outputs=[];
       for(const item of record.plans){
