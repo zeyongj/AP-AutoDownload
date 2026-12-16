@@ -26,7 +26,7 @@ export async function makeEngine(runtime, resources, sources, screen){
     await request('init',{resources,sources,screen});
   }
   await boot();
-  return async function process(inspect,recognize,bytes,express,prepare,onProgress){
+  return async function process(inspect,recognize,bytes,express,prepare,onProgress,review){
     if(!worker)await boot();
     const mail=await request('parse',bytes);
     const parts=mail.attachments.map(a=>{
@@ -53,7 +53,15 @@ export async function makeEngine(runtime, resources, sources, screen){
         }));
         record.ocrSkipped=packet.pages.filter(p=>p.ocrSkipped).length;
       }
-      await prepare(record);
+      // A proposal is valid only for this exact parse and the current screening
+      // result. Never persist a plan, email body or preview in the history row.
+      const proposal=record.review;
+      delete record.review;
+      if(proposal)record.missing=proposal.missing;
+      if(review){
+        const accepted=await review({record,proposal,mail,pages:packet.pages,preview:packet.preview});
+        if(!accepted)return null;
+      }else await prepare(record);
       const outputs=[];
       for(const item of record.plans){
         const built=await packet.build(item.ids,mail,item.mode);
