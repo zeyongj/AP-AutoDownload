@@ -48,14 +48,14 @@ Use **Download unverified PDF** to examine the copy. Express skips OCR and all t
 
 > An Express PDF provides no assurance that receipts are complete or amounts are correct. Never use it as payment approval.
 
-## Evaluate in one Scanner browser
+## Share totals with a supervisor
 
-Open **https://zeyongj.github.io/AP-AutoDownload/pilot/** in a regular Chrome or Edge profile on the designated computer. Windows 11 needs no app installation. **/demo/** shows only fictional examples.
+Use a regular Chrome or Edge profile. Each access file grants its own role to anyone holding a copy. Deliver them separately.
 
-1. **Unlock.** Select the private **.scanner** file issued to you. Anyone with a copy can unlock the pilot. Keep it separate from emails.
-2. **Import.** Try a fictional .eml in a separate browser profile before measuring real work. Use regular checks or Express. The optional payroll list screens readable text only. There is no OCR or supervisor access. Refer holds separately.
-3. **Return.** Use the same computer and profile. Clearing site data can erase the encrypted ledger and PDFs. Even with the same access file, a second computer cannot see your live dashboard.
-4. **Report.** Send the supervisor just the latest cumulative CSV. It contains no email details. Protect downloads and lock the workspace when finished.
+1. Open **https://zeyongj.github.io/AP-AutoDownload/pilot/** with the existing **.scanner** file. Use one profile. Leave sharing off for practice in a separate profile.
+2. Enable **Share totals** to send 12 counts, including earlier activity. Email, documents, names and amounts stay local. Scans have no OCR. Refer holds separately.
+3. Open **https://zeyongj.github.io/AP-AutoDownload/supervisor/** with the **.supervisor** file. The visible dashboard checks every 10 seconds. Export the latest summary CSV.
+4. Lock before leaving. Turning off sharing keeps the last snapshot. Clearing site data can erase local records.
 
 ---
 

@@ -23,3 +23,7 @@ node_modules/
 *.scanner
 /pilot/dist/
 /pilot/*.local.*
+
+# Supervisor access files and generated browser builds
+*.supervisor
+/supervisor/dist/

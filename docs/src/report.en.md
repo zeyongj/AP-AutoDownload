@@ -39,11 +39,11 @@ Separate unverified Express copies from reviewed files. Reconcile liabilities by
 | Public demo | /demo/ replays fictional messages only. |
 | Local application | Each computer has its own SQLite ledger and files. Keep one owner per submission. |
 | Private team | Use an approved identity gateway and a private host. A **scanner** and a **supervisor** can refresh the shared dashboard and view active mail, attachments, history and PDFs. Only supervisors can edit the list, release holds or file manually. |
-| Single Scanner | Use a regular Chrome or Edge profile on one approved computer. Emails stay in the browser. The encrypted ledger and PDFs stay in that profile. A supervisor on another device cannot watch the dashboard live. |
+| External pilot | One Scanner profile keeps documents locally. Enable **Share totals** to send 12 counts to a read-only Supervisor dashboard. No mail, names, payroll flags or amounts are sent. |
 
-**https://zeyongj.github.io/AP-AutoDownload/pilot/**
+**https://zeyongj.github.io/AP-AutoDownload/pilot/** and **/supervisor/**
 
-The public Scanner page needs no app installation. Issue the private **.scanner** file to one operator. Anyone holding a copy can unlock the page. The optional payroll snapshot checks readable text only. There is no OCR. Refer holds separately. Share only the latest cumulative CSV with the supervisor. It omits email details.
+Issue **.scanner** and **.supervisor** separately. Anyone with a copy can use its role. Sharing includes earlier activity. The visible dashboard checks every 10 seconds. The host handles connection metadata and keeps the latest counts and update time. Use only the latest cumulative CSV. No OCR. Review holds separately.
 
 ## Three controls in regular review
 

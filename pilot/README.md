@@ -1,14 +1,16 @@
-# Auto Download · Scanner pilot / 外网单扫描员评估
+# Auto Download · Live totals / 外网实时统计
 
-[Open the pilot](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [中文说明](#zh) · [Fictional demo](https://zeyongj.github.io/AP-AutoDownload/demo/) · [Private team setup](../docs/TEAM.md)
+[Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Supervisor](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [中文说明](#zh) · [Fictional demo](https://zeyongj.github.io/AP-AutoDownload/demo/) · [Private team setup](../docs/TEAM.md)
 
-## Windows handoff and supervision
+## Getting started on two computers
 
-On an approved Windows computer, open the [pilot URL](https://zeyongj.github.io/AP-AutoDownload/pilot/) in current Chrome or Edge and select the original private `.scanner` file. No desktop installation, Python or Microsoft 365 sign-in is required. The pilot opens in English on every load. Select **中文** for Chinese until the next reload or lock.
+- **Scanner.** In one regular Chrome or Edge profile, open the Scanner link with the original private `.scanner` file. Enable **Share totals** in the evaluation profile only. The switch starts off. This profile remembers the choice when local storage is available. The first submission includes previous activity in this ledger. Keep practice runs in a separate profile with sharing off.
+- **Supervisor.** Open the Supervisor link on your own computer with the separate `.supervisor` file. The visible dashboard checks every ten seconds and offers **Refresh** and **Export summary CSV**. Lock the page before leaving. Anyone holding a copy of a file can use its role.
+- Both pages open in English and support Chinese. No desktop installation or Microsoft 365 sign-in is needed. Keep the access files separate, unchanged and outside shared folders. They are portable and do not verify employee identity.
+- **Last sync** is the server time of the last changed report. **Last successful check** is the last time this dashboard reached the reporting service. Neither proves the operator is online. Background tabs, network loss, browser suspension and processing time can delay updates. Both workspaces lock after 20 idle minutes. Unlock again to resume.
+- **Offline.** Processing stays local. An unlocked scanner with sharing enabled retries the latest counts when connectivity returns. Reopening the same profile with sharing still on uses the saved ledger. The supervisor can see a warning and the last available values during a connection problem. An empty dashboard waits for the first nonempty report.
 
-The access file unlocks the application. A new browser profile starts with its own empty ledger. A supervisor on a different computer cannot monitor this profile live. Send the latest **Export summary CSV** for periodic reporting. A deployed [private team workspace](../docs/TEAM.md) lets a supervisor refresh shared totals for work imported into that service.
-
-## Operating guide
+## Scanner operating guide
 
 1. Have the pilot owner deliver one private `.scanner` file directly to the designated scanner through an approved channel. Keep this file private and unchanged. Never put it in Git, a public link, a screenshot or a ticket. Anyone with a copy can unlock the same build. It does not establish a person's identity or enforce a single device.
 2. Use an approved device and one regular Chrome or Edge profile. Open the exact HTTPS pilot URL above and choose the file. Keep only one pilot tab open. The static site supplies the application. The browser loads the bundled runtime, decrypts the workspace and processes mail locally. Test with fictional records in a separate browser profile before starting the measured evaluation.
@@ -19,7 +21,7 @@ The access file unlocks the application. A new browser profile starts with its o
 
 ## Management measures
 
-Each export is a cumulative snapshot for one browser profile. Share the latest snapshot only. Do not add overlapping snapshots together. It includes a UTC timestamp and fixed metrics, without names, file paths, subjects, invoice numbers or amounts.
+Each export is a cumulative snapshot for one browser profile. The scanner’s local CSV also includes category totals and payroll holds. Use the Supervisor CSV to share just the 12 operational counters. Share the latest snapshot only. Do not add overlapping snapshots together. It includes a UTC timestamp and fixed metrics, without names, file paths, subjects, invoice numbers or amounts.
 
 | Measure | Interpretation |
 | --- | --- |
@@ -30,42 +32,28 @@ Each export is a cumulative snapshot for one browser profile. Share the latest s
 | Express | A subset of PDF count. An Express copy of a previously flagged claim leaves its earlier review open. Prior reviews and payroll holds can overlap other counts. |
 | Needs attention | Current reviews, retained prior reviews and processing errors. A fresh Express copy skips receipt checks and remains unverified, even when no review was opened. |
 | Downloads | Requests initiated, including repeated downloads. The browser cannot confirm that the operator kept or opened the file. |
-| Categories | Overlapping email labels. These are volume measures only. |
+| Categories and payroll holds | Only in the Scanner’s local CSV. Excluded from the Supervisor API and CSV. |
 
-## Deployment and handoff
+## What crosses the network
 
-The public page is a sealed, self-contained HTML application. It has no upload API, telemetry or third-party runtime requests. The host sees normal page requests. An initial page load downloads the runtime. Local IndexedDB stores AES-GCM encrypted rows and PDFs, scoped to the site, credential and browser profile. Raw EML is processed in memory. Site-data removal, storage eviction or a lost credential can make local records unavailable. Use a trusted browser profile with approved extensions and sufficient space. Avoid shared or private browsing sessions. Sites on the same origin share a storage boundary. For a continuing service use a dedicated, company-controlled origin.
+The reporting service receives a strict allowlist of aggregate integers and records the time of the most recent change. It accepts no other reporting data. The Scanner never sends an email, subject, name, address, document, amount, invoice number, mail digest, file path, payroll flag or category. The access file itself stays on the computer. Requests use a separate derived bearer value for each role. Hosting providers can see ordinary HTTPS request metadata, including network address and timing. Totals for a small group can still be sensitive. Limit access accordingly.
 
-The access file is a **portable bearer credential**. It unlocks one issued build. It has no remote revocation, account recovery, shared reporting, identity assurance or device binding. Rotating the file requires rebuilding the pilot. Keep the previous archive and credential under the organization's retention controls. Changing the file cannot revoke old offline copies.
+The application keeps one active cumulative snapshot. Identical retries do not add counts. A drop in cumulative activity is rejected. If the scanner displays a conflict, return to the original profile and retry. Only one profile should publish. The service cannot combine work from several profiles or identify which person used a file. Do not use a second profile to reset a reporting period.
 
-Run these commands with Python 3.12, Node 24 and npm on the build host. Use private absolute paths outside the checkout. Only the service owner needs this step. For a fictional-only build, omit the `--state` option. A private roster snapshot uses salted name patterns, which must still be treated as confidential. No names, secrets or hashes from that file are published as part of the site. Never generate a new credential over an existing one.
+Turning off sharing stops future updates. It does not erase the last shared snapshot. Clearing site data can erase the local archive but leaves the server snapshot and previously downloaded files in place. Keep original EMLs and downloads under your organization’s retention policy. Before changing computers, export the latest report and arrange a controlled new reporting period with the service owner.
 
-```sh
-python tools/create_scanner.py /private/path/Pilot.scanner --state /private/path/ledger
-cd pilot
-npm ci --ignore-scripts
-node --test test-ledger.mjs
-npm run build -- /private/path/Pilot.scanner
-```
+## IT handoff
 
-Publish **only** `pilot/dist/index.html` to the pilot path. The repository contains the build sources. The existing demo path must remain separate. Updates to a review list require a new credential and a rebuilt pilot. The pilot cannot see existing payroll decisions on another machine. A detected match in a readable field stops generation. Screening cannot rule out missed identities. There is no browser OCR. Reimport originals into the [private team service](../docs/TEAM.md) for supervisor work. Use the CSV to reconcile totals, keep evaluation files separate and never copy pilot rows straight into an approved AP ledger.
+The browser assets are built from this directory and [supervisor/](../supervisor). Review the [reporting service, installation and rotation procedure](../relay/README.md). Run a separate review build with a new fictional credential, never a production access file. Omitting the reporting endpoint produces the offline-only Scanner, with network requests disabled. The sample demo contains only fictional mail. For shared PDFs, human approvals and corporate login use a separate [private team deployment](../docs/TEAM.md).
 
 <a id="zh"></a>
-## Windows 交付及主管查看
+## 两台电脑的使用方法
 
-指定扫描员使用新版 Chrome 或 Edge 打开外网网址，选择私下收到的原始 `.scanner` 文件即可。无需安装本机版、Python 或登录 Microsoft 365。每次打开、刷新或锁定后均显示英文，点击 **中文** 可以切换。
+1. 指定扫描员使用 Chrome 或 Edge 普通窗口打开[扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/)，选择原有的 `.scanner` 文件。请只在一个正式用户配置中打开 **Share totals（共享统计）**。默认关闭，浏览器可保存这个选择。首次共享会包含该台账的历史活动。练习请使用独立配置并关闭共享。
+2. 主管在自己电脑上打开[主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/)，选择独立的 `.supervisor` 文件。无需安装程序或连接邮箱。两个页面默认英文，可切换中文。访问文件可以复制，请分别私下交付、妥善保管，不要用编辑器改写。
+3. 页面在前台时每 10 秒检查一次。**Last sync** 表示统计最后一次变化的时间。**Last successful check** 表示主管页面最后一次成功连接服务的时间。两者均不能证明扫描员在线。可手动刷新或导出最新汇总 CSV，不要累加多期快照。空闲 20 分钟后页面会锁定。
+4. 扫描员拖入导出的 EML，每批最多 50 封，每封 32 MiB，附件合计最多 80 页。常规模式检查收据，三类申请可用极速合并。极速副本跳过核验和 OCR，不能用作付款批准。请保留原件，妥善保管下载的 PDF。外网主管只能读汇总，不能打开凭证或解除暂缓。
+5. 同步内容为 12 项整数计数。邮件、主题、人员资料、附件、金额、发票编号、文档摘要、薪资标记及分类均不传送。扫描员本地 CSV 含额外的分类及薪资暂缓计数，对外汇报请用主管端 CSV。服务记录最后一次统计变化时间，托管平台可见网络地址、请求时间等常规连接信息。小样本统计也须保密。
+6. 断网期间可继续处理，连接恢复或重新解锁后会补传最新汇总。若出现累计数回退提示，请回到原浏览器配置。关闭共享或清理本机数据不会删除已共享的快照。清理网站数据可能永久丢失本地加密档案。更换电脑或开始新一轮统计前，请联系负责人留存原汇总并安排切换。
 
-新的浏览器用户配置有独立的空台账。相同访问文件无法在另一台电脑上实时查看已有数据。请将最新一期的汇总 CSV 提供给主管。若 IT 部署了[内网团队版](../docs/TEAM.md#zh)，主管可以刷新查看导入该服务的数据。
-
-## 扫描员操作
-
-1. 用获准设备、同一 Chrome 或 Edge 普通用户配置打开[评估入口](https://zeyongj.github.io/AP-AutoDownload/pilot/)，选择负责人单独交付的 `.scanner` 文件。仅开一个标签页。该文件可以复制，持有人可解锁对应版本。请勿公开、改写或放入代码仓库。它不验证个人身份，也不绑定设备。
-2. 拖入导出的 `.eml`，每批最多 50 封、每封 32 MiB、附件共 80 页。支持可读 PDF 及部分单帧图片。若有损坏、加密、无法读取或无法归属的附件，请保留原件转复核。请先在独立浏览器配置用虚构数据试跑，避免污染正式统计。
-3. 常规模式拆分明确的发票并核对申请。**极速合并**只用于零用金、员工报销、支票申请，至少需要一份 PDF。按附件顺序装订，最后附邮件头和可见正文。跳过 OCR 和收据核算，逐页标明未核验。图片里的姓名可能漏检。检测到薪资名单或收款资料变更时仍可能拦截。生成副本不代表获批付款或入账。
-4. 点击**下载 PDF**。输出以图像保存，保留原始 EML 和附件便于核对签名及原始文字。评估版没有主管权限，需人工处理的邮件交给主管在获准的独立环境中复核。
-5. 通过**导出汇总 CSV**交付管理层。同一浏览器配置的累计快照包含导出时间、去重邮件、PDF、页数、极速件、待处理、重复、类别及下载请求等数字，不导出人名、邮件主题、编号和金额。以最新快照为准，避免累加重复期间。下载次数按发起计算，极速件计入 PDF 总数。历史异常在极速出件后仍单列。分类可能重叠。
-6. 用完请锁定，空闲 20 分钟自动锁定。站点只提供程序，浏览器内处理邮件。原信不上传，历史和 PDF 以加密形式保存在当前浏览器的 IndexedDB 中。清除浏览器数据、存储空间被回收或丢失访问文件都可能导致历史无法恢复。清除试用数据不会删除原信和已下载文件。
-
-### IT 交接
-
-网页没有云端账户或跨设备数据库。访问文件须通过公司认可的渠道私下交付。名单只取制发时的快照，无法同步其他电脑已有的暂缓决定。更新名单或更换访问文件需重新构建，旧的离线副本无法远程撤销。同源页面共用浏览器存储边界，长期服务建议使用公司专用域名。按[内网部署指南](../docs/TEAM.md#zh)接入企业身份网关、共享台账和主管权限。请以原件核对并重建正式记录，保留评估统计与正式归档的区分。
+[IT 部署说明](../relay/README.md) · [内网团队服务](../docs/TEAM.md#zh)

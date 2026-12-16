@@ -1,3 +1,4 @@
+import {createPublisher,sharingAvailable} from './live.js';
 import {makeEngine} from './engine.js';
 import {openVault,ingest,stats,csv} from './ledger.js';
 
@@ -55,12 +56,44 @@ function acquire(name){
   });
 }
 
-export async function start({key,id,runtime,resources,sources,screen,text:t}){
+export async function start({sourceKey,key,id,runtime,resources,sources,screen,text:t}){
   await acquire('scanner-'+id);
   const vault=await openVault(key,id);
   const run=await makeEngine(runtime,resources,sources,screen);
   const rows=vault.rows;
   let busy=false,express=false,filter='all',limit=25,query='',status='',warning=false;
+  const live=sharingAvailable();
+  const preference='ad-live-v1-'+id;
+  let sharing=false, syncState='off', changedAt=null;
+  if(live)try{sharing=localStorage.getItem(preference)==='yes'}catch{}
+  function paintSharing(){
+    if(!live||!$('sharing'))return;
+    $('share').checked=sharing;
+    const copy={
+      off:t('Off · Only this browser keeps your totals.','已关闭 · 统计仅在本浏览器保存。'),
+      pending:t('Waiting to send the latest totals…','等待发送最新汇总…'),
+      sending:t('Sending totals…','正在发送统计…'),
+      waiting:t('Ready · Waiting for the first email.','已就绪 · 等待首封邮件。'),
+      shared:t('Shared · Last change ','已共享 · 最后变化时间 ')+
+        (changedAt?new Date(changedAt).toLocaleString(document.documentElement.lang):''),
+      offline:t('Offline · Your work is saved locally. Totals will retry automatically.','连接中断 · 记录已保存在本机，将自动重试。'),
+      conflict:t('Earlier totals are higher. Use the original browser profile. No totals were replaced.','原统计数较大，请使用原浏览器配置。未覆盖原统计。'),
+      denied:t('Sharing failed. Check your access with the pilot owner.','共享失败，请向负责人核对访问权限。')
+    };
+    $('shareStatus').textContent=copy[syncState];
+    $('shareStatus').dataset.state=syncState;
+    $('retry').hidden=!['offline','denied','conflict'].includes(syncState);
+  }
+  const publisher=createPublisher(sourceKey,(state,at)=>{
+    syncState=state;changedAt=at;paintSharing();
+  });
+  function setSharing(value){
+    sharing=value;
+    try{if(value)localStorage.setItem(preference,'yes');else localStorage.removeItem(preference)}catch{}
+    if(sharing)publisher.start(stats(rows));else publisher.stop();
+    paintSharing();
+  }
+  window.addEventListener('pagehide',()=>publisher.stop());
   let lastTouch=Date.now();
   for(const event of ['keydown','pointerdown','drop'])document.addEventListener(event,()=>lastTouch=Date.now());
   setInterval(()=>{if(!busy&&Date.now()-lastTouch>20*60*1000)location.reload()},30000);
@@ -74,6 +107,7 @@ export async function start({key,id,runtime,resources,sources,screen,text:t}){
   };
   function drawStats(){
     const s=stats(rows);
+    if(sharing) publisher.update(s);
     const card=(symbol,n,title,sub)=>'<div class="card metric"><div>'+icon(symbol)+' '+title+'</div><strong>'+n.toLocaleString(document.documentElement.lang)+'</strong><small>'+sub+'</small></div>';
     $('metrics').innerHTML=
       card('mail',s.unique_emails,t('Emails','已导入邮件'),t('Duplicates skipped','重复跳过')+' · '+s.duplicates_skipped)+
@@ -176,6 +210,13 @@ export async function start({key,id,runtime,resources,sources,screen,text:t}){
       <p>${t('Management pilot · Totals for this browser profile','管理层评估 · 当前浏览器配置的累计数据')}</p></div>
       <button id="export">${icon('download')}${t('Export summary CSV','导出汇总 CSV')}</button></div>
       <div class="metrics" id="metrics"></div>
+      ${live?`<section id="sharing" class="card">
+        <div><label for="share">${t('Share totals','共享统计')}</label>
+        <p>${t('Send 12 cumulative counts to the supervisor, including earlier activity. No messages, names, payroll flags, files or amounts. Turning off sharing keeps the last snapshot.','向主管同步 12 项累计计数，包含以往记录。邮件、姓名、薪资标记、文件与金额不发送。关闭后保留上次快照。')}</p></div>
+        <div class="shareAction"><span id="shareStatus" role="status"></span>
+          <button id="retry">${t('Retry','重试')}</button>
+          <input id="share" type="checkbox" role="switch"></div>
+      </section>`:''}
       <div class="card intake">
         <div id="drop">
           <div class="upload">${icon('upload')}</div>
@@ -209,6 +250,11 @@ export async function start({key,id,runtime,resources,sources,screen,text:t}){
         (screen.keys.length?t('Payroll screening uses readable text only.','仅对可读文字匹配薪资名单。'):t('No payroll list loaded.','未配置薪资名单。'))+
         t(' No OCR.',' 不执行 OCR。');
     }
+    if(live){
+      $('share').onchange=e=>setSharing(e.target.checked);
+      $('retry').onclick=()=>publisher.retryNow();
+      paintSharing();
+    }
     $('express').checked=express;
     $('express').onchange=e=>{express=e.target.checked;policy()};policy();
     $('choose').onclick=()=>$('mail').click();
@@ -222,12 +268,13 @@ export async function start({key,id,runtime,resources,sources,screen,text:t}){
     $('more').onclick=()=>{limit+=25;drawRows()};
     $('export').onclick=()=>saveAs(new Blob([csv(rows)],{type:'text/csv;charset=utf-8'}),'Scanner-summary-'+new Date().toISOString().slice(0,10)+'.csv');
     $('forget').onclick=async()=>{
-      if(confirm(t('Permanently delete this browser’s pilot history, counts and archived PDFs? Downloaded files are unaffected.','确定永久清除本浏览器内的试用历史、计数及 PDF 归档？已经下载的文件不受影响。'))){
+      if(confirm(t('Permanently delete this browser’s pilot history, counts and archived PDFs? Downloaded files and previously shared totals are unaffected.','确定永久清除本浏览器内的试用历史、计数及 PDF 归档？已下载文件和已共享的统计不受影响。'))){
         setBusy(true);
-        try{await vault.clear();location.reload()}catch{setBusy(false);say(t('Could not clear browser storage.','未能清除浏览器存储。'),true)}
+        try{setSharing(false);await vault.clear();location.reload()}catch{setBusy(false);say(t('Could not clear browser storage.','未能清除浏览器存储。'),true)}
       }
     };
     setBusy(false);say(status,warning);
   }
+  if(sharing)publisher.start(stats(rows));
   return paint;
 }

@@ -1,4 +1,5 @@
 // Build a self-contained, encrypted pilot in dist/. No EMLs, ledger or key in this output.
+import {servicePath,buildSupervisor} from './build-live.mjs';
 import { build } from 'esbuild';
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, realpathSync } from 'node:fs';
 import { dirname, sep } from 'node:path';
@@ -7,6 +8,7 @@ import { createHash, createCipheriv, randomBytes, hkdfSync } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 
 process.chdir(dirname(fileURLToPath(import.meta.url)));
+const endpoint = servicePath(process.argv[3]);
 const read = path=>readFileSync(path,'utf8');
 const keyPath = realpathSync(process.argv[2] || '');
 if(keyPath.startsWith(realpathSync('..')+sep)||!keyPath.endsWith('.scanner'))throw Error('Use a private key file outside this checkout');
@@ -20,7 +22,7 @@ for(const name of ['pyodide.asm.wasm','python_stdlib.zip'])resources[name]=readF
 const maps='node_modules/pdfjs-dist/cmaps/';
 const cmaps=Object.fromEntries(readdirSync(maps).filter(f=>f.endsWith('.bcmap'))
   .map(f=>[f,readFileSync(maps+f).toString('base64')]));
-const js=await build({define:{__OFFLINE_CMAPS__:JSON.stringify(cmaps)},entryPoints:['app.js'],write:false,bundle:true,loader:{'.wasm':'binary'},minify:true,format:'esm',target:'es2022',legalComments:'inline'});
+const js=await build({define:{__TOTALS_ENDPOINT__:JSON.stringify(endpoint),__OFFLINE_CMAPS__:JSON.stringify(cmaps)},entryPoints:['app.js'],write:false,bundle:true,loader:{'.wasm':'binary'},minify:true,format:'esm',target:'es2022',legalComments:'inline'});
 const payload={app:js.outputFiles[0].text,
   worker:[py+'pyodide.js',py+'pyodide.asm.js','runtime.js'].map(f=>read(f).replace(/^\/\/# sourceMappingURL=.*$/gm,'')).join('\n;\n'),
   pdf:read('node_modules/pdfjs-dist/build/pdf.worker.min.mjs').replace(/^\/\/# sourceMappingURL=.*$/gm,''),
@@ -38,7 +40,9 @@ const notices=['Pyodide 0.29.3 · Mozilla Public License 2.0 · https://github.c
   'Python Software Foundation · https://docs.python.org/3/license.html',
   ...noticeFiles.map(p=>p+'\n'+read('node_modules/'+p))].join('\n\n');
 const html=read('index.html').replace('__NOTICES__',()=>notices.replaceAll('&','&amp;').replaceAll('<','&lt;')).replace('__CSS__',()=>read('style.css')).replace('__HASH__',hash)
-  .replace('__BOOT__',()=>boot).replace('__BUNDLE__',blob);
+  .replace('__BOOT__',()=>boot).replace('__BUNDLE__',blob)
+  .replace("connect-src 'none';",endpoint?"connect-src "+endpoint+";":"connect-src 'none';");
 mkdirSync('dist',{recursive:true});
 writeFileSync('dist/index.html',html);
 console.log('Built sealed scanner page',Buffer.byteLength(html),'bytes');
+if(endpoint)await buildSupervisor(endpoint);

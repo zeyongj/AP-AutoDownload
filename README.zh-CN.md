@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.9.1][version-shield]][version-url]
+[![Version 0.10.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
@@ -40,11 +40,9 @@
 
 ---
 
-**使用 Windows 11 的指定扫描员只需要[外网网址](https://zeyongj.github.io/AP-AutoDownload/pilot/)和经认可渠道私下交付的原始 `.scanner` 文件。可用 Chrome 或 Edge 直接打开，无需安装本机版或登录 Graph。即使使用相同文件，主管在另一台电脑上也看不到实时统计。请传递最新一期汇总 CSV。若需共享数据，请由 IT 部署[内网团队服务](docs/TEAM.md#zh)，主管点击 **Refresh shared workspace** 更新。
+**[扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [使用与交接说明](pilot/README.md#zh)**
 
-[进入外网 Scanner 评估版](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [使用与交接说明](pilot/README.md#zh)**
-
-**[下载 v0.9.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.1/Auto-Download-v0.9.1.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
+**[下载 v0.10.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.10.0/Auto-Download-v0.10.0.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
 
 ![使用虚构样本的 Auto Download 仪表盘](docs/dashboard.zh-CN.png)
 
@@ -66,6 +64,7 @@
         <li><a href="#zh-installation">安装</a></li>
       </ul>
     </li>
+    <li><a href="#zh-external">扫描员与主管仪表盘</a></li>
     <li><a href="#zh-demo">演示</a></li>
     <li><a href="#zh-docs">文档（PDF）</a></li>
     <li>
@@ -131,6 +130,8 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 <a id="zh-getting-started"></a>
 ## 快速开始
 
+使用外网版无需安装本机程序，请直接查看[扫描员与主管仪表盘](#zh-external)。
+
 <a id="zh-prerequisites"></a>
 ### 环境要求
 
@@ -163,18 +164,32 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 
 ---
 
-### 单扫描员外网评估
+<a id="zh-external"></a>
+### 扫描员与主管仪表盘
 
-使用 Windows 11 的指定扫描员只需要[外网网址](https://zeyongj.github.io/AP-AutoDownload/pilot/)和经认可渠道私下交付的原始 `.scanner` 文件。可用 Chrome 或 Edge 直接打开，无需安装本机版或登录 Graph。即使使用相同文件，主管在另一台电脑上也看不到实时统计。请传递最新一期汇总 CSV。若需共享数据，请由 IT 部署[内网团队服务](docs/TEAM.md#zh)，主管点击 **Refresh shared workspace** 更新。
+一名指定扫描员在自己的电脑上处理邮件，主管可在另一台电脑查看只读统计。请分别私下交付两份访问文件。持有副本的人也能使用相应权限，文件无法验证员工身份。
 
-[进入外网 Scanner 评估版](https://zeyongj.github.io/AP-AutoDownload/pilot/)，使用项目负责人单独提供的 `.scanner` 文件解锁。请固定使用同一台设备上的 Chrome 或 Edge 普通用户配置。拖入获准的真实 .eml，点击“下载 PDF”，用“导出汇总 CSV”向管理层提供数字。邮件在浏览器内处理，加密归档和台账保存在该浏览器。清理站点数据会删除记录。请保管好访问文件。该模式无集中身份认证和跨设备汇总。详见[操作限制及 IT 交接](pilot/README.md#zh)。
+| 角色 | 开始使用 | 操作范围 |
+| --- | --- | --- |
+| [扫描员](https://zeyongj.github.io/AP-AutoDownload/pilot/) | 在固定的 Chrome 或 Edge 普通用户配置中选择原始 `.scanner` 文件，评估时开启 **Share totals**。 | 在扫描员电脑上导入获准处理的 `.eml` 邮件并下载 PDF。 |
+| [主管](https://zeyongj.github.io/AP-AutoDownload/supervisor/) | 在自己的电脑上选择单独签发的 `.supervisor` 文件。 | 只读查看统计并导出汇总 CSV，不能打开原件、解除暂缓或修改数字。 |
+
+[主管仪表盘截图 · 虚构测试批次](docs/supervisor.zh-CN.png)
+
+Windows 11 可直接打开两个网址，无需安装本机版或接入 Microsoft 365。原扫描员访问文件和原浏览器用户配置中的归档继续可用。测试虚构样本时请使用独立的浏览器用户配置并关闭共享。
+
+**共享范围。** 共享默认关闭，浏览器会记住开关状态。开启后发送当前累计统计，数字变化时更新。报表只发送 12 项固定计数，涵盖去重邮件、处理结果、未结复核、重复跳过、PDF、页数、极速副本和下载请求。邮件头、正文、附件、PDF、姓名、标识符、金额、薪资相关统计及分类计数均留在扫描员电脑上。服务会记录更新时间，并处理正常的网络连接和授权信息。
+
+**数据时效。** 主管页面在前台每 10 秒检查一次。“上次同步”指统计数字最后一次变化的时间，“上次成功检查”指仪表盘最近一次成功连接服务的时间。离线时可能显示旧数字。汇报时请导出主管端的最新汇总 CSV，避免将重叠期间的累计数字相加。
+
+**固定一个统计来源。** 服务保留最新汇总，拒绝会导致累计工作量回退的更新。关闭共享会停止后续更新。清理网站数据可能导致本机加密历史及 PDF 丢失。这两种操作均不会删除服务端已有汇总。更换电脑、更新访问文件或处理数据留存问题时，请查阅[外网版与 IT 交接说明](pilot/README.md#zh)。
 
 **极速合并**可在本机版、内网团队版及外网评估版中选用。仅适用于导入的零用金、员工报销和支票申请，须至少有一份 PDF。按原顺序合并附件页，最后附邮件正文。跳过 OCR、收据匹配及金额核算。成品注明 **EXPRESS – UNVERIFIED**，单列统计并计入 PDF 总数。已有暂缓、检测到收款变更或附件无法完整读取时可能被拦截。图片内姓名可能漏检。生成副本不代表批准付款或解除复核。下方演示仅回放虚构样本。
 
 <a id="zh-demo"></a>
 ## 演示
 
-[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.9.1/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
+[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.10.0/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
 
 1. 运行 26 封样本，比较左侧复核数和仪表盘。累计邮件和 PDF 来自完整台账。本次待核仅统计当前会话。分类标签可重叠。
 2. 在 **PDF 文件库** 搜索 `000817`。两家不同供应商用了同一票号，一张欧元，一张加元。点开后用左右键或翻页按钮查看原件和最后的邮件正文。
@@ -239,14 +254,14 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 <a id="zh-team"></a>
 ### 不接入 Microsoft 365 时使用网页版
 
-在本机浏览器即可导入获准导出的 `.eml`。需要多人共享仪表盘、历史记录、复核名单与 PDF 归档时，请参阅[内网团队试用指南](docs/TEAM.md#zh)。团队模式需要获批的 HTTPS 身份验证网关和一台有受限存储的主机。安装包不会自动部署服务。
+在本机浏览器即可导入获准导出的 `.eml`。只需跨设备查看统计时，请使用[外网主管仪表盘](#zh-external)。需要多人共享历史记录、复核名单与 PDF 归档时，请参阅[内网团队试用指南](docs/TEAM.md#zh)。团队模式需要获批的 HTTPS 身份验证网关和一台有受限存储的主机。安装包不会自动部署服务。
 
 **同一工作区的所有成员都能查看当前邮件、附件、历史记录和已生成的 PDF。** 团队模式会把邮件传到内网主机。扫描员（`scanner`）可导入、核对、暂缓、预览及下载。主管（`supervisor`）还可维护名单、解除暂缓及手动生成 PDF。团队模式禁用邮箱连接和样本运行。无权互看资料的团队请分设工作区。
 
 <a id="zh-language"></a>
 ### 界面语言（中文 / English）
 
-* 每次打开或刷新页面均先显示英文，包括外网 Scanner 和演示。浏览器语言及以前的选择不会改变默认值。
+* 每次打开或刷新页面均先显示英文，包括外网扫描员页面、主管仪表盘和演示。浏览器语言及以前的选择不会改变默认值。
 * 点 **中文** 可在本次使用中切换为中文，也可随时切回英文。
 * 程序提示（警告、复核说明、处理记录）一起切换。邮件内容、文件名和票据数据不会被翻译。
 * 终端提示默认英文，可用 `python app.py --lang zh` 改成中文，也可设置 `AP_LANG=zh`。
@@ -322,13 +337,13 @@ Windows PowerShell：
 | 类别 | 文件 | 行数 | 不含空行 |
 | --- | ---: | ---: | ---: |
 | 程序（Python） | 14 | 4,893 | 4,466 |
-| 界面（HTML、CSS、JavaScript） | 11 | 2,293 | 2,264 |
+| 界面（HTML、CSS、JavaScript） | 19 | 3,364 | 3,297 |
 | macOS 文字识别（Objective-C） | 1 | 21 | 21 |
 | 启动器（macOS、Windows） | 2 | 115 | 113 |
-| 自动测试（Python） | 20 | 3,592 | 3,175 |
+| 自动测试（Python） | 20 | 3,602 | 3,184 |
 | PDF、演示和样本生成（Python） | 6 | 959 | 844 |
-| 文档（Markdown） | 13 | 2,022 | 1,439 |
-| **程序合计** | **28** | **7,322** | **6,864** |
+| 文档（Markdown） | 14 | 2,105 | 1,500 |
+| **程序合计** | **36** | **8,393** | **7,897** |
 
 ---
 
@@ -373,6 +388,8 @@ Windows PowerShell：
 | `claims.py`、`review.py` | 识别申请、核对收据、处理人工复核 |
 | `payroll.py` | 薪资复核名单和姓名匹配 |
 | `team.py`、[`docs/TEAM.md`](docs/TEAM.md#zh) | 内网团队配置、角色和部署说明 |
+| [`pilot/`](pilot/README.md#zh) | 浏览器处理、加密归档和可选的统计共享 |
+| `supervisor/`、`relay/` | 只读主管仪表盘与统计服务 |
 | `tools/build_claim_examples.py` | 生成第 21 至 26 封虚构样本 |
 | `store.py`、`ledger.py` | 处理流程、防重和 SQLite 台账 |
 | `graph_reader.py` | 只读 Microsoft Graph 来源 |
@@ -397,6 +414,7 @@ Windows PowerShell：
 - [x] 中英文界面
 - [x] 26 封虚构样本验收通过
 - [x] 申请表与收据三项核对、薪资复核名单和成品下载
+- [x] 外网主管仪表盘可跨设备查看汇总统计
 - [ ] 在获批的内网环境验证团队访问权限与备份恢复
 - [ ] 用真实供应商版式测试
 - [ ] 用真实租户测试 Microsoft 365 登录
@@ -438,8 +456,8 @@ Windows PowerShell：
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.9.1-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.9.1
+[version-shield]: https://img.shields.io/badge/version-0.10.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.10.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

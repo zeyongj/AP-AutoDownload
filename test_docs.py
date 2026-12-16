@@ -13,7 +13,7 @@ PDFS = ['AP-AutoDownload_Documentation_EN.pdf', 'AP-AutoDownload_Documentation_Z
 EMAIL = re.compile(r'(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)')
 SAFE = ('example.com', 'example.org', 'example.net', 'users.noreply.github.com', 'anthropic.com')
 SAFE_TLDS = ('.example', '.invalid', '.test', '.localhost')
-TEXT = {'.py', '.md', '.html', '.txt', '.yml', '.yaml', '.bat', '.command', '.m', '.eml', '.json', ''}
+TEXT = {'.py', '.md', '.html', '.txt', '.yml', '.yaml', '.bat', '.command', '.m', '.eml', '.json', '.js', '.mjs', '.css', '.sql', ''}
 
 
 def pdf_text(name):
@@ -81,6 +81,16 @@ class Docs(unittest.TestCase):
         self.assertIn('<html lang="en">', template)
         self.assertIn('v' + app.VERSION, template)
         self.assertIn('v' + app.VERSION, (folder / 'ledger.js').read_text('utf-8'))
+
+    def test_supervisor_is_english_and_read_only(self):
+        html = (ROOT / 'supervisor/index.html').read_text('utf-8')
+        self.assertIn('<html lang="en">', html)
+        self.assertIn('v' + app.VERSION, html)
+        self.assertIn('accept=".supervisor"', html)
+        self.assertNotIn('accept=".eml"', html)
+        self.assertIn('connect-src __ENDPOINT__', html)
+        for file in repo_files():
+            self.assertNotIn(file.suffix, ('.supervisor', '.scanner'))
 
     def test_launchers_and_instructions(self):
         expected = {'Start-Auto-Download.bat', 'Start-Auto-Download.command'}
