@@ -2,6 +2,15 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.12.0] - 2026-12-16
+
+### Scanner review and file drops / 外网复核和拖入邮件
+
+- [#28](https://github.com/zeyongj/AP-AutoDownload/issues/28) Open **Review** in Email history to inspect the original pages and email. Reattach older messages by exact hash. Confirm one complete, readable invoice with a positive total and corroborated reference to create a filing copy when only metadata was missing. Keep payroll, bank, scan, revision and incomplete evidence exceptions in review. 在邮件记录中复核原件和正文。旧记录按原邮件指纹匹配。仅缺部分字段、票号可核对且合计为正的单张完整发票可经人工确认生成归档。薪资、收款、扫描、修订和凭证异常仍须另行处理。
+- [#29](https://github.com/zeyongj/AP-AutoDownload/issues/29) Drop saved EML files anywhere in the unlocked Scanner. Explain rejected files and distinguish the last batch from cumulative totals. 外网解锁后支持全页拖入多封邮件，提示不支持的文件，区分本次结果和累计统计。
+
+Keep the same access files, browser profile and original EMLs. No automatic payment approval or new reporting fields. 沿用原角色文件和浏览器配置，请保留原始邮件。归档不代表付款审批。共享范围没有变化。
+
 ## [0.11.0] - 2026-12-16
 
 ### Shared review and optional browser OCR / 内网协作复核及外网本机识别
