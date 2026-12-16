@@ -1,3 +1,5 @@
+import {installDrop,eligibleEmail} from './drop.js';
+import {reviewDesk,missingLabels} from './review.js';
 import {createPublisher,sharingAvailable} from './live.js';
 export {makeEngine} from './engine.js';
 import {openVault,ingest,stats,csv} from './ledger.js';
@@ -62,6 +64,17 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
   const vault=await openVault(key,id);
   const rows=vault.rows;
   let busy=false,express=false,useOCR=false,filter='all',limit=25,query='',status='',warning=false;
+  let removeDrop;
+  const desk=reviewDesk({vault,loader,text:t,messages,lock:setBusy,done:(row,result)=>{
+    if(result==='ready'){
+      filter='all';query='';limit=Math.max(25,rows.findIndex(m=>m.id===row.id)+1);
+      $('filter').value=filter;$('search').value=query;
+      drawRows();
+      say(t('PDF created. Choose Download PDF in Email history.','已生成 PDF，请在邮件记录中点击下载 PDF。'));
+    }
+    const entry=$('rows').querySelector('[data-entry="'+row.id+'"]');
+    entry?.querySelector(result==='ready'?'.download':'.reviewAction')?.focus();
+  }});
   const live=sharingAvailable();
   const preference='ad-live-v1-'+id;
   let sharing=false, syncState='off', changedAt=null;
@@ -96,7 +109,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
   window.addEventListener('pagehide',()=>publisher.stop());
   let lastTouch=Date.now();
   for(const event of ['keydown','pointerdown','drop'])document.addEventListener(event,()=>lastTouch=Date.now());
-  setInterval(()=>{if(!busy&&Date.now()-lastTouch>20*60*1000)location.reload()},30000);
+  setInterval(()=>{if((!busy||desk.active)&&Date.now()-lastTouch>20*60*1000)location.reload()},30000);
   window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
   const pill=(text,tone='')=>'<span class="tag '+tone+'">'+esc(text)+'</span>';
   const say=(message,bad=false)=>{
@@ -105,6 +118,10 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
     $('notice').textContent=message;
     $('notice').hidden=!message;
   };
+  function revealNotice(){
+    const notice=$('notice');
+    if(!notice.hidden)notice.scrollIntoView({block:'center'});
+  }
   function drawStats(){
     const s=stats(rows);
     if(sharing) publisher.update(s);
@@ -119,8 +136,8 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
   function descriptor(m){
     if(m.files.some(f=>f.mode==='express'))return pill(t('Express · Unverified','极速 · 未核验'),'amber');
     switch(m.status){
-      case 'ready':return pill(t('PDF ready','已生成 PDF'),'green');
-      case 'review':return pill(t('Review','待复核'),'amber');
+      case 'ready':return pill(m.reviewedAt?t('Manually filed','人工归档'):t('PDF ready','已生成 PDF'),'green');
+      case 'review':return pill(t('Needs review','待复核'),'amber');
       case 'linked':return pill(t('Already filed','已关联'));
       case 'classified':return pill(t('Classified','已分类'));
       default:return pill(t('Error','处理失败'),'red');
@@ -139,11 +156,13 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
     }
     for(const m of visible.slice(0,limit)){
       const row=document.createElement('article');
+      row.dataset.entry=m.id;
       const checks=m.checks?Object.entries(m.checks).map(([name,v])=>
         pill(({included:t('Receipts','齐全'),amounts:t('Amounts','逐笔'),total:t('Total','合计')})[name]+' · '+
           (v==='pass'?t('Pass','通过'):v==='fail'?t('Mismatch','不符'):t('Review','待核')),v==='pass'?'green':'amber')).join(''):'';
       const reason=(m.priorReview?t('Earlier review still open. ','原复核项仍待处理。'):'')+
-        (m.reason?t(...(messages[m.reason]||messages.invalid)):'');
+        (m.reason==='invoice'&&m.missing?.length?t('Please verify ','请核实')+missingLabels(m.missing,t):
+          m.reason?t(...(messages[m.reason]||messages.invalid)):'');
       const date=new Date(m.at).toLocaleString(document.documentElement.lang.startsWith('zh')?'zh-CN':'en-CA',{dateStyle:'medium',timeStyle:'short'});
       row.innerHTML='<div class="letter"><h3>'+esc(m.subject||t('Untitled email','无主题邮件'))+'</h3><small>'+
         esc(m.labels.map(l=>labels[l]?t(...labels[l]):l).join(' · '))+' &nbsp; '+esc(date)+'</small>'+
@@ -167,6 +186,14 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
         row.querySelector('.letter').append(detail);
       }
       const actions=document.createElement('div');actions.className='actions';
+      if(m.status==='review'||m.priorReview||m.status==='error'){
+        const review=document.createElement('button');
+        review.className='primary reviewAction';
+        review.disabled=busy;
+        review.innerHTML=icon('review')+t('Review','复核');
+        review.onclick=()=>desk.open(m);
+        actions.append(review);
+      }
       for(const file of m.files){
         const btn=document.createElement('button');
         btn.disabled=busy;btn.className='download';
@@ -193,16 +220,16 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
     for(const id of ['lang','lock','choose','express','export','forget'])$(id).disabled=busy;
     $('ocr').disabled=busy||express;
     $('drop').classList.toggle('busy',busy);
-    $('progress').hidden=!busy;
+    $('progress').hidden=!busy||!!desk.active;
     if(!busy)lastTouch=Date.now();
     drawStats();drawRows();
   }
-  async function ingestBatch(input){
+  async function ingestBatch(input,dropWarning=''){
     const batch=Array.from(input);
     if(!batch.length||busy)return;
     if(batch.length>50){say(t('Choose up to 50 emails at a time.','每次最多选择 50 封邮件。'),true);return}
     const count={duplicate:0,error:0,review:0,ready:0,linked:0,classified:0,skipped:0};
-    const eligible=file=>/\.eml$/i.test(file.name)&&file.size>0&&file.size<=32*1024*1024;
+    const eligible=eligibleEmail;
     setBusy(true);say('');
     $('progress').value=0;
     try{
@@ -225,7 +252,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
         if(!eligible(file)){count.skipped++;continue}
         const result=await ingest(file,express,vault,run,useOCR&&!express,page=>{
           say(t('Reading scan · Email ','正在识别 · 邮件 ')+(i+1)+' / '+batch.length+t(' · Scan ',' · 扫描页 ')+page);
-        });
+        },desk.remember);
         count[result]++;
         drawStats();
       }
@@ -233,11 +260,13 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
       const message=[t('Ready','已出件')+' '+count.ready,t('Classified','已分类')+' '+count.classified,
         t('Needs attention','待处理')+' '+attention,t('Duplicates / resends','重复或重发')+' '+(count.duplicate+count.linked)];
       if(count.skipped)message.push(t('Skipped (empty, too big or wrong format)','跳过（空文件、过大或格式不符）')+' '+count.skipped);
-      say(message.join('   ·   '),!!attention||!!count.skipped);
+      if(dropWarning)message.push(dropWarning);
+      if(attention)message.push(t('Select Review beside an email below.','点击下方邮件旁的复核按钮。'));
+      say(t('Last import · ','本次导入 · ')+message.join('   ·   '),!!attention||!!count.skipped||!!dropWarning);
     }catch{say(t('Import stopped. Check file permissions and browser storage. Earlier records are saved.','导入中断。请检查文件权限和浏览器空间。先前记录已保存。'),true)}
     finally{
       filter='all';query='';limit=25;$('filter').value=filter;$('search').value=query;
-      setBusy(false);
+      setBusy(false);revealNotice();
     }
   }
   function paint(){
@@ -246,6 +275,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
       <p>${t('Management pilot · Totals for this browser profile','管理层评估 · 当前浏览器配置的累计数据')}</p></div>
       <button id="export">${icon('download')}${t('Export summary CSV','导出汇总 CSV')}</button></div>
       <div class="metrics" id="metrics"></div>
+      <div class="dragCue" aria-hidden="true">${icon('upload')}${t('Drop .eml files to import','松开以导入 .eml 邮件')}</div>
       ${live?`<section id="sharing" class="card">
         <div><label for="share">${t('Share totals','共享统计')}</label>
         <p>${t('Send 12 cumulative counts to the supervisor, including earlier activity. No messages, names, payroll flags, files or amounts. Turning off sharing keeps the last snapshot.','向主管同步 12 项累计计数，包含以往记录。邮件、姓名、薪资标记、文件与金额不发送。关闭后保留上次快照。')}</p></div>
@@ -256,7 +286,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
       <div class="card intake">
         <div class="intakeColumn"><div id="drop">
           <div class="upload">${icon('upload')}</div>
-          <div><h2>${t('Drop .eml files here','拖入 .eml 邮件')}</h2>
+          <div><h2>${t('Drop .eml files anywhere','拖入 .eml 到网页任意位置')}</h2>
           <p>${t('Up to 50 emails · 32 MiB each · No uploads','每批最多 50 封 · 每封 32 MiB · 文件不上传')}</p></div>
           <button id="choose" class="primary">${t('Choose emails','选择邮件')}</button>
           <input type="file" accept=".eml,message/rfc822" id="mail" multiple hidden>
@@ -306,9 +336,11 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
     policy();
     $('choose').onclick=()=>$('mail').click();
     $('mail').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';ingestBatch(files)};
-    $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};
-    $('drop').ondragleave=()=>$('drop').classList.remove('over');
-    $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');ingestBatch(e.dataTransfer.files)};
+    removeDrop?.();
+    removeDrop=installDrop({zone:$('drop'),text:t,
+      enabled:()=>desk.active?desk.active.waiting():!busy,
+      feedback:(msg,bad)=>{if(desk.active)desk.active.status(msg);else{say(msg,bad);revealNotice()}},
+      ingest:(files,warning)=>desk.active?desk.active.receive(files,warning):ingestBatch(files,warning)});
     $('filter').value=filter;$('search').value=query;
     $('filter').onchange=e=>{filter=e.target.value;limit=25;drawRows()};
     $('search').oninput=e=>{query=e.target.value;limit=25;drawRows()};
