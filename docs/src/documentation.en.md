@@ -49,7 +49,7 @@ The **Review list** starts empty. Sample ER-102 demonstrates a hold with a ficti
 
 - **Local app.** Each workstation runs its own process and SQLite ledger. The dashboard, duplicate history and review list belong to that ledger. For Express and the single Scanner pilot, see page 3.
 - **Public demo.** Only fictional messages are visible. File imports, PDF downloads and list management are disabled.
-- **Private team pilot.** Use one host behind an approved HTTPS identity gateway. Both roles can refresh the shared dashboard, import .eml files, check receipts and view mail, attachments, history and PDFs. Only a **supervisor** can edit the list, release holds or generate PDFs manually. See docs/TEAM.md.
+- **Private team pilot.** Use the approved internal site. Staff share mail, PDFs and a live review queue. Only supervisors can edit the list, release holds, file manually or export audit events. See the final page for handoffs.
 
 ---
 
@@ -70,7 +70,7 @@ An **unverified** download lets the operator check page coverage and order. The 
 
 Use Chrome or Edge. Each role receives its own private access file. Anyone with a copy can act in that role.
 
-- **Scanner.** Open **https://zeyongj.github.io/AP-AutoDownload/pilot/** with the original **.scanner**. Open local history while the engine downloads. The first import loads PDF tools. The browser verifies and caches encrypted components. PDFs and the ledger stay local. No OCR.
+- **Scanner.** Open **https://zeyongj.github.io/AP-AutoDownload/pilot/** with the original **.scanner**. Open local history while the engine downloads. The first import loads PDF tools. The browser verifies and caches encrypted components. PDFs and the ledger stay local. OCR runs locally if enabled.
 - **Share totals.** Off by default. Enable on one profile to share 12 cumulative counts including prior work. No names, files, amounts, categories or payroll flags are sent. The host sees normal request metadata.
 - **Supervisor.** Use **.supervisor** at **https://zeyongj.github.io/AP-AutoDownload/supervisor/**. While visible it checks every 10 seconds. Distinguish last change from last successful check. Export only the latest CSV. Stopping updates leaves the last snapshot.
 
@@ -101,3 +101,27 @@ Each listed item receives an outcome. Check imported, skipped, failed and unread
 | Connections | Local UI on 127.0.0.1. Microsoft sign-in and Graph use login.microsoftonline.com and graph.microsoft.com. |
 
 See IT-Graph.md. Tests use synthetic messages and simulated Graph responses. Verify permissions, folder coverage and read status in an authorized pilot.
+
+---
+
+## Hand off work on the private site
+
+Everyone in one workspace can see its active mail, attachments, shared ledger and archived PDFs. Use a separate workspace for each team that needs restricted access.
+
+1. Open **Dashboard** to see cumulative emails, PDFs and pages. **Active reviews** counts open tasks. A case can be both assigned and on hold. Avoid adding these counts together.
+2. In **Queue**, choose **Unassigned** and select **Claim**. Select **Mine** to return. Release a task to hand it back. If a colleague changed the case first, refresh and read the new state before trying again.
+3. A supervisor can assign work, resolve a review with a reason or reopen it. Resolve only after checking the evidence. A review decision cannot clear a payroll hold, repair a PDF or authorize payment.
+4. The visible dashboard, queue and audit log check for changes every five seconds when idle. Close any dialog to resume updates. If disconnected, reconnect and refresh before making a decision.
+5. After a restart, reimport the same original EML if source pages are unavailable. Choose **Re-analyze** as needed. Keep the original EML under your organization's retention policy.
+
+## Trace a decision
+
+Supervisors can filter **Audit log** by operator ID, record reference, action or result and export a filtered CSV. Times are UTC. Keep exports private. A download records a request and cannot prove the file was saved.
+
+## Read a scan in the external Scanner
+
+1. Leave **Express merge** off. Turn on **On-device OCR** before import. The first use downloads about 6.1 MB of extra components. Recognition runs in this browser.
+2. Import the EML. Up to eight pages with little readable text per email are eligible for English and Simplified Chinese recognition. Reimport the original to retry a review case without a PDF.
+3. In **Email history**, expand **OCR text**. Check names, amounts and page coverage against the originals. Search uses local excerpts of up to 2,400 characters per page. A high confidence score can still hide an error.
+
+> Scans stay in review. OCR text is excluded from both shared totals and the summary CSV. This setting starts off on each reload.

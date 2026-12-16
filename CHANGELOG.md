@@ -2,6 +2,16 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.11.0] - 2026-12-16
+
+### Shared review and optional browser OCR / 内网协作复核及外网本机识别
+
+- [#24](https://github.com/zeyongj/AP-AutoDownload/issues/24) The private team dashboard and review queue check for changes every five seconds while visible. Claim or release tasks. Supervisors can assign, resolve with a reason and reopen. Stale edits trigger conflicts. 内网仪表盘和复核队列在前台每五秒检查更新。支持领取、归还、主管指派、说明原因办结及重开，拒绝过期更新。
+- [#25](https://github.com/zeyongj/AP-AutoDownload/issues/25) Supervisors can filter team events and export an audit CSV with UTC time, actor pseudonym, role, action, result and reference. 主管可筛选审计记录和导出 CSV，记录时间、操作员化名、角色、操作、结果和关联编号。
+- [#26](https://github.com/zeyongj/AP-AutoDownload/issues/26) Add opt-in English and Simplified Chinese OCR in the Scanner browser. Scans remain in review. Express skips OCR. Keep existing access files, encrypted archive, URLs and twelve-counter reporting. 外网按需启用英文及简体中文 OCR，扫描件仍待复核，极速模式跳过识别。原访问文件、加密档案、网址和十二项汇总保持兼容。
+
+Back up the database and PDF archive before upgrading a private host. Team tables are added on first start. 内网主机升级前请一并备份数据库及 PDF 归档。团队模式首次启动时增加数据表，部署与权限由服务负责人管理。
+
 ## [0.10.1] - 2026-12-15
 
 ### Faster Scanner startup / 加快扫描员页面启动

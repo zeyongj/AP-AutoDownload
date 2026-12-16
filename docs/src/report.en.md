@@ -38,12 +38,12 @@ Separate unverified Express copies from reviewed files. Reconcile liabilities by
 | --- | --- |
 | Public demo | /demo/ replays fictional messages only. |
 | Local application | Each computer has its own SQLite ledger and files. Keep one owner per submission. |
-| Private team | Use an approved identity gateway and a private host. A **scanner** and a **supervisor** can refresh the shared dashboard and view active mail, attachments, history and PDFs. Only supervisors can edit the list, release holds or file manually. |
+| Private team | Use an approved gateway and private host. The dashboard and queue check every five seconds while visible and idle. Staff share records. Supervisors assign reviews, manage holds and export audit events. |
 | External pilot | One Scanner profile keeps documents locally. Enable **Share totals** to send 12 counts to a read-only Supervisor dashboard. No mail, names, payroll flags or amounts are sent. |
 
 **https://zeyongj.github.io/AP-AutoDownload/pilot/** and **/supervisor/**
 
-Issue **.scanner** and **.supervisor** separately. Anyone with a copy can use its role. Sharing includes earlier activity. The visible dashboard checks every 10 seconds. The host handles connection metadata and keeps the latest counts and update time. Use only the latest cumulative CSV. No OCR. Review holds separately.
+Issue **.scanner** and **.supervisor** separately. Anyone with a copy can use its role. Sharing includes earlier activity. The visible dashboard checks every 10 seconds. The host handles connection metadata and keeps the latest counts and update time. Use only the latest cumulative CSV. OCR runs locally if enabled. Review holds separately.
 
 ## Three controls in regular review
 
@@ -81,3 +81,27 @@ Restrict access to the list, internal references and downloaded files. See docs/
 ## Decision after the pilot
 
 Report exceptions, unresolved risks, review effort and measured savings to management. Pause rollout if the team cannot explain missing documents, wrong-entity filings, duplicate invoices or integrity alerts. Retain the existing process until AP and IT have reviewed the evidence together.
+
+---
+
+## Hand off work on the private site
+
+Everyone in one workspace can see its active mail, attachments, shared ledger and archived PDFs. Use a separate workspace for each team that needs restricted access.
+
+1. Open **Dashboard** to see cumulative emails, PDFs and pages. **Active reviews** counts open tasks. A case can be both assigned and on hold. Avoid adding these counts together.
+2. In **Queue**, choose **Unassigned** and select **Claim**. Select **Mine** to return. Release a task to hand it back. If a colleague changed the case first, refresh and read the new state before trying again.
+3. A supervisor can assign work, resolve a review with a reason or reopen it. Resolve only after checking the evidence. A review decision cannot clear a payroll hold, repair a PDF or authorize payment.
+4. The visible dashboard, queue and audit log check for changes every five seconds when idle. Close any dialog to resume updates. If disconnected, reconnect and refresh before making a decision.
+5. After a restart, reimport the same original EML if source pages are unavailable. Choose **Re-analyze** as needed. Keep the original EML under your organization's retention policy.
+
+## Trace a decision
+
+Supervisors can filter **Audit log** by operator ID, record reference, action or result and export a filtered CSV. Times are UTC. Keep exports private. A download records a request and cannot prove the file was saved.
+
+## Read a scan in the external Scanner
+
+1. Leave **Express merge** off. Turn on **On-device OCR** before import. The first use downloads about 6.1 MB of extra components. Recognition runs in this browser.
+2. Import the EML. Up to eight pages with little readable text per email are eligible for English and Simplified Chinese recognition. Reimport the original to retry a review case without a PDF.
+3. In **Email history**, expand **OCR text**. Check names, amounts and page coverage against the originals. Search uses local excerpts of up to 2,400 characters per page. A high confidence score can still hide an error.
+
+> Scans stay in review. OCR text is excluded from both shared totals and the summary CSV. This setting starts off on each reload.

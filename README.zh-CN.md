@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.10.1][version-shield]][version-url]
+[![Version 0.11.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
@@ -42,7 +42,7 @@
 
 **[扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [使用与交接说明](pilot/README.md#zh)**
 
-**[下载 v0.10.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.10.1/Auto-Download-v0.10.1.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
+**[下载 v0.11.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.11.0/Auto-Download-v0.11.0.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
 
 ![使用虚构样本的 Auto Download 仪表盘](docs/dashboard.zh-CN.png)
 
@@ -180,6 +180,8 @@ Windows 11 可直接打开两个网址，无需安装本机版或接入 Microsof
 
 **打开扫描员页面。** 网页一打开即可选择原 `.scanner` 文件。处理引擎在后台下载，期间可查阅历史、下载已归档的 PDF 或导出 CSV。首次导入邮件时，浏览器先加载 PDF 组件，再读取邮件内容。若浏览器允许，校验通过的加密组件可缓存供后续使用。若下载中断，请恢复网络后重试，勿清除网站数据。
 
+**本机 OCR。** 扫描件可先关闭极速模式，再打开 **On-device OCR** 导入邮件。英文与简体中文识别均在本机执行，每封最多处理 8 个文字不足的页面。打开 **OCR 文字** 对照原件。即使置信度很高，扫描件仍需复核。[试用虚构扫描件](pilot/README.md#zh)。
+
 **共享范围。** 共享默认关闭，浏览器会记住开关状态。开启后发送当前累计统计，数字变化时更新。报表只发送 12 项固定计数，涵盖去重邮件、处理结果、未结复核、重复跳过、PDF、页数、极速副本和下载请求。邮件头、正文、附件、PDF、姓名、标识符、金额、薪资相关统计及分类计数均留在扫描员电脑上。服务会记录更新时间，并处理正常的网络连接和授权信息。
 
 **数据时效。** 主管页面在前台每 10 秒检查一次。“上次同步”指统计数字最后一次变化的时间，“上次成功检查”指仪表盘最近一次成功连接服务的时间。离线时可能显示旧数字。汇报时请导出主管端的最新汇总 CSV，避免将重叠期间的累计数字相加。
@@ -191,7 +193,7 @@ Windows 11 可直接打开两个网址，无需安装本机版或接入 Microsof
 <a id="zh-demo"></a>
 ## 演示
 
-[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.10.1/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
+[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.11.0/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
 
 1. 运行 26 封样本，比较左侧复核数和仪表盘。累计邮件和 PDF 来自完整台账。本次待核仅统计当前会话。分类标签可重叠。
 2. 在 **PDF 文件库** 搜索 `000817`。两家不同供应商用了同一票号，一张欧元，一张加元。点开后用左右键或翻页按钮查看原件和最后的邮件正文。
@@ -259,6 +261,8 @@ Windows 11 可直接打开两个网址，无需安装本机版或接入 Microsof
 在本机浏览器即可导入获准导出的 `.eml`。只需跨设备查看统计时，请使用[外网主管仪表盘](#zh-external)。需要多人共享历史记录、复核名单与 PDF 归档时，请参阅[内网团队试用指南](docs/TEAM.md#zh)。团队模式需要获批的 HTTPS 身份验证网关和一台有受限存储的主机。安装包不会自动部署服务。
 
 **同一工作区的所有成员都能查看当前邮件、附件、历史记录和已生成的 PDF。** 团队模式会把邮件传到内网主机。扫描员（`scanner`）可导入、核对、暂缓、预览及下载。主管（`supervisor`）还可维护名单、解除暂缓及手动生成 PDF。团队模式禁用邮箱连接和样本运行。无权互看资料的团队请分设工作区。
+
+内网的仪表盘、复核队列及审计页在前台每 5 秒检查一次变更。先领取任务再处理。主管可指派、按原因办结、重开及导出筛选后的审计 CSV。办结不代表付款授权。[团队操作指南](docs/TEAM.md#zh)介绍冲突处理、重启恢复和审计留存。
 
 <a id="zh-language"></a>
 ### 界面语言（中文 / English）
@@ -338,14 +342,14 @@ Windows PowerShell：
 
 | 类别 | 文件 | 行数 | 不含空行 |
 | --- | ---: | ---: | ---: |
-| 程序（Python） | 14 | 4,893 | 4,466 |
-| 界面（HTML、CSS、JavaScript） | 22 | 3,738 | 3,654 |
+| 程序（Python） | 15 | 5,333 | 4,875 |
+| 界面（HTML、CSS、JavaScript） | 26 | 4,711 | 4,609 |
 | macOS 文字识别（Objective-C） | 1 | 21 | 21 |
 | 启动器（macOS、Windows） | 2 | 115 | 113 |
-| 自动测试（Python） | 20 | 3,602 | 3,184 |
-| PDF、演示和样本生成（Python） | 6 | 959 | 844 |
-| 文档（Markdown） | 14 | 2,137 | 1,520 |
-| **程序合计** | **39** | **8,767** | **8,254** |
+| 自动测试（Python） | 21 | 3,845 | 3,415 |
+| PDF、演示和样本生成（Python） | 7 | 1,019 | 899 |
+| 文档（Markdown） | 14 | 2,321 | 1,636 |
+| **程序合计** | **44** | **10,180** | **9,618** |
 
 ---
 
@@ -389,6 +393,7 @@ Windows PowerShell：
 | `analyze.py` | 分类、分票、报价和工单匹配 |
 | `claims.py`、`review.py` | 识别申请、核对收据、处理人工复核 |
 | `payroll.py` | 薪资复核名单和姓名匹配 |
+| `team_work.py` | 内网复核队列、分配检查及操作审计 |
 | `team.py`、[`docs/TEAM.md`](docs/TEAM.md#zh) | 内网团队配置、角色和部署说明 |
 | [`pilot/`](pilot/README.md#zh) | 浏览器处理、加密归档和可选的统计共享 |
 | `supervisor/`、`relay/` | 只读主管仪表盘与统计服务 |
@@ -458,8 +463,8 @@ Windows PowerShell：
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.10.1-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.10.1
+[version-shield]: https://img.shields.io/badge/version-0.11.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.11.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge
