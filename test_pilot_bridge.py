@@ -37,7 +37,81 @@ def example(n):
     return parse(sample(n))
 
 
+def invoice_review(subject, *texts):
+    """Synthetic text layers from one or more single-page PDF attachments."""
+    msg = EmailMessage()
+    msg['Subject'] = subject
+    msg.set_content('Documents attached.')
+    for i, text in enumerate(texts, 1):
+        msg.add_attachment(b'%PDF-test\n' + text.encode() + b'\n%%EOF',
+                           maintype='application', subtype='pdf', filename=f'file-{i}.pdf')
+    mail = parse_eml(msg.as_bytes())
+    pages = [dict(id=i, part=a['part'], file=a['file'], page=1, text=text,
+                  ocr=False, sha=a['sha'], image=False)
+             for i, (a, text) in enumerate(zip(mail['attachments'], texts), 1)]
+    return mail, pages
+
+
 class PilotBridge(unittest.TestCase):
+    def test_split_table_number_is_a_suggestion_only(self):
+        table = ('Invoice\nInvoice for\nPayable to\nInvoice #\nSample customer\n'
+                 'Fictional merchant\n6293\nProject\nPainting\nTotal: $42.95')
+        result = plan(*invoice_review('Test Invoice 6293', table))
+        self.assertEqual((result['status'], result['reason'], result['plans']),
+                         ('review', 'invoice', []))
+        proposal = result['review']
+        self.assertEqual(proposal['missing'], ['number', 'vendor', 'date', 'currency', 'buyer'])
+        self.assertEqual((proposal['number'], proposal['amount'], proposal['currency']),
+                         ('6293', '42.95', ''))
+        item = proposal['candidate']
+        self.assertEqual((item['mode'], item['number'], item['ids']), ('invoice', '6293', [1]))
+        for subject, text in [
+            ('Test Invoice 6294', table), ('Test Invoice 6293 and Invoice 6211', table),
+            ('Test Invoice 6293', table.replace('6293', 'Project 6293')),
+            ('Test Invoice 6293', table.replace('Invoice #', 'Work')),
+            ('Test Invoice 6293', table.replace('6293', '6293\n6293')),
+            ('Test Invoice 6293', table.replace('6293', 'Service\n' * 30 + '6293')),
+        ]:
+            with self.subTest(subject=subject, text=text):
+                self.assertNotIn('review', plan(*invoice_review(subject, text)))
+
+    def test_native_invoice_proposal_uses_complete_ordered_evidence(self):
+        title = 'FW: Test service invoice - #9267 - Sample office'
+        doc = 'Invoice #9267\nService call\nTotal $55.00'
+        result = plan(*invoice_review(title, doc))
+        self.assertEqual(result['status'], 'review')
+        self.assertFalse(result['plans'])
+        proposal = result['review']
+        self.assertEqual(proposal['number'], '9267')
+        self.assertNotIn('number', proposal['missing'])
+        support = 'Quote Q-68\nFor invoice 9267'
+        both = plan(*invoice_review(title, support, doc))
+        self.assertEqual(both['review']['candidate']['ids'], [2, 1])
+        self.assertEqual(both['review']['candidate']['identity'], proposal['candidate']['identity'])
+        self.assertNotEqual(both['review']['candidate']['evidence'], proposal['candidate']['evidence'])
+        self.assertFalse(both['plans'])
+
+    def test_no_invoice_proposal_for_conflicts_partial_or_blocked_evidence(self):
+        title = 'Test invoice #9267'
+        doc = 'Invoice #9267\nService call\nTotal $55.00'
+        for attachments in [
+            [doc.replace('9267', '5380')], [doc, doc.replace('9267', '5321')],
+            [doc, 'Quote Q-65\nFor invoice 5317'], [doc, 'Monthly statement'],
+            [doc, 'Unrelated text'], [doc + '\nPage 1 of 2'], [doc + '\nBalance due $25.10'],
+            [doc + '\nDate 03/02/2026'], [doc + '\nInvoice #8019'],
+            [doc + '\nUpdated banking details'], [doc.replace('55.00', '0.00')],
+            [doc.replace('55.00', '-55.00')], ['Invoice #9267\nService call'],
+        ]:
+            with self.subTest(attachments=attachments):
+                result = plan(*invoice_review(title, *attachments))
+                self.assertNotIn('review', result)
+                self.assertFalse(result['plans'])
+        mail, pages = invoice_review(title, doc)
+        for flag in ('ocr', 'ocrUsed', 'ocrSkipped'):
+            result = plan(mail, [dict(pages[0], **{flag: True})])
+            self.assertNotIn('review', result)
+            self.assertEqual(result['reason'], 'scan')
+
     def test_offline_mail_decoding_and_visible_text_only(self):
         msg = EmailMessage()
         msg['Subject'] = '员工报销'

@@ -23,6 +23,7 @@ def dispatch(op, arg):
     mail, pages, express = json.loads(arg)
     result = plan(mail, pages, express)
     if held(mail, pages, screen_config):
+        result.pop('review', None)
         result.update(status='review', reason='payroll', plans=[])
     return json.dumps(result, ensure_ascii=False)
 dispatch
