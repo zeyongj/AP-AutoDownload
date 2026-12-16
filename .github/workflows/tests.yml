@@ -37,4 +37,12 @@ jobs:
         with:
           node-version: '24'
       - name: Check browser ledger, permissions and reporting database
-        run: node --test pilot/test-ledger.mjs relay/test/worker.test.mjs
+        run: node --test pilot/test-ledger.mjs pilot/test-assets.mjs relay/test/worker.test.mjs
+      - name: Build hosted and offline pages with a temporary fictional key
+        if: runner.os == 'Linux'
+        run: |
+          python tools/create_scanner.py "$RUNNER_TEMP/QA.scanner"
+          cd pilot
+          npm ci --ignore-scripts
+          npm run build -- "$RUNNER_TEMP/QA.scanner" https://service.example/api/totals https://app.example/pilot/
+          node check-build.mjs

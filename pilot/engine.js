@@ -1,5 +1,3 @@
-import {inspect} from './render.js';
-
 function failure(code){return Object.assign(new Error('Processing failed'),{code})}
 const decode=s=>Uint8Array.fromBase64?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 
@@ -28,7 +26,7 @@ export async function makeEngine(runtime, resources, sources, screen){
     await request('init',{resources,sources,screen});
   }
   await boot();
-  return async function process(bytes,express,prepare){
+  return async function process(inspect,bytes,express,prepare){
     if(!worker)await boot();
     const mail=await request('parse',bytes);
     const parts=mail.attachments.map(a=>{

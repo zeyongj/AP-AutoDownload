@@ -1,5 +1,5 @@
 import {createPublisher,sharingAvailable} from './live.js';
-import {makeEngine} from './engine.js';
+export {makeEngine} from './engine.js';
 import {openVault,ingest,stats,csv} from './ledger.js';
 
 const $=id=>document.getElementById(id);
@@ -56,10 +56,9 @@ function acquire(name){
   });
 }
 
-export async function start({sourceKey,key,id,runtime,resources,sources,screen,text:t}){
+export async function start({sourceKey,key,id,loader,screen,text:t}){
   await acquire('scanner-'+id);
   const vault=await openVault(key,id);
-  const run=await makeEngine(runtime,resources,sources,screen);
   const rows=vault.rows;
   let busy=false,express=false,filter='all',limit=25,query='',status='',warning=false;
   const live=sharingAvailable();
@@ -183,12 +182,27 @@ export async function start({sourceKey,key,id,runtime,resources,sources,screen,t
     if(!batch.length||busy)return;
     if(batch.length>50){say(t('Choose up to 50 emails at a time.','每次最多选择 50 封邮件。'),true);return}
     const count={duplicate:0,error:0,review:0,ready:0,linked:0,classified:0,skipped:0};
+    const eligible=file=>/\.eml$/i.test(file.name)&&file.size>0&&file.size<=32*1024*1024;
     setBusy(true);say('');
+    $('progress').value=0;
     try{
+      // Resolve both components before reading any EML or writing to the ledger.
+      // A network error must never count as a failed email or a duplicate.
+      let run;
+      if(batch.some(eligible)){
+        $('progress').hidden=true;
+        say(t('Preparing local tools. Your emails are waiting on this device.','正在准备本地处理工具，邮件留在本机等待处理。'));
+        try{run=await loader.prepare()}
+        catch{
+          say(t('Nothing imported. Retry the tools above, then select your emails again.','本批尚未导入。请重试加载上方工具，然后重新选择邮件。'),true);
+          return;
+        }
+        $('progress').hidden=false;
+      }
       for(const [i,file] of batch.entries()){
         $('progress').value=i/batch.length;
         say(t('Processing email ','正在处理邮件 ')+(i+1)+' / '+batch.length);
-        if(!/\.eml$/i.test(file.name)||!file.size||file.size>32*1024*1024){count.skipped++;continue}
+        if(!eligible(file)){count.skipped++;continue}
         const result=await ingest(file,express,vault,run);
         count[result]++;
         drawStats();
@@ -218,13 +232,13 @@ export async function start({sourceKey,key,id,runtime,resources,sources,screen,t
           <input id="share" type="checkbox" role="switch"></div>
       </section>`:''}
       <div class="card intake">
-        <div id="drop">
+        <div class="intakeColumn"><div id="drop">
           <div class="upload">${icon('upload')}</div>
           <div><h2>${t('Drop .eml files here','拖入 .eml 邮件')}</h2>
           <p>${t('Up to 50 emails · 32 MiB each · No uploads','每批最多 50 封 · 每封 32 MiB · 文件不上传')}</p></div>
           <button id="choose" class="primary">${t('Choose emails','选择邮件')}</button>
           <input type="file" accept=".eml,message/rfc822" id="mail" multiple hidden>
-        </div>
+        </div></div>
         <div class="options">
           <label><span>${icon('bolt')}${t('Express merge','极速合并')}</span><input id="express" type="checkbox" role="switch"></label>
           <p>${t('Petty Cash, Employee Reimbursement and Cheque Request only. Combines attachments and the email without receipt or amount checks.','仅适用于零用金、员工报销和支票申请。按顺序合并附件和邮件，跳过收据及金额核验。')}</p>
@@ -244,6 +258,7 @@ export async function start({sourceKey,key,id,runtime,resources,sources,screen,t
         <button id="more" hidden>${t('Show more','显示更多')}</button>
       </div>
       <div class="retention"><small>${t('Only this browser keeps the encrypted PDF archive and history. Clearing site data removes both. Export totals before ending the pilot. The workspace locks after 20 idle minutes.','加密 PDF 与历史只保存在此浏览器，清理站点数据会同时删除。评估结束前请导出汇总。空闲 20 分钟后自动锁定。')}</small><button id="forget">${t('Clear pilot data','清除试用数据')}</button></div>`;
+    $('drop').after(loader.panel);
     function policy(){
       $('policy').className=express?'warning':'';
       $('policy').textContent=(express?t('Unverified copy. ','未核验副本。'):t('Standard checks on. ','已开启常规核对。'))+

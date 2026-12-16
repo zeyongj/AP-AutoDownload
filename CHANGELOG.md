@@ -2,6 +2,14 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.10.1] - 2026-12-15
+
+### Faster Scanner startup / 加快扫描员页面启动
+
+- [#22](https://github.com/zeyongj/AP-AutoDownload/issues/22) Show English labels and the access file picker immediately. Unlock and browse the archive during the background download. 首屏直接显示英文和文件选择按钮，处理引擎下载期间即可解锁和查看归档。
+- Load PDF tools on the first email import. Show download progress, support retries and verify encrypted components with SHA-256 before reuse. 首次导入邮件时加载 PDF 组件，显示下载进度，支持重试。复用缓存前校验加密组件的 SHA-256 摘要。
+- Keep the original access files, browser ledger and optional sharing of 12 counts. The separate offline build includes all components and disables reporting. 沿用原有访问文件、浏览器台账和可选的 12 项统计共享。单文件离线版内含全部组件，不连接统计服务。
+
 ## [0.10.0] - 2026-12-15
 
 ### Live Supervisor dashboard / 外网主管实时统计

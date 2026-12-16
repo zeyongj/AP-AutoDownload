@@ -70,7 +70,7 @@ Auto Download 在 Mac 或 Windows 电脑上为发票和费用申请生成本地 
 
 使用 Chrome 或 Edge 普通窗口。请分别交付两个访问文件，持有副本的人也能取得相应权限。
 
-- **扫描员。** 在 **https://zeyongj.github.io/AP-AutoDownload/pilot/** 选择原 **.scanner** 文件。加密台账与 PDF 只保留在该用户配置中。外网版没有 OCR。
+- **扫描员。** 在 **https://zeyongj.github.io/AP-AutoDownload/pilot/** 选择原 **.scanner** 文件。后台下载时可查看本机历史。首次导入时加载 PDF 组件。浏览器校验并缓存加密组件。台账与 PDF 留在本机。无 OCR。
 - **共享统计。** 默认关闭。仅在一个浏览器配置中开启 **Share totals**。同步 12 个累计计数，含以往活动。姓名、邮件、文件、金额、类别及薪资标记均不发送。托管服务可见常规请求元数据。
 - **主管。** 在 **https://zeyongj.github.io/AP-AutoDownload/supervisor/** 选择独立的 **.supervisor** 文件。前台每 10 秒检查一次。请区分上次数据变化与上次成功检查。只导出最新一期汇总 CSV。关闭共享后保留上次汇总。
 

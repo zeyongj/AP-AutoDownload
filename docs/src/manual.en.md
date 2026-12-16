@@ -52,7 +52,7 @@ Use **Download unverified PDF** to examine the copy. Express skips OCR and all t
 
 Use a regular Chrome or Edge profile. Each access file grants its own role to anyone holding a copy. Deliver them separately.
 
-1. Open **https://zeyongj.github.io/AP-AutoDownload/pilot/** with the existing **.scanner** file. Use one profile. Leave sharing off for practice in a separate profile.
+1. Open **https://zeyongj.github.io/AP-AutoDownload/pilot/** and choose your **.scanner** file right away. Browse history during the download. The first import loads PDF tools. If interrupted, reconnect and retry. Practise in a separate profile with sharing off.
 2. Enable **Share totals** to send 12 counts, including earlier activity. Email, documents, names and amounts stay local. Scans have no OCR. Refer holds separately.
 3. Open **https://zeyongj.github.io/AP-AutoDownload/supervisor/** with the **.supervisor** file. The visible dashboard checks every 10 seconds. Export the latest summary CSV.
 4. Lock before leaving. Turning off sharing keeps the last snapshot. Clearing site data can erase local records.
