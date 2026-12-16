@@ -184,5 +184,6 @@ export function reviewDesk({vault,loader,text:t,messages,lock,done}){
     dialog.showModal();
     if(sources.has(row.id))receive([sources.get(row.id)]);
   }
-  return {remember,open,get active(){return active}};
+  return {remember,open,get active(){return active},
+    source:id=>sources.get(id),forget:id=>sources.delete(id)};
 }

@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {stats,csv,ingest} from './ledger.js';
+import {stats,csv,ingest,canExpressInvoice} from './ledger.js';
+import {selectTotals} from './live.js';
 
 function setup(){
   return {
@@ -12,8 +13,8 @@ function setup(){
   };
 }
 const mail=n=>new Blob(['message',n]);
-const fake=(identity,evidence)=>async(bytes,express,decide)=>{
-  const item={identity,evidence,mode:express?'express':'invoice',label:'INVOICE',number:'SAMPLE-100'};
+const fake=(identity,evidence,fields={})=>async(bytes,express,decide)=>{
+  const item={identity,evidence,mode:express?'express':'invoice',label:'INVOICE',number:'SAMPLE-100',...fields};
   const record={subject:'=secret()',labels:['INVOICE'],status:'ready',plans:[item]};
   await decide(record);
   return {...record,outputs:record.plans.map(p=>({...p,pages:3}))};
@@ -68,4 +69,129 @@ test('OCR revisits a scan in place. The excerpt stays local and OCR holds block 
   assert.equal(stats(db.rows).pdfs_created,1);
   assert.equal(stats(db.rows).prior_review_open,1);
   assert.doesNotMatch(csv(db.rows)+JSON.stringify(stats(db.rows)),/Sensitive|excerpt/);
+});
+
+const pending=reason=>async()=>({
+  subject:'Synthetic invoice',status:'review',labels:['INVOICE'],reason,missing:['currency'],outputs:[]
+});
+const retry=(db,row,file,run)=>ingest(file,true,db,run,false,undefined,assert.fail,row);
+
+test('Express retries an older invoice in place, even after a request-only Express attempt',async()=>{
+  for(const reason of ['invoice','ambiguous','scan']){
+    const db=setup();db.save=db.save.bind(db);
+    await ingest(mail(10),false,db,pending(reason));
+    await ingest(mail(10),false,db,assert.fail);
+    const [row]=db.rows;
+    delete row.invoiceExpressVersion;
+    row.expressAttempt=true;
+    assert.equal(canExpressInvoice(row),true);
+    const run=fake('A','set-a',{number:'SAMPLE/17'});
+    assert.equal(await retry(db,row,mail(10),run),'ready');
+    const [saved]=db.rows,[f]=saved.files;
+    for(const key of ['id','at','hash','skips'])assert.equal(saved[key],row[key]);
+    assert.equal(canExpressInvoice(saved),false);
+    assert.equal(f.mode,'express');
+    assert.match(f.name,/^EXPRESS_UNVERIFIED_INVOICE_SAMPLE-17_[0-9a-f]{10}_1\.pdf$/);
+    assert.ok(!saved.priorReview&&!saved.reason&&!saved.missing&&!saved.reviewedAt);
+    f.downloads=2;
+    assert.equal(await ingest(mail(10),true,db,assert.fail),'duplicate');
+    assert.equal(await ingest(mail(10),false,db,assert.fail),'duplicate');
+    assert.equal(db.rows[0].files[0].id,f.id);
+    assert.deepEqual(selectTotals(stats(db.rows)),{
+      unique_emails:1,emails_with_pdf:1,classified_only:0,needs_review:0,prior_review_open:0,
+      processing_errors:0,linked_resends:0,duplicates_skipped:3,pdfs_created:1,pages:3,
+      express_unverified:1,downloads_requested:2
+    });
+    assert.doesNotMatch(csv(db.rows),/SAMPLE|Synthetic|set-a|\.pdf/);
+  }
+});
+
+test('A targeted retry rejects a different, unknown or replaced EML without changing counts',async()=>{
+  const db=setup();db.save=db.save.bind(db);
+  for(const id of [1,2])await ingest(mail(id),false,db,pending('invoice'));
+  const [first,second]=db.rows,before=structuredClone(db.rows);
+  for(const wrong of [mail(2),mail(3)]){
+    assert.equal(await retry(db,first,wrong,assert.fail),'mismatch');
+    assert.deepEqual(db.rows,before);
+  }
+  const changed=async(...args)=>{
+    await db.save({...second,reason:'bank'});
+    return fake('A','set-a')(...args);
+  };
+  assert.equal(await retry(db,second,mail(2),changed),'mismatch');
+  assert.equal(await retry(db,second,mail(2),assert.fail),'mismatch');
+  assert.equal(db.rows[1].reason,'bank');
+  assert.deepEqual(stats(db.rows),stats(before));
+});
+
+test('An unresolved invoice gets one Express attempt per planner version. Hard blocks stay blocked',async()=>{
+  const db=setup();db.save=db.save.bind(db);
+  await ingest(mail(1),false,db,pending('invoice'));
+  assert.equal(await ingest(mail(1),true,db,pending('invoice')),'review');
+  assert.equal(canExpressInvoice(db.rows[0]),false);
+  assert.equal(await ingest(mail(1),true,db,assert.fail),'duplicate');
+  for(const reason of ['revision','payroll','bank','unsupported','invalid']){
+    await ingest(mail(reason),false,db,pending(reason));
+    const row=db.rows.at(-1);
+    assert.equal(canExpressInvoice(row),false);
+    assert.equal(await retry(db,row,mail(reason),assert.fail),'mismatch');
+    assert.equal(await ingest(mail(reason),true,db,assert.fail),'duplicate');
+  }
+  assert.equal(stats(db.rows).pdfs_created,0);
+  assert.equal(stats(db.rows).needs_review,6);
+});
+
+test('A failed build or a newly detected hold never publishes an Express retry',async()=>{
+  for(const reason of ['bank','payroll']){
+    const db=setup();db.save=db.save.bind(db);
+    await ingest(mail(1),false,db,pending('invoice'));
+    const [row]=db.rows;
+    assert.equal(await retry(db,row,mail(1),async()=>{throw Error('Failed')}),'error');
+    assert.equal(db.rows[0],row);
+    assert.equal(await ingest(mail(1),true,db,pending(reason)),'review');
+    assert.equal(db.rows[0].reason,reason);
+    assert.equal(canExpressInvoice(db.rows[0]),false);
+    assert.equal(stats(db.rows).pdfs_created,0);
+  }
+});
+
+test('Invoice evidence is shared across modes. Changes with uncertain parties cannot evade revision checks',async()=>{
+  for(const firstExpress of [true,false]){
+    const db=setup();db.save=db.save.bind(db);
+    assert.equal(await ingest(mail(1),firstExpress,db,fake('A','a')),'ready');
+    if(!firstExpress){
+      // A v0.11.0 standard entry retained the reference only in its download name.
+      const f=db.rows[0].files[0];
+      delete f.number;delete f.label;
+    }
+    assert.equal(await ingest(mail(2),!firstExpress,db,fake('A','a')),'linked');
+    assert.equal(await ingest(mail(3),!firstExpress,db,fake('B','b')),'review');
+    assert.equal(db.rows.at(-1).reason,'revision');
+    assert.equal(stats(db.rows).pdfs_created,1);
+  }
+  const db=setup();db.save=db.save.bind(db);
+  for(const id of [1,2]){
+    assert.equal(await ingest(mail(id),true,db,fake('buyer'+id,'set'+id,{partiesKnown:true})),'ready');
+  }
+  assert.equal(stats(db.rows).pdfs_created,2);
+});
+
+test('An Express scan without a reference uses only the hash and ordinal for the filename',async()=>{
+  const db=setup();db.save=db.save.bind(db);
+  assert.equal(await ingest(mail(4),true,db,fake('A','a',{number:''})),'ready');
+  assert.match(db.rows[0].files[0].name,/^EXPRESS_UNVERIFIED_INVOICE_[0-9a-f]{10}_1\.pdf$/);
+});
+
+test('A legacy unclassified scan gets one explicit file reimport, without suggesting it is an invoice',async()=>{
+  const db=setup();db.save=db.save.bind(db);
+  await ingest(mail(1),false,db,pending('scan'));
+  const [old]=db.rows;
+  delete old.invoiceExpressVersion;
+  old.expressAttempt=true;
+  old.labels=['UNKNOWN'];
+  assert.equal(canExpressInvoice(old),false);
+  assert.equal(await retry(db,old,mail(1),assert.fail),'mismatch');
+  assert.equal(await ingest(mail(1),true,db,fake('A','a'),false,undefined,assert.fail),'ready');
+  assert.equal(db.rows[0].id,old.id);
+  assert.equal(stats(db.rows).prior_review_open,0);
 });
