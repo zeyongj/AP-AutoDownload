@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZjLMt+rIYZia6RispGVSdW8M8sKGyib/3VJ2r+0RHRw='; connect-src https://auto-download-counts.zeyongj.chatgpt.site/api/totals; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Auto Download · Supervisor</title>
+<style>:root {
+  --ink:#122741;
+  --muted:#526782;
+  --blue:#1654cf;
+  --line:#d8e2ef;
+  --soft:#e7efff;
+  --ok:#066d59;
+  --amber:#8a4d06;
+  color:var(--ink);
+  background:#f3f6fb;
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,p,dl,dd,ul{margin:0}
+h1{font-size:32px;line-height:1.2;letter-spacing:-1px}
+h2{font-size:20px;line-height:1.35;letter-spacing:-.45px}
+p,small,footer{color:var(--muted)}
+p{margin-top:6px}
+small,footer,.caption{font-size:13px}
+button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid #c7d5e6;border-radius:9px;padding:10px 16px;
+  color:#1d3856;font:inherit;font-size:14px;font-weight:600;background:white;
+  cursor:pointer;min-height:42px;transition:background .14s;
+}
+button:hover:enabled{background:#f3f7ff;border-color:#97b6e1}
+button:disabled{opacity:.55;cursor:default}
+button.primary{background:var(--blue);border-color:var(--blue);color:white}
+button.primary:hover:enabled{background:#0d41ac}
+button:focus-visible{outline:3px solid #609bfc;outline-offset:3px}
+svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex-shrink:0}
+header{background:#102947;color:white}
+.bar,main{max-width:1256px;width:92%;margin:0 auto}
+.bar,.brand,.top,.actions,.sync,.sync>div,.metric h2,li,footer,dl>div{display:flex;align-items:center;gap:12px}
+.bar{height:74px;gap:14px}
+.brand{font-weight:720;font-size:20px;letter-spacing:-.6px}
+.brand svg{width:36px;height:36px;border-radius:11px;background:#2865ed;padding:6px}
+.version{font-size:12px;background:#233e5e;color:#e5efff;padding:5px 10px;border-radius:20px}
+.spacer{flex:1}
+header button{color:#e7efff;background:transparent;border:1px solid #496480;min-height:36px;font-size:13px;padding:6px 12px}
+header button:hover:enabled{background:#2b496c}
+header button svg{width:16px;height:16px}
+.panel{background:white;border:1px solid var(--line);box-shadow:0 3px 7px #223e6804;border-radius:16px;padding:24px;min-width:0}
+#gate{display:grid;grid-template-columns:1.2fr 1fr;gap:8%;align-items:center;max-width:1060px;margin:clamp(50px,12vh,140px) auto}
+#gate h1{font-size:clamp(32px,3.75vw,49px);margin:15px 0 18px;line-height:1.12;letter-spacing:-1.6px}
+.intro p{font-size:17px}
+.intro .kicker{margin:0;color:var(--blue);font-weight:700;letter-spacing:1.3px;font-size:12px;text-transform:uppercase}
+ul{list-style:none;padding-left:0;margin-top:28px;font-size:15px}
+li{margin-top:14px;align-items:start}
+li svg{color:var(--ok);margin-top:1px}
+.login{padding:36px;box-shadow:0 12px 40px #243f6710}
+.key,#empty>div{display:grid;place-items:center;height:54px;width:54px;border-radius:16px;background:var(--soft);color:var(--blue);margin-bottom:22px}
+.key svg,#empty svg{height:27px;width:27px}
+.login p{margin:10px 0 23px}
+.login button{width:100%;min-height:48px}
+#loginStatus:not(:empty){color:var(--amber);margin-top:16px}
+#loginStatus.working{color:var(--blue)}
+.top{margin:34px 0 20px;justify-content:space-between;flex-wrap:wrap}
+.actions{gap:10px}
+#dashboardTitle:focus{outline:none}
+.sync{gap:20px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:0 0 22px}
+.sync>div{gap:7px}
+time{font-weight:550;color:#344e6e}
+#syncStatus{background:var(--soft);color:#124cb5;border-radius:16px;padding:5px 11px;font-size:13px;font-weight:600}
+#syncStatus[data-status="current"]{background:#d9f3eb;color:var(--ok)}
+#syncStatus[data-status="offline"],#syncStatus[data-status="stale"]{background:#ffeccf;color:var(--amber)}
+.dot{height:7px;width:7px;background:currentColor;border-radius:50%}
+#notice{margin:-5px 0 20px;padding:12px 16px;border:1px solid #efd9b2;background:#fff6e8;border-radius:10px;font-size:14px;color:var(--amber)}
+#empty{text-align:center;padding:clamp(36px,8vh,85px) 24px}
+#empty>div{margin:0 auto 18px}
+#emptyCopy{max-width:55ch;margin:8px auto 0}
+#metrics,.breakdown{display:grid;gap:16px}
+#metrics{grid-template-columns:repeat(5,minmax(0,1fr))}
+.metric{padding:20px;container-type:inline-size}
+.metric h2{gap:8px;font-size:14px;font-weight:600;letter-spacing:0;color:#314c69}
+.metric svg{color:var(--blue);width:18px}
+.metric:nth-child(3) svg,.metric:nth-child(4) svg{color:#a75f0d}
+.metric strong{display:block;font-size:34px;font-weight:680;letter-spacing:-1px;margin:8px 0 2px;line-height:1.3;overflow-wrap:anywhere}
+.metric strong.long{font-size:clamp(15px,13cqw,30px)}
+.metric small{display:block}
+.breakdown{grid-template-columns:1.5fr 1fr;margin-top:18px}
+.breakdown .panel{padding:26px}
+.breakdown p{font-size:14px}
+.distribution{display:grid;grid-template-columns:minmax(115px,36%) minmax(0,1fr);align-items:center;gap:7%;margin-top:20px}
+.donut{position:relative;display:grid;place-items:center;width:100%;max-width:218px;justify-self:center;aspect-ratio:1;container-type:inline-size}
+.donut svg{height:100%;width:100%;stroke-width:11;stroke-linecap:butt;stroke:#e8eef5;position:absolute;inset:0}
+.donut>div{display:grid;text-align:center;font-size:13px;color:var(--muted);width:72%}
+.donut strong{color:var(--ink);font-size:clamp(20px,15cqw,34px);line-height:1.25;letter-spacing:-.6px;overflow-wrap:anywhere}
+.donut strong.long{font-size:clamp(12px,7cqw,18px)}
+dl{font-size:14px}
+dl>div{justify-content:space-between;min-height:44px;gap:8px;padding:7px 0}
+dl>div+div{border-top:1px solid #ebf0f7}
+dt{flex:1;color:#344e6b}
+dd{font-weight:650;text-align:right;overflow-wrap:anywhere}
+.legend dt{display:flex;align-items:center;gap:10px}
+.legend dt:before{content:"";display:block;border-radius:3px;width:10px;height:10px;flex:none;background:var(--series)}
+[data-outcome="emails_with_pdf"]{--series:#2865ed}
+[data-outcome="classified_only"]{--series:#0c9581}
+[data-outcome="linked_resends"]{--series:#7e69c5}
+[data-outcome="needs_review"]{--series:#df8c23}
+[data-outcome="processing_errors"]{--series:#cb4257}
+#segments circle{stroke:var(--series)}
+.share{width:59px;color:var(--muted);font-size:13px;font-weight:450}
+.queue{margin:16px 0}
+.queue dd{font-size:16px}
+.breakdown .note{padding:12px 14px;border-radius:10px;background:#f2f6fc;color:#425a78;font-size:13px}
+.caption{margin:14px 2px 0}
+footer{border-top:1px solid var(--line);margin:30px 0 28px;padding-top:17px;gap:8px}
+footer svg{color:var(--ok);width:17px;height:17px}
+.timeout{margin-left:auto}
+@media (max-width:1140px) {
+  #metrics,.breakdown{gap:12px}
+  .metric{padding:16px}
+  .metric h2{font-size:13px;gap:6px}
+  .metric small{font-size:12px}
+  .breakdown{grid-template-columns:1.35fr 1fr}
+  .breakdown .panel{padding:20px}
+  .distribution{gap:5%;grid-template-columns:minmax(120px,33%) minmax(0,1fr)}
+}
+@media (max-width:980px) {
+  .top{margin-top:24px}
+  .metric h2{flex-direction:column;align-items:start}
+  .sync{gap:10px 16px}
+  .distribution{gap:2%}
+  .legend dt{gap:6px}
+  .legend dd.share{width:50px}
+  .legend>div{gap:5px;font-size:13px}
+  footer{flex-wrap:wrap}
+}
+@media (max-width:860px) {
+  .bar{height:62px;gap:7px}
+  .brand{font-size:17px;gap:7px}
+  .brand svg{height:31px;width:31px}
+  .version{display:none}
+  #gate{display:flex;flex-direction:column;align-items:stretch;margin:36px auto;gap:26px;max-width:520px}
+  .intro p{font-size:15px}
+  ul{display:none}
+  .login{padding:25px}
+  button{padding:8px 12px}
+  header button{padding:6px 9px;gap:5px}
+  h1{font-size:27px}
+  .top p{font-size:14px}
+  .breakdown{grid-template-columns:1fr}
+  .distribution{gap:7%;grid-template-columns:36% 1fr}
+  .legend>div{font-size:14px}
+  #metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metric h2{flex-direction:row;align-items:center}
+  .metric strong{font-size:27px}
+  .metric:last-child{grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .metric:last-child strong{margin:0}
+}
+@media (max-width:590px) {
+  h2{font-size:18px}
+  .bar{gap:5px}
+  .top{gap:18px}
+  .actions{width:100%}
+  .actions .primary{flex:auto}
+  .actions button{font-size:13px;gap:6px}
+  button svg{width:17px;height:17px}
+  .sync{display:grid;gap:6px}
+  #syncStatus{justify-self:start;margin-bottom:4px}
+  .sync>div{justify-content:space-between}
+  .distribution{display:flex;flex-direction:column;gap:14px}
+  .donut{max-width:175px}
+  .legend{width:100%}
+  #metrics{gap:10px}
+  .metric{padding:14px}
+  .metric h2{gap:5px}
+  .metric svg{width:16px}
+  .metric:last-child{gap:4px 12px}
+  .metric:last-child small{width:100%}
+  footer{display:grid;grid-template-columns:auto 1fr;align-items:start}
+  footer svg{margin-top:2px}
+  .timeout{grid-column:2;margin:0}
+}
+@media (max-width:380px) {
+  .metric h2 svg,.actions svg,#lock svg{display:none}
+  .metric{padding:12px}
+  .actions button{padding:8px 7px}
+  .sync>div{font-size:12px}
+  .brand{font-size:16px}
+  .brand svg{height:26px;width:26px;padding:4px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M4 14v4q0 2 2 2h12q2 0 2-2v-4"/></svg>Auto Download</div>
+    <span class="version">Supervisor &nbsp;·&nbsp; v0.10.0</span>
+    <div class="spacer"></div>
+    <button id="lang">中文</button>
+    <button id="lock" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span data-zh="锁定">Lock</span></button>
+  </div>
+</header>
+<main>
+  <section id="gate">
+    <div class="intro">
+      <p class="kicker" data-zh="应付账款  /  主管视图">Accounts payable &nbsp;/&nbsp; Supervisor</p>
+      <h1 data-zh="主管仪表盘">Supervisor dashboard</h1>
+      <p data-zh="查看扫描员导入的邮件数量、生成的 PDF 数量和待处理事项。页面会自动更新。">Track the scanner’s email volume, PDF output and open reviews as the totals change.</p>
+      <ul>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5M12 7v5l3 2"/></svg><span data-zh="每 10 秒自动检查一次最新统计。">Checks for new totals every 10 seconds.</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 6 5 9 8 11 3-2 8-5 8-11V5ZM8.5 12l2.5 2.5L16 9"/></svg><span data-zh="邮件、附件和个人资料保留在扫描员电脑上。">Emails, attachments and personal details stay with the scanner.</span></li>
+      </ul>
+    </div>
+    <div class="panel login">
+      <div class="key" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v1"/></svg></div>
+      <h2 data-zh="打开只读仪表盘">Open your read-only dashboard</h2>
+      <p data-zh="选择单独签发的 .supervisor 文件。请将此文件保密。">Select the private .supervisor file issued to you. Keep this file confidential.</p>
+      <input type="file" id="credential" accept=".supervisor" hidden>
+      <button id="unlock" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v1M3 18l2-7h17l-2 7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span data-zh="选择 .supervisor 文件">Choose .supervisor file</span></button>
+      <div id="loginStatus" role="status"></div>
+      <noscript>Please enable JavaScript in Chrome or Edge.</noscript>
+    </div>
+  </section>
+
+  <section id="workspace" hidden>
+    <div class="top">
+      <div>
+        <h1 tabindex="-1" id="dashboardTitle" data-zh="主管仪表盘">Supervisor dashboard</h1>
+        <p data-zh="单个扫描员工作区的累计统计 · 只读">Cumulative totals for one scanner workspace · Read only</p>
+      </div>
+      <div class="actions">
+        <button id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 9a8 8 0 0 0-14-3L3 9m0-6v6h6m-5 6a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/></svg><span data-zh="刷新">Refresh</span></button>
+        <button id="export" class="primary" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M4 14v4q0 2 2 2h12q2 0 2-2v-4"/></svg><span data-zh="导出汇总 CSV">Export summary CSV</span></button>
+      </div>
+    </div>
+    <div class="sync">
+      <div id="syncStatus" role="status"><span class="dot"></span><span id="statusLabel"></span></div>
+      <div><span data-zh="上次同步">Last sync</span><time id="updatedAt"></time></div>
+      <div><span data-zh="上次成功检查">Last successful check</span><time id="checkedAt"></time></div>
+    </div>
+    <p id="notice" role="status" hidden></p>
+    <div id="empty" class="panel">
+      <div aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 13 6 4h12l3 9v6H3Zm0 0h5l2 3h4l2-3h5"/></svg></div>
+      <h2 id="emptyHeading"></h2>
+      <p id="emptyCopy"></p>
+    </div>
+    <div id="totals" hidden>
+      <div id="metrics">
+        <div class="panel metric">
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span data-zh="去重邮件">Unique emails</span></h2>
+          <strong data-metric="unique_emails"></strong>
+          <small><span data-zh="重复跳过">Duplicates skipped</span> · <b data-metric="duplicates_skipped"></b></small>
+        </div>
+        <div class="panel metric">
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6M9 17h6"/></svg><span data-zh="已生成 PDF">PDFs created</span></h2>
+          <strong data-metric="pdfs_created"></strong>
+          <small><span data-zh="总页数">Total pages</span> · <b data-metric="pages"></b></small>
+        </div>
+        <div class="panel metric">
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-8Z"/></svg><span data-zh="极速 PDF">Express PDFs</span></h2>
+          <strong data-metric="express_unverified"></strong>
+          <small data-zh="未核验 · 已计入 PDF 总数">Unverified · In PDF total</small>
+        </div>
+        <div class="panel metric">
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.25"/></svg><span data-zh="待处理">Needs attention</span></h2>
+          <strong data-metric="needs_attention"></strong>
+          <small data-zh="含未结复核和错误">Open reviews and errors</small>
+        </div>
+        <div class="panel metric">
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M4 14v4q0 2 2 2h12q2 0 2-2v-4"/></svg><span data-zh="下载请求">Download requests</span></h2>
+          <strong data-metric="downloads_requested"></strong>
+          <small data-zh="包含重复请求">Includes repeat requests</small>
+        </div>
+      </div>
+      <div class="breakdown">
+        <section class="panel">
+          <h2 data-zh="邮件处理结果">Email outcomes</h2>
+          <p data-zh="每封去重邮件只计入一种结果。">Each unique email has one current outcome.</p>
+          <div class="distribution">
+            <div class="donut" aria-hidden="true">
+              <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><g id="segments" transform="rotate(-90 50 50)"></g></svg>
+              <div><strong data-metric="unique_emails"></strong><span data-zh="封邮件">emails</span></div>
+            </div>
+            <dl class="legend">
+              <div data-outcome="emails_with_pdf"><dt data-zh="已生成 PDF">With PDFs</dt><dd data-metric="emails_with_pdf"></dd><dd class="share"></dd></div>
+              <div data-outcome="classified_only"><dt data-zh="仅分类">Classified only</dt><dd data-metric="classified_only"></dd><dd class="share"></dd></div>
+              <div data-outcome="linked_resends"><dt data-zh="已关联的重发邮件">Linked resends</dt><dd data-metric="linked_resends"></dd><dd class="share"></dd></div>
+              <div data-outcome="needs_review"><dt data-zh="待复核">Needs review</dt><dd data-metric="needs_review"></dd><dd class="share"></dd></div>
+              <div data-outcome="processing_errors"><dt data-zh="处理错误">Processing errors</dt><dd data-metric="processing_errors"></dd><dd class="share"></dd></div>
+            </dl>
+          </div>
+        </section>
+        <section class="panel">
+          <h2 data-zh="待处理事项">Review workload</h2>
+          <p data-zh="尚需跟进的邮件。">Emails that still need follow-up.</p>
+          <dl class="queue">
+            <div><dt data-zh="当前待复核">Needs review</dt><dd data-metric="needs_review"></dd></div>
+            <div><dt data-zh="极速合并后仍待复核">Prior reviews still open</dt><dd data-metric="prior_review_open"></dd></div>
+            <div><dt data-zh="处理错误">Processing errors</dt><dd data-metric="processing_errors"></dd></div>
+          </dl>
+          <p class="note" data-zh="极速合并不会关闭已有复核项。未核验的副本不能作为付款批准凭证。">Express copies leave earlier reviews open. An unverified copy does not authorize payment.</p>
+        </section>
+      </div>
+      <p class="caption" data-zh="汇总 CSV 包含累计数据。请使用最新一份，避免重复累加。">Use the latest CSV for reporting. Adding snapshots together would count the same work twice.</p>
+    </div>
+  </section>
+  <footer>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 6 5 9 8 11 3-2 8-5 8-11V5ZM8.5 12l2.5 2.5L16 9"/></svg>
+    <span data-zh="只读统计 · 不含邮件内容、个人资料或金额">Read-only totals · No email content, personal details or amounts</span>
+    <span class="timeout" data-zh="空闲 20 分钟后锁定">Locks after 20 minutes of inactivity</span>
+  </footer>
+</main>
+<script>(()=>{var N="https://auto-download-counts.zeyongj.chatgpt.site/api/totals",U=()=>!!(N&&location.protocol==="https:"),x=e=>new TextEncoder().encode(e),y=Object.freeze(["unique_emails","emails_with_pdf","classified_only","needs_review","prior_review_open","processing_errors","linked_resends","duplicates_skipped","pdfs_created","pages","express_unverified","downloads_requested"]);function z(e){let t={};for(let o of y){let r=e[o];if(!Number.isSafeInteger(r)||r<0||r>2147483647)throw Error("Invalid counter");t[o]=r}return t}async function R(e,t){let o=await crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-256",salt:x("Auto Download pilot 1"),info:x("totals-"+t+"-v1")},e,256);return Array.from(new Uint8Array(o),r=>r.toString(16).padStart(2,"0")).join("")}async function P(e,t,o){let r={Authorization:"Bearer "+e};o&&(r["Content-Type"]="application/json");let c=await fetch(N,{method:o?"POST":"GET",body:o,headers:r,signal:t,mode:"cors",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",redirect:"error"});if(c.status!==200||!c.headers.get("content-type")?.includes("application/json"))throw Object.assign(Error("Sync failed"),{status:c.status});let i=await c.json();if(i.updatedAt!==null&&(!Number.isSafeInteger(i.updatedAt)||i.updatedAt<=0))throw Error("Invalid timestamp");return i}async function O(e,t){if(!U()||e.size>512)throw Error("Unavailable");let o=await e.arrayBuffer(),r=JSON.parse(new TextDecoder().decode(o));if(r.format!=="Auto Download Supervisor 1"||!/^[0-9a-f]{64}$/.test(r.secret))throw Error("Invalid file");let c=await crypto.subtle.importKey("raw",o,"HKDF",!1,["deriveBits"]),i=await R(c,"read"),u,a=!1,p;function b(){a=!0,clearInterval(p),u?.abort(),i="",window.removeEventListener("online",g),document.removeEventListener("visibilitychange",g)}function g(){document.hidden||C()}async function C(I=!1){if(a||u)return;u=new AbortController;let j=setTimeout(()=>u?.abort(),8500);I||t({status:"refreshing"});try{let f=await P(i,u.signal);if(a)return;let S=f.counts===null?null:z(f.counts);if(!!S!=!!f.updatedAt)throw Error("Inconsistent relay state");t({status:S?"current":"waiting",counts:S,checkedAt:Date.now(),updatedAt:f.updatedAt})}catch(f){if(a)return;if(I)throw b(),f;[401,403].includes(f.status)?(b(),t({status:"denied"})):t({status:"offline"})}finally{clearTimeout(j),u=null}}return await C(!0),p=setInterval(g,1e4),window.addEventListener("online",g),document.addEventListener("visibilitychange",g),{refresh:()=>C(),close:b}}var n=e=>document.getElementById(e),F=Array.from(document.querySelectorAll("[data-zh]"),e=>[e,e.textContent]),H=Array.from(document.querySelectorAll("[data-outcome]")),l=(e,t)=>w?t:e,M=20*6e4,w=!1,d,s,m,L,h=0;function v(){document.documentElement.lang=w?"zh-CN":"en",document.title=l("Auto Download \xB7 Supervisor","Auto Download \xB7 \u4E3B\u7BA1");for(let[e,t]of F)e.textContent=l(t,e.dataset.zh);n("lang").textContent=l("\u4E2D\u6587","English"),n("lang").setAttribute("aria-label",l("Switch to Chinese","\u5207\u6362\u81F3\u82F1\u6587")),n("loginStatus").textContent=m?l(...m):"",d&&T()}function K(e){let t={};for(let o of y){let r=e?.[o];if(!Number.isSafeInteger(r)||r<0||r>2147483647)return null;t[o]=r}return t}function W(e){let t={...e,needs_attention:e.needs_review+e.prior_review_open+e.processing_errors};for(let i of document.querySelectorAll("[data-metric]")){let u=t[i.dataset.metric];i.textContent=u.toLocaleString(document.documentElement.lang),i.classList.toggle("long",i.textContent.length>7)}let o=new Intl.NumberFormat(document.documentElement.lang,{style:"percent",maximumFractionDigits:1}),r=[],c=0;for(let i of H){let u=e.unique_emails?e[i.dataset.outcome]/e.unique_emails:0;if(i.querySelector(".share").textContent=e.unique_emails?o.format(u):"\u2014",!u)continue;let a=document.createElementNS("http://www.w3.org/2000/svg","circle"),p=u*100;a.dataset.outcome=i.dataset.outcome,a.setAttribute("cx",50),a.setAttribute("cy",50),a.setAttribute("r",42),a.setAttribute("pathLength",100),a.setAttribute("stroke-dasharray",p+" "+(100-p)),a.setAttribute("stroke-dashoffset",-c),r.push(a),c+=p}n("segments").replaceChildren(...r)}var _=e=>Number.isSafeInteger(e)&&e>0&&e<864e13;function A(e,t){let o=n(e);if(!_(t)){o.textContent="\u2014",o.removeAttribute("datetime");return}let r=new Date(t);o.dateTime=r.toISOString(),o.textContent=r.toLocaleString(l("en-CA","zh-CN"),{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:!1})}function E(){return s.checkedAt&&Date.now()-s.checkedAt>45e3}function q(){let{status:e,checkedAt:t,updatedAt:o,counts:r}=s,c=e==="offline"?"offline":E()?"stale":e,i={current:l("Auto-refresh \xB7 10s","\u6BCF 10 \u79D2\u5237\u65B0"),waiting:l("Waiting for totals","\u7B49\u5F85\u9996\u6B21\u540C\u6B65"),refreshing:l("Checking\u2026","\u68C0\u67E5\u4E2D\u2026"),offline:l("Connection lost","\u8FDE\u63A5\u4E2D\u65AD"),stale:l("Check overdue","\u68C0\u67E5\u5DF2\u8D85\u65F6")}[c];n("syncStatus").dataset.status=c,n("statusLabel").textContent=i,A("checkedAt",t),A("updatedAt",o);let u=n("notice"),a=c==="offline"||c==="stale";u.hidden=!r||!a,u.textContent=u.hidden?"":l("Showing the last available totals. Recent changes may be missing. Check your connection and refresh.","\u5F53\u524D\u663E\u793A\u4E0A\u6B21\u6210\u529F\u83B7\u53D6\u7684\u7EDF\u8BA1\uFF0C\u53EF\u80FD\u7F3A\u5C11\u6700\u65B0\u53D8\u52A8\u3002\u8BF7\u68C0\u67E5\u7F51\u7EDC\u5E76\u5237\u65B0\u3002"),n("refresh").disabled=e==="refreshing",n("export").disabled=!r||a,r||(n("emptyHeading").textContent=a?l("Totals unavailable","\u6682\u65F6\u65E0\u6CD5\u83B7\u53D6\u7EDF\u8BA1"):c==="refreshing"?l("Checking for updates\u2026","\u6B63\u5728\u68C0\u67E5\u66F4\u65B0\u2026"):l("Waiting for the first update","\u7B49\u5F85\u9996\u6B21\u540C\u6B65"),n("emptyCopy").textContent=a?l("Check your connection and select Refresh to try again.","\u8BF7\u68C0\u67E5\u7F51\u7EDC\uFF0C\u70B9\u51FB\u201C\u5237\u65B0\u201D\u91CD\u8BD5\u3002"):l("Totals will appear here when the scanner shares the first update.","\u626B\u63CF\u5458\u9996\u6B21\u540C\u6B65\u540E\uFF0C\u7EDF\u8BA1\u5C06\u663E\u793A\u5728\u6B64\u5904\u3002"))}function T(){q(),n("empty").hidden=!!s.counts,n("totals").hidden=!s.counts,s.counts&&W(s.counts)}function k(e){++h;let t=d;d=null,s=null,t?.close(),n("workspace").hidden=!0,n("lock").hidden=!0,n("gate").hidden=!1,n("unlock").disabled=!1,n("credential").value="",n("loginStatus").classList.remove("working"),n("segments").replaceChildren();for(let o of document.querySelectorAll("[data-metric], .share"))o.textContent="";A("checkedAt",null),A("updatedAt",null),m=e,w=!1,v(),n("unlock").focus()}function B(e){if(e.status==="denied"){k(["Access denied. Choose the current .supervisor file.","\u8BBF\u95EE\u88AB\u62D2\u7EDD\u3002\u8BF7\u4F7F\u7528\u5F53\u524D\u6709\u6548\u7684 .supervisor \u6587\u4EF6\u3002"]);return}if(e.status==="waiting")s={status:"waiting",counts:null,updatedAt:null,checkedAt:e.checkedAt};else if(e.status==="refreshing"||e.status==="offline")s={...s,status:e.status};else{let t=K(e.counts);e.status==="current"&&t&&_(e.updatedAt)&&_(e.checkedAt)?s={status:"current",counts:t,updatedAt:e.updatedAt,checkedAt:e.checkedAt}:s={...s,status:"offline"}}d&&T()}n("lang").onclick=()=>{w=!w,v()};n("lock").onclick=()=>k();n("unlock").onclick=()=>n("credential").click();n("credential").onchange=async e=>{let t=e.target.files[0];if(e.target.value="",!t||d||n("unlock").disabled)return;let o=++h;n("unlock").disabled=!0,n("loginStatus").classList.add("working"),m=["Checking access\u2026","\u6B63\u5728\u9A8C\u8BC1\u8BBF\u95EE\u6743\u9650\u2026"],v(),s={status:"refreshing",counts:null,checkedAt:null,updatedAt:null};try{if(!t.name.toLowerCase().endsWith(".supervisor"))throw Error();let r=await O(t,c=>{o===h&&B(c)});if(o!==h){r.close();return}d=r,L=Date.now(),m=null,n("gate").hidden=!0,n("workspace").hidden=!1,n("lock").hidden=!1,T(),n("dashboardTitle").focus()}catch{if(o!==h)return;m=["Unable to open the dashboard. Check the .supervisor file and your connection.","\u65E0\u6CD5\u6253\u5F00\u4EEA\u8868\u76D8\uFF0C\u8BF7\u68C0\u67E5 .supervisor \u6587\u4EF6\u53CA\u7F51\u7EDC\u8FDE\u63A5\u3002"],n("unlock").disabled=!1,n("loginStatus").classList.remove("working"),v()}};n("refresh").onclick=async()=>{if(!d)return;let e=h;try{await d.refresh()}catch{e===h&&B({status:"offline"})}};n("export").onclick=()=>{if(!d||!s.counts||s.status==="offline"||E())return;let e=["Auto Download v0.10.0,Supervisor","Last sync UTC,"+new Date(s.updatedAt).toISOString(),"Last successful check UTC,"+new Date(s.checkedAt).toISOString(),"Metric,Count",...y.map(r=>r+","+s.counts[r])],t=URL.createObjectURL(new Blob(["\uFEFF"+e.join(`\r
+`)+`\r
+`],{type:"text/csv;charset=utf-8"})),o=document.createElement("a");o.href=t,o.download="Supervisor-summary-"+new Date().toISOString().slice(0,10)+".csv",document.body.append(o),o.click(),o.remove(),setTimeout(()=>URL.revokeObjectURL(t),3e4)};function D(){d&&(Date.now()-L>=M?k(["Locked after 20 minutes of inactivity.","\u7A7A\u95F2 20 \u5206\u949F\u540E\u5DF2\u9501\u5B9A\u3002"]):E()&&n("syncStatus").dataset.status!=="stale"&&q())}for(let e of["pointerdown","keydown","wheel"])document.addEventListener(e,()=>{D(),L=Date.now()},{passive:!0});for(let e of["dragover","drop"])window.addEventListener(e,t=>t.preventDefault());document.addEventListener("visibilitychange",D);window.addEventListener("pagehide",()=>k());setInterval(D,5e3);v();})();
+</script>
+</body>
+</html>
