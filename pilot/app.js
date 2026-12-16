@@ -26,7 +26,8 @@ const messages={
   missing:['Incomplete evidence or no PDF.','缺少凭证或没有 PDF 附件。'],
   bank:['Payment detail change detected. Refer to a supervisor.','检测到收款资料变更，请联系主管。'],
   payroll:['Payroll hold. Refer to a supervisor.','薪资暂缓。请联系主管。'],
-  scan:['Scan needs manual review. Eligible requests can use Express.','扫描件需要人工复核。三类申请可使用极速合并。'],
+  scan:['Compare the scanned pages with the originals.','请将扫描页与原件核对。'],
+  OCR:['Text recognition failed. Check the original and retry.','文字识别失败，请检查原件并重试。'],
   claim:['Receipt checks incomplete or failed.','收据核对未完成或存在差异。'],
   invoice:['Check the invoice and its supporting pages.','请核对发票及附页。'],
   ambiguous:['Document type or pages unclear.','文种或附件归属不明确。'],
@@ -60,7 +61,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
   await acquire('scanner-'+id);
   const vault=await openVault(key,id);
   const rows=vault.rows;
-  let busy=false,express=false,filter='all',limit=25,query='',status='',warning=false;
+  let busy=false,express=false,useOCR=false,filter='all',limit=25,query='',status='',warning=false;
   const live=sharingAvailable();
   const preference='ad-live-v1-'+id;
   let sharing=false, syncState='off', changedAt=null;
@@ -129,7 +130,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
     const visible=rows.filter(m=>
       (filter==='all'||filter==='pdf'&&m.files.length||filter==='express'&&m.files.some(f=>f.mode==='express')||
        filter==='review'&&(m.priorReview||['review','error'].includes(m.status))) &&
-      [m.subject,...m.labels,...m.files.map(f=>f.name)].join(' ').toLowerCase().includes(query.toLowerCase().trim()));
+      [m.subject,...m.labels,...m.files.map(f=>f.name),...(m.ocrPages||[]).map(p=>p.text)].join(' ').toLowerCase().includes(query.toLowerCase().trim()));
     $('count').textContent=visible.length;
     $('more').hidden=visible.length<=limit;
     const list=$('rows');list.replaceChildren();
@@ -147,6 +148,24 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
       row.innerHTML='<div class="letter"><h3>'+esc(m.subject||t('Untitled email','无主题邮件'))+'</h3><small>'+
         esc(m.labels.map(l=>labels[l]?t(...labels[l]):l).join(' · '))+' &nbsp; '+esc(date)+'</small>'+
         (reason?'<p>'+esc(reason)+'</p>':'')+(checks?'<div class="checks">'+checks+'</div>':'')+'</div><div>'+descriptor(m)+'</div>';
+      if(m.ocrPages?.length){
+        const detail=document.createElement('details');detail.className='ocrResult';
+        const title=document.createElement('summary');
+        title.textContent=t('OCR text · Check against original','OCR 文字 · 请核对原件');
+        detail.append(title);
+        for(const page of m.ocrPages){
+          const heading=document.createElement('b'),excerpt=document.createElement('pre');
+          heading.textContent=t('Page ','第 ')+page.page+t(' · Confidence ',' 页 · 识别置信度 ')+Math.round(page.confidence)+'%'+
+            (page.uncertain?t(' · Uncertain',' · 存疑'):'');
+          excerpt.textContent=page.text||t('No readable text.','未识别出可读文字。');
+          detail.append(heading,excerpt);
+        }
+        const foot=document.createElement('small');
+        foot.textContent=t('Local excerpts, up to 2,400 characters per page.','仅本机显示，每页最多 2,400 字。')+
+          (m.ocrSkipped?t(' OCR skipped ',' 未识别 ')+m.ocrSkipped+t(' further pages.',' 页。'):'');
+        detail.append(foot);
+        row.querySelector('.letter').append(detail);
+      }
       const actions=document.createElement('div');actions.className='actions';
       for(const file of m.files){
         const btn=document.createElement('button');
@@ -172,6 +191,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
   function setBusy(value){
     busy=value;
     for(const id of ['lang','lock','choose','express','export','forget'])$(id).disabled=busy;
+    $('ocr').disabled=busy||express;
     $('drop').classList.toggle('busy',busy);
     $('progress').hidden=!busy;
     if(!busy)lastTouch=Date.now();
@@ -192,7 +212,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
       if(batch.some(eligible)){
         $('progress').hidden=true;
         say(t('Preparing local tools. Your emails are waiting on this device.','正在准备本地处理工具，邮件留在本机等待处理。'));
-        try{run=await loader.prepare()}
+        try{run=await loader.prepare(useOCR&&!express)}
         catch{
           say(t('Nothing imported. Retry the tools above, then select your emails again.','本批尚未导入。请重试加载上方工具，然后重新选择邮件。'),true);
           return;
@@ -203,7 +223,9 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
         $('progress').value=i/batch.length;
         say(t('Processing email ','正在处理邮件 ')+(i+1)+' / '+batch.length);
         if(!eligible(file)){count.skipped++;continue}
-        const result=await ingest(file,express,vault,run);
+        const result=await ingest(file,express,vault,run,useOCR&&!express,page=>{
+          say(t('Reading scan · Email ','正在识别 · 邮件 ')+(i+1)+' / '+batch.length+t(' · Scan ',' · 扫描页 ')+page);
+        });
         count[result]++;
         drawStats();
       }
@@ -242,6 +264,10 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
         <div class="options">
           <label><span>${icon('bolt')}${t('Express merge','极速合并')}</span><input id="express" type="checkbox" role="switch"></label>
           <p>${t('Petty Cash, Employee Reimbursement and Cheque Request only. Combines attachments and the email without receipt or amount checks.','仅适用于零用金、员工报销和支票申请。按顺序合并附件和邮件，跳过收据及金额核验。')}</p>
+          <div class="ocrOption">
+            <label for="ocr"><span>${icon('file')}${t('On-device OCR','本机 OCR')}</span><input id="ocr" type="checkbox" role="switch" aria-describedby="ocrNote"></label>
+            <p id="ocrNote"></p>
+          </div>
           <div id="policy"></div>
         </div>
       </div>
@@ -249,7 +275,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
       <div class="card archive">
         <div class="row tools"><h2>${t('Email history','邮件记录')} <span id="count"></span></h2>
           <div class="spacer"></div>
-          <input type="search" id="search" placeholder="${t('Search subject or number','搜索主题或单号')}" aria-label="${t('Search','搜索')}">
+          <input type="search" id="search" placeholder="${t('Search mail, number or OCR','搜索主题、单号或 OCR 文字')}" aria-label="${t('Search','搜索')}">
           <select id="filter" aria-label="${t('Filter','筛选')}"><option value="all">${t('All emails','全部邮件')}</option>
           <option value="pdf">${t('With PDFs','已出件')}</option><option value="express">${t('Express only','仅极速')}</option>
           <option value="review">${t('Needs attention','待处理')}</option></select>
@@ -260,10 +286,14 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
       <div class="retention"><small>${t('Only this browser keeps the encrypted PDF archive and history. Clearing site data removes both. Export totals before ending the pilot. The workspace locks after 20 idle minutes.','加密 PDF 与历史只保存在此浏览器，清理站点数据会同时删除。评估结束前请导出汇总。空闲 20 分钟后自动锁定。')}</small><button id="forget">${t('Clear pilot data','清除试用数据')}</button></div>`;
     $('drop').after(loader.panel);
     function policy(){
+      $('ocr').checked=useOCR&&!express;
+      $('ocr').disabled=busy||express;
+      $('ocrNote').textContent=express?t('Express skips recognition. Turn it off for OCR.','极速模式跳过 OCR，关闭后可识别。'):
+        t('English and Simplified Chinese · Up to 8 scans per email. Check the text against the original.','英文及简体中文 · 每封最多识别 8 个扫描页，请与原件核对。');
       $('policy').className=express?'warning':'';
       $('policy').textContent=(express?t('Unverified copy. ','未核验副本。'):t('Standard checks on. ','已开启常规核对。'))+
         (screen.keys.length?t('Payroll screening uses readable text only.','仅对可读文字匹配薪资名单。'):t('No payroll list loaded.','未配置薪资名单。'))+
-        t(' No OCR.',' 不执行 OCR。');
+        (useOCR&&!express?t(' OCR text stays here.',' 识别文字仅留在本机。'):'');
     }
     if(live){
       $('share').onchange=e=>setSharing(e.target.checked);
@@ -271,7 +301,9 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
       paintSharing();
     }
     $('express').checked=express;
-    $('express').onchange=e=>{express=e.target.checked;policy()};policy();
+    $('express').onchange=e=>{express=e.target.checked;if(express)useOCR=false;policy()};
+    $('ocr').onchange=e=>{useOCR=!express&&e.target.checked;policy()};
+    policy();
     $('choose').onclick=()=>$('mail').click();
     $('mail').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';ingestBatch(files)};
     $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};

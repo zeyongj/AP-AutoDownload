@@ -14,12 +14,13 @@ import time
 import webbrowser
 from urllib.parse import quote
 from team import SUPERVISOR, Team
+from team_work import TeamError, TeamWorkspace
 
 from store import HERE, Trial, Problem, MAX, needs_review
 import graph_reader
 import i18n
 
-VERSION='0.10.1'
+VERSION='0.11.0'
 CLI_LANG=i18n.system_lang()
 
 
@@ -90,17 +91,25 @@ def has_ocr():
 
 
 def api(server,path,raw,headers):
-    t=server.trial
     team=getattr(server,'team',None)
     role=team.role(headers) if team else 'local'
     if team and not team.allowed(role,path):
         raise Problem('此操作需要主管权限。')
+    arg={} if path=='/import' else json.loads(raw)
+    if not isinstance(arg,dict):
+        raise Problem('无效输入。')
+    def handle():
+        return _operation(server,path,raw,headers,arg,team,role)
+    if team:
+        return server.workspace.run(team,role,path,raw,headers,arg,handle)
+    return handle()
+
+
+def _operation(server,path,raw,headers,arg,team,role):
+    t=server.trial
     if path=='/import':
         return t.import_mail(raw,ocr=headers.get('X-OCR')=='1',auto=headers.get('X-Auto')=='1',
                              express=headers.get('X-Express')=='1')
-    arg=json.loads(raw)
-    if not isinstance(arg,dict):
-        raise Problem('无效输入。')
     mid=arg.get('mid','')
     if path=='/info':
         return {'version':VERSION,'out':'' if team else str(t.out),'ocr':has_ocr(),
@@ -451,6 +460,7 @@ class Server(ThreadingHTTPServer):
     def __init__(self,trial,team=None,port=0):
         self.trial=trial
         self.team=team
+        self.workspace=TeamWorkspace(trial) if team else None
         self.key=secrets.token_urlsafe(40)
         self.lock=threading.RLock()
         self.reader=Reader()
@@ -524,7 +534,7 @@ class Local(BaseHTTPRequestHandler):
         s=self.server
         key=self.headers.get('X-AP-Key','')
         user=s.team.user(self.headers) if s.team else None
-        if s.team and (not user or not s.team.allowed(s.team.role(self.headers),self.path)):
+        if s.team and not user:
             return self.answer({},403)
         expected=s.team.key(user) if s.team else s.key
         if (s.stopping or self.headers.get_all('Host')!=[s.host] or
@@ -533,6 +543,10 @@ class Local(BaseHTTPRequestHandler):
                 len(self.headers.get_all('Content-Length',[]))!=1 or self.headers.get('Transfer-Encoding')):
             return self.answer({'error':i18n.tr('会话不可用，请通过启动窗口重新打开。',self.lang())},403)
         try:
+            if s.team and not s.team.allowed(s.team.role(self.headers),self.path):
+                with s.lock:
+                    s.workspace.denied(s.team.audit_id(user),s.team.role(self.headers),self.path)
+                return self.answer(dict(error='TEAM_FORBIDDEN'),403)
             size=int(self.headers.get('Content-Length','-1'))
             if not 0<=size<=(MAX if self.path=='/import' else 1_400_000):
                 raise Problem('请求或邮件超出限制。')
@@ -563,6 +577,8 @@ class Local(BaseHTTPRequestHandler):
             if self.path=='/download':
                 return self.download(*result)
             self.answer(result)
+        except TeamError as exc:
+            self.answer(dict(error=str(exc)),exc.status)
         except Problem as exc:
             self.answer(dict(error=str(exc)),400)
         except (BrokenPipeError,ConnectionResetError):

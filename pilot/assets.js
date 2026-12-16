@@ -3,7 +3,7 @@
 const CACHE = 'auto-download-scanner-assets-v1';
 
 export function assetURL(base, name, hash) {
-  if (!['engine', 'pdf'].includes(name) || !/^[a-f0-9]{64}$/.test(hash)) throw Error('Unknown component');
+  if (!['engine', 'pdf', 'ocr'].includes(name) || !/^[a-f0-9]{64}$/.test(hash)) throw Error('Unknown component');
   return new URL('./assets/' + name + '-' + hash + '.bin', base).href;
 }
 

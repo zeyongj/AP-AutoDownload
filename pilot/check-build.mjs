@@ -18,8 +18,8 @@ assert(Buffer.byteLength(html)<100000);
 assert(offline.includes("connect-src 'none';"));
 assert(!offline.includes('/api/totals'));
 const files=readdirSync(new URL('dist/assets/',import.meta.url));
-assert.equal(files.length,2);
-for(const name of ['engine','pdf']){
+assert.equal(files.length,3);
+for(const name of ['engine','pdf','ocr']){
   const file=files.find(f=>f.startsWith(name+'-'));
   const data=read('assets/'+file);
   const hash=digest(data,'hex');

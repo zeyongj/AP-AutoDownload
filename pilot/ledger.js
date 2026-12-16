@@ -27,7 +27,7 @@ export function stats(rows){
 
 export function csv(rows){
   const snapshot=stats(rows);
-  const result=['Auto Download v0.10.1,Single browser pilot','Export UTC,'+new Date().toISOString(),
+  const result=['Auto Download v0.11.0,Single browser pilot','Export UTC,'+new Date().toISOString(),
                 'Metric,Count',...Object.entries(snapshot).map(([k,v])=>k+','+v)];
   // Fixed labels only. Never include any value copied from a message.
   for(const k of ['PETTY_CASH','EMPLOYEE_REIMBURSEMENT','CHEQUE_REQUEST','INVOICE','STATEMENT','INQUIRY']){
@@ -107,22 +107,23 @@ function checkEvidence(rows,record){
   record.plans=fresh;
 }
 
-export async function ingest(file,express,vault,process){
+export async function ingest(file,express,vault,process,useOCR=false,onProgress){
   const {rows,save}=vault;
   const bytes=new Uint8Array(await file.arrayBuffer());
   const hash=await digest(bytes);
   const old=rows.find(m=>m.hash===hash);
   const retry=old && !old.files.length && (old.status==='error' ||
+    (useOCR && !express && !old.ocrAttempt && ['scan','claim'].includes(old.reason)) ||
     (express && !old.expressAttempt && ['claim','scan','missing','ambiguous'].includes(old.reason)));
   if(old&&!retry){
     await save({...old,skips:old.skips+1});
     return 'duplicate';
   }
   const meta={id:old?.id||uid(),hash,at:old?.at||Date.now(),skips:old?.skips||0,
-              expressAttempt:express,labels:[],files:[],subject:'',checks:null};
+              expressAttempt:express||!!old?.expressAttempt,ocrAttempt:(useOCR&&!express)||!!old?.ocrAttempt,labels:[],files:[],subject:'',checks:null};
   let record,outputs;
   try{
-    const data=await process(bytes,express,r=>checkEvidence(rows,r));
+    const data=await process(bytes,express,r=>checkEvidence(rows,r),onProgress);
     outputs=data.outputs;
     delete data.outputs;
     const files=outputs.map(({mode,number,identity,evidence,pages,label},i)=>{
@@ -131,6 +132,10 @@ export async function ingest(file,express,vault,process){
       return {id:uid(),name,mode,identity,evidence,pages,downloads:0};
     });
     record={...meta,...data,files};
+    if(old?.ocrPages?.length&&!record.ocrPages?.length){
+      record.ocrPages=old.ocrPages;
+      record.ocrSkipped=old.ocrSkipped;
+    }
     // Producing a copy never resolves the earlier control exception.
     if(old?.status==='review' && files.some(isExpress)){
       record.priorReview=true;

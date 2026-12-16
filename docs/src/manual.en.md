@@ -18,7 +18,7 @@
 
 The **test** folder is beside app.py. Use separate **--out** and **--state** paths for training and live data. Changing only the output folder preserves the ledger.
 
-**Private team pilot.** Sign in to the approved internal site. Both roles can refresh the shared dashboard and view active mail, attachments, history and PDFs. Only supervisors can edit the list, release holds or file manually. Mailbox access and samples are disabled.
+**Private team pilot.** Use the approved internal site. Staff share mail, PDFs and a live review queue. Only supervisors can edit the list, release holds, file manually or export audit events. See the final page for handoffs.
 
 ## Try the examples
 
@@ -53,7 +53,7 @@ Use **Download unverified PDF** to examine the copy. Express skips OCR and all t
 Use a regular Chrome or Edge profile. Each access file grants its own role to anyone holding a copy. Deliver them separately.
 
 1. Open **https://zeyongj.github.io/AP-AutoDownload/pilot/** and choose your **.scanner** file right away. Browse history during the download. The first import loads PDF tools. If interrupted, reconnect and retry. Practise in a separate profile with sharing off.
-2. Enable **Share totals** to send 12 counts, including earlier activity. Email, documents, names and amounts stay local. Scans have no OCR. Refer holds separately.
+2. Enable **Share totals** to send 12 counts, including earlier activity. Email, documents, names and amounts stay local. OCR is optional. Refer holds separately.
 3. Open **https://zeyongj.github.io/AP-AutoDownload/supervisor/** with the **.supervisor** file. The visible dashboard checks every 10 seconds. Export the latest summary CSV.
 4. Lock before leaving. Turning off sharing keeps the last snapshot. Clearing site data can erase local records.
 
@@ -147,3 +147,27 @@ With IT approval, choose an interval of 5, 10, 15, 30 or 60 minutes. Confirm con
 **History** shows recent local activity. Record unresolved items before exiting. Click **Exit** and confirm. Closing just the tab can leave the program running. On normal exit, the app removes temporary mail copies and retains PDFs, settings and the local ledger.
 
 The email queue belongs to the current session. The payroll review list stays in the local ledger. To see original pages again, import the same .eml and choose **Re-analyze** if needed. Keep original emails under your organization's retention policy. Send installation or access problems to IT without sharing the session link or financial documents.
+
+---
+
+## Hand off work on the private site
+
+Everyone in one workspace can see its active mail, attachments, shared ledger and archived PDFs. Use a separate workspace for each team that needs restricted access.
+
+1. Open **Dashboard** to see cumulative emails, PDFs and pages. **Active reviews** counts open tasks. A case can be both assigned and on hold. Avoid adding these counts together.
+2. In **Queue**, choose **Unassigned** and select **Claim**. Select **Mine** to return. Release a task to hand it back. If a colleague changed the case first, refresh and read the new state before trying again.
+3. A supervisor can assign work, resolve a review with a reason or reopen it. Resolve only after checking the evidence. A review decision cannot clear a payroll hold, repair a PDF or authorize payment.
+4. The visible dashboard, queue and audit log check for changes every five seconds when idle. Close any dialog to resume updates. If disconnected, reconnect and refresh before making a decision.
+5. After a restart, reimport the same original EML if source pages are unavailable. Choose **Re-analyze** as needed. Keep the original EML under your organization's retention policy.
+
+## Trace a decision
+
+Supervisors can filter **Audit log** by operator ID, record reference, action or result and export a filtered CSV. Times are UTC. Keep exports private. A download records a request and cannot prove the file was saved.
+
+## Read a scan in the external Scanner
+
+1. Leave **Express merge** off. Turn on **On-device OCR** before import. The first use downloads about 6.1 MB of extra components. Recognition runs in this browser.
+2. Import the EML. Up to eight pages with little readable text per email are eligible for English and Simplified Chinese recognition. Reimport the original to retry a review case without a PDF.
+3. In **Email history**, expand **OCR text**. Check names, amounts and page coverage against the originals. Search uses local excerpts of up to 2,400 characters per page. A high confidence score can still hide an error.
+
+> Scans stay in review. OCR text is excluded from both shared totals and the summary CSV. This setting starts off on each reload.

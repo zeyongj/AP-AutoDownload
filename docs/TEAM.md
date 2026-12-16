@@ -2,6 +2,8 @@
 
 [中文说明](#zh) · [Local setup](../README.md) · [本机启动](../README.zh-CN.md)
 
+[Dashboard / 仪表盘](team110-dashboard.png) · [Review queue / 复核队列](team110-queue.png) · [Audit log / 审计日志](team110-audit.png) · Fictional cases / 虚构示例
+
 ## Choose the workspace
 
 | Mode | Where work happens | What persists |
@@ -20,7 +22,19 @@ The release includes code for a private pilot. It does not deploy a live service
 | `scanner` | Import EML, review pages, check receipts, place holds, reanalyze, view shared totals and history, preview and download archived PDFs. |
 | `supervisor` | All operations available to a scanner, plus access to and editing of the payroll review list, release of holds and manual PDF publication. |
 
-To see another operator’s latest imports into the same team service, open **Dashboard** and click **Refresh shared workspace**. Totals cover the whole workspace. Updates are manual.
+## Work together
+
+1. Use **Dashboard** for whole-workspace totals. While visible, the dashboard, review queue and supervisor audit view check every five seconds. A slow import, open dialog, background tab or interrupted connection can delay updates. Check the status before deciding.
+2. Filter for open items and claim a task. The owner uses the pseudonym shown on their team page. Filter to your tasks to continue. Release a task to return it to the pool. A supervisor can assign it to a member or reassign it when someone is away. If a record changed, refresh and check its new state before retrying.
+3. Inspect the original, compare receipts and use the hold workflow where appropriate. Manual holds and payroll exceptions can overlap claimed work. Do not sum held and claimed counts. Releasing ownership only changes who can work on the item. Payroll release has a separate control.
+4. Only supervisors can close or reopen tasks. Choose a reason after reviewing evidence. An open payroll hold or unresolved output conflict must be handled separately first. Closing a task changes follow-up status only. It cannot change a document, clear a payroll restriction, create a PDF, approve a payment or post an entry.
+5. Tasks, decisions, audit events and completed PDFs survive restart. Subjects and previews depend on the live session. If a source is missing, locate and import the exact original EML again. Re-analyze for source pages if needed. A re-saved or forwarded copy may be a different record.
+
+## Supervisor audit
+
+Filter by action, result, record reference or operator pseudonym. Export matching events to CSV. Each export request is logged. UTC timestamps, sequence numbers, roles, operator and target aliases, reference prefixes, outcomes and controlled reasons support reconciliation. A download event cannot prove that an operator saved or opened the file.
+
+The private host stores queue and audit tables in the existing SQLite ledger. Take a consistent backup of the state and PDF directories before first start. The app prevents ordinary updates and deletions to the event table. A database administrator can still change the database. Restrict exports and place periodic backups under separate administrative control. Gateway logs handle unsuccessful sign-in attempts. Upgrades import eligible older exceptions without inventing past events.
 
 **For counts alone**, the [external Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) can enable **Share totals** in one designated browser profile. The [external Supervisor dashboard](https://zeyongj.github.io/AP-AutoDownload/supervisor/) checks for updated totals every 10 seconds while visible. Its access file grants no team service permissions, document access or authority to release a hold. Sharing is off by default. Turning it off leaves the last shared snapshot in place. See the [pilot guide](../pilot/README.md) for setup and retention.
 
@@ -77,7 +91,19 @@ The process listens only on `127.0.0.1`. Port 8765 is the default. Do not expose
 | `scanner` 扫描员 | 导入 EML、查看原页、核对收据、暂缓、重新分析、查阅仪表盘及历史记录、预览和下载已归档 PDF。 |
 | `supervisor` 主管 | 包含扫描员权限，另可管理薪资复核名单、解除暂缓及手动生成 PDF。 |
 
-主管在仪表盘点击 **Refresh shared workspace** 可查看同一团队服务的最新导入结果。数据按工作区汇总，需要手动刷新。
+### 多人复核
+
+1. 在前台打开仪表盘、复核队列或主管审计页，每 5 秒检查最新变更。后台标签、对话框、网络中断或耗时任务可推迟更新。操作前请核对上次检查时间。
+2. 选择未领取任务并领取，按“我的”筛选继续处理。人员使用页面上的化名标识。归还后其他人可以领取。主管可指派或重新分配。遇到版本冲突时先刷新并核对最新状态。
+3. 查看原页及收据。已领取任务也可能处于暂缓状态，不能将两类计数相加。归还任务只释放归属。薪资暂缓必须单独办理解除。
+4. 主管复核后按原因办结，必要时可以重开。薪资暂缓及未解决的归档冲突须先另行处理。办结只更新跟进状态，不能代替出件、入账或付款审批。
+5. 重启后任务、处理决定、审计记录及成品仍保留。邮件主题和原页预览依赖当前会话。如原件不可用，请重新导入完全相同的原始 EML，必要时重新分析。转发或另存的新副本可能形成新记录。
+
+### 主管审计
+
+按操作、结果、关联编号或人员化名查询，导出对应 CSV。记录含 UTC 时间、序号、角色、操作员及目标化名、关联编号前缀、结果及规定原因。系统记录导出请求。下载记录不能证明文件已在用户电脑上保存或打开。
+
+团队首次启动前请一致地备份台账及归档。新表与原台账保存在同一 SQLite 数据库中，应用限制对审计行的修改和删除。有数据库管理权限的人仍可影响记录。请限制导出文件权限，并将备份交由独立人员按制度留存。认证失败由身份网关记录。升级可载入既有异常，不补造升级前的操作记录。
 
 **只需查看统计时**，可在指定浏览器用户配置中打开[外网扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/)，选择原 `.scanner` 文件并开启 **Share totals**。主管使用独立的 `.supervisor` 文件进入[外网主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/)，页面在前台每 10 秒检查一次更新。共享默认关闭，只发送 12 项计数。关闭共享后仍保留最后一份汇总。外网主管文件不能用于登录内网服务、查阅邮件或解除暂缓。详见[试用与交接说明](../pilot/README.md#zh)。
 

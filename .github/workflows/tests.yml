@@ -46,3 +46,4 @@ jobs:
           npm ci --ignore-scripts
           npm run build -- "$RUNNER_TEMP/QA.scanner" https://service.example/api/totals https://app.example/pilot/
           node check-build.mjs
+          node --test ocr-test.mjs

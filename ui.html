@@ -232,6 +232,72 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
  #evidenceImage{height:40vh}
  .evidencePane label{width:100%}
 }
+
+/* Private workspace */
+.teamBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 15px;color:var(--muted);font-size:12px;margin:-12px 0 22px;padding-bottom:13px;border-bottom:1px solid var(--line)}
+.teamBar .operator{display:flex;align-items:center;gap:8px;font-weight:600;color:#344e6f}
+.teamBar .operator code,.actor{font:12px ui-monospace,Menlo,Consolas,monospace}
+#sessionRefresh{gap:7px;padding:6px 11px;margin:0;min-height:34px;font-size:12px}
+#sessionRefresh .ico{width:16px;height:16px}
+#liveState{margin-left:auto;display:inline-flex;align-items:center;gap:7px}
+#liveState:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#7c8da2;flex:none}
+#liveState[data-state=live]{color:#08604b}
+#liveState[data-state=live]:before{background:#0d9269}
+#liveState[data-state=offline]{color:#973f21}
+#liveState[data-state=offline]:before{background:#c55927}
+#queueBadge{margin-left:auto;background:#ffffff18;color:#ffe5aa;border-radius:7px;padding:0 6px;font-size:12px}
+.teamCounts{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin-bottom:17px}
+.teamCounts button{min-width:110px;justify-content:space-between;text-align:left;gap:12px;padding:10px 15px;flex:1;color:#435978;font-size:13px}
+.teamCounts button[aria-pressed=true]{border-color:#86aae9;background:#eaf2ff;color:#134898;box-shadow:inset 0 0 0 1px #a1bdef}
+.teamCounts button b{font-size:19px;line-height:1.25}
+.teamCounts button[data-filter=held] b{color:#995409}
+.teamFilters{gap:10px;display:flex;align-items:center;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--line)}
+.teamFilters label{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px}
+.teamFilters .search{flex:1;min-width:190px}
+.teamFilters input,.teamFilters select{max-width:100%;font-size:13px;border-radius:7px;border:1px solid #ccd8e8;background:white;padding:8px 10px;color:var(--ink)}
+.teamFilters input{width:100%;min-width:0}
+.teamFilters .search{position:relative}.teamFilters .search .ico{position:absolute;left:11px;pointer-events:none}
+.teamFilters .search input{padding-left:36px}
+.teamGrid{display:grid;grid-template-columns:minmax(130px,1.7fr) minmax(130px,1.1fr) minmax(145px,1fr) auto;gap:8px 18px;align-items:center;padding:16px 20px}
+.teamGrid+.teamGrid{border-top:1px solid #e8edf5}
+.teamGrid h3{font-size:14px;line-height:1.4;overflow-wrap:anywhere;margin-bottom:4px}
+.teamGrid small,.teamGrid code{display:block;overflow-wrap:anywhere}
+.teamGrid .group{gap:6px;justify-content:flex-end}
+.teamGrid .group button{padding:6px 10px;font-size:12px;min-height:35px}
+.teamGrid .tags{display:flex;flex-wrap:wrap;gap:5px}
+.teamPager{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:12px 20px;border-top:1px solid var(--line)}
+.teamPager small{margin-right:auto}
+.teamHint{margin:13px 1px;font-size:13px;color:var(--muted)}
+#audit th{white-space:nowrap}
+#audit td small{display:block}
+#audit .tag{font-size:12px}
+#audit table{min-width:780px}
+#audit tbody tr:hover,.teamGrid:hover{background:#f8faff}
+.teamGrid button:focus-visible{outline-offset:1px}
+#queueSummary{padding:16px 20px;margin:17px 0 0}
+#queueSummary .teamCounts{margin:10px 0 0}
+#queueSummary .row{gap:4px}
+#queueSummary button.subtle{font-size:13px}
+@media(max-width:1240px){
+ .teamGrid{grid-template-columns:1.3fr 1fr 1fr}
+ .teamGrid .group{grid-column:1/-1;justify-content:flex-start}
+}
+@media(max-width:960px){.teamBar{margin:0 0 14px}.teamBar .operator{margin-right:auto}}
+@media(max-width:760px){
+ .teamBar{gap:7px 13px}.teamBar .operator span{display:none}#liveState{order:3;width:100%}
+ .teamGrid{padding:14px;grid-template-columns:minmax(0,1fr) auto;gap:9px}
+ .teamGrid>:first-child{grid-column:1/-1}
+ .teamGrid .group button,.teamFilters select,.teamFilters input{min-height:42px}
+ .teamFilters{padding:12px;align-items:stretch}.teamFilters .search{min-width:100%}
+ .teamFilters label:not(.search){flex:1;flex-wrap:wrap;gap:4px;min-width:120px}
+ .teamFilters select{width:100%}
+ .teamCounts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .teamCounts button{min-width:0;gap:5px;padding:8px 10px}
+ .teamPager{padding:10px 12px;gap:5px;flex-wrap:wrap}
+ .teamPager button{padding:7px 11px}
+ #queueSummary{padding:14px}
+ #queueBadge{margin-left:0}
+}
 </style>
 </head>
 <body>
@@ -240,10 +306,12 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
  <nav aria-label="Main">
   <button data-route="dashboard"><i data-icon="dashboard"></i><span data-i18n="dashboard"></span></button>
   <button data-route="start"><i data-icon="import"></i><span data-i18n="navImport"></span></button>
+  <button data-route="teamQueue" hidden><i data-icon="tasks"></i><span data-i18n="queueShort"></span><b id="queueBadge" hidden></b></button>
   <button data-route="results"><i data-icon="review"></i><span data-i18n="navReview"></span><b id="badge" hidden></b></button>
   <button data-route="library"><i data-icon="folder"></i><span data-i18n="library"></span></button>
   <button data-route="history"><i data-icon="history"></i><span data-i18n="navHistory"></span></button>
   <button data-route="roster"><i data-icon="people"></i><span data-i18n="navRoster"></span></button>
+  <button data-route="audit" hidden><i data-icon="audit"></i><span data-i18n="auditLog"></span></button>
   <button data-route="graph"><i data-icon="ms"></i>Microsoft 365</button>
  </nav>
  <div class="railbottom">
@@ -253,7 +321,46 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
 </header>
 <main>
 <div id="alerts" role="alert" class="banner"></div>
-<button id="sessionRefresh" hidden onclick="run(t('checking'),reloadWorkspace)" data-i18n="reloadTeam"></button>
+<div class="teamBar" id="teamBar" hidden>
+ <div class="operator"><i data-icon="people"></i><span data-i18n="teamWorkspace"></span><code id="teamIdentity"></code></div>
+ <span id="liveState"></span>
+ <button id="sessionRefresh" type="button" onclick="run(t('syncTeam'),reloadWorkspace)"><i data-icon="refresh"></i><span data-i18n="reloadTeam"></span></button>
+</div>
+<section id="teamQueue" hidden>
+ <div class="toolbar">
+  <div><h1 data-i18n="reviewQueue"></h1><p class="subtitle" data-i18n="queueLead"></p></div>
+  <button onclick="go('start')"><i data-icon="import"></i><span data-i18n="navImport"></span></button>
+ </div>
+ <div class="teamCounts" id="queueCounts"></div>
+ <div class="panel">
+  <div class="teamFilters">
+   <label class="search"><i data-icon="search"></i><input id="queueSearch" type="search" maxlength="100" autocomplete="off" data-i18n-ph="queueSearch" data-i18n-aria="queueSearch"></label>
+   <label><span data-i18n="queueScope"></span><select id="queueStatus"></select></label>
+  </div>
+  <div id="queueRows"></div>
+  <div id="queuePager" class="teamPager"></div>
+ </div>
+ <p class="teamHint" data-i18n="queueNote"></p>
+</section>
+<section id="audit" hidden>
+ <div class="toolbar">
+  <div><h1 data-i18n="auditLog"></h1><p class="subtitle" data-i18n="auditLead"></p></div>
+  <button id="auditExport"><i data-icon="download"></i><span data-i18n="auditCsv"></span></button>
+ </div>
+ <div class="panel">
+  <div class="teamFilters">
+   <label class="search"><i data-icon="search"></i><input id="auditSearch" type="search" maxlength="100" autocomplete="off" data-i18n-ph="auditSearch" data-i18n-aria="auditSearch"></label>
+   <label><span data-i18n="thAction"></span><select id="auditAction"></select></label>
+   <label><span data-i18n="auditOutcome"></span><select id="auditResult"></select></label>
+  </div>
+  <div class="scroller"><table>
+   <thead><tr><th data-i18n="auditTime"></th><th data-i18n="auditActor"></th><th data-i18n="thAction"></th><th data-i18n="auditReference"></th><th data-i18n="auditOutcome"></th></tr></thead>
+   <tbody id="auditRows"></tbody>
+  </table></div>
+  <div id="auditPager" class="teamPager"></div>
+ </div>
+ <p class="teamHint" data-i18n="auditNote"></p>
+</section>
 <section id="roster" hidden>
  <div class="sectionTitle"><h1 data-i18n="navRoster"></h1><p data-i18n="rosterSub" class="subtitle"></p></div>
  <div class="hero">
@@ -276,6 +383,11 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
    </div>
  </div>
  <div id="stats" class="stats" aria-live="polite"></div>
+ <div class="panel" id="queueSummary" hidden>
+  <div class="row"><h2 data-i18n="reviewQueue"></h2><button class="subtle" onclick="openQueue()"><span data-i18n="queueViewList"></span><i data-icon="arrow"></i></button></div>
+  <div class="teamCounts" id="queueSummaryCounts"></div>
+  <p class="teamHint" data-i18n="teamReviewHint"></p>
+ </div>
  <div class="notice amber" id="expressTotals" hidden></div>
  <div id="claimTotals" class="panel" hidden></div>
  <div id="verification" class="notice amber" hidden></div>
@@ -335,7 +447,7 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
 <div class="policies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 4 5v7c0 5 8 10 8 10s8-5 8-10V5zM8 11l3 3 5-5"/></svg><span data-i18n="policy"></span></div>
 </section>
 <section id="results" hidden>
-<div class="toolbar"><div><h1 data-i18n="navReview"></h1><p class="muted" id="counts"></p></div><div class="group"><button onclick="folder()" data-i18n="openPdfFolder"></button><button class="primary" onclick="go('start')" data-i18n="importMore"></button></div></div>
+<div class="toolbar"><div><h1 data-i18n="navReview"></h1><p class="muted" id="counts"></p></div><div class="group"><button id="toQueue" hidden onclick="go('teamQueue')" data-i18n="queueViewList"></button><button onclick="folder()" data-i18n="openPdfFolder"></button><button class="primary" onclick="go('start')" data-i18n="importMore"></button></div></div>
 <div class="work"><div class="list"><div class="listtop"><input type="search" id="q" data-i18n-ph="searchPh" data-i18n-aria="searchAria" oninput="pickFilter()"><div class="line"><button id="all" onclick="filter(false)"></button><button id="need" onclick="filter(true)"></button><button id="claimFilter" data-i18n="claimFilter" onclick="showClaims()"></button></div></div><div class="scroll" id="letters"></div></div><div class="detail" id="detail"></div></div>
 </section>
 <section id="history" hidden><div class="toolbar"><div><h1 data-i18n="navHistory"></h1><p class="subtitle" id="totals"></p></div><button onclick="folder()" data-i18n="openFolder"></button></div><div class="panel scroller" id="events"></div></section>
@@ -362,6 +474,89 @@ if(key&&!gatewaySession){sessionStorage.setItem('auto-download',key);history.rep
 // 界面文字 / UI strings. {0} {1} are filled in by t().
 const I18N={
 zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导入邮件',navReview:'复核工作台',navHistory:'处理记录',statusLocal:'本机运行 · 只读',exit:'退出',langSwitch:'EN',switchLanguage:'切换至英文',
+ teamWorkspace:"共享工作区",
+ teamDashboard:"团队处理情况与共享归档",
+ teamMail:"会话邮件",
+ teamDisconnected:"无法连接团队服务。请检查网络并刷新。",
+ teamChecking:"正在检查更新…",
+ teamLive:"每 5 秒自动刷新",
+ teamStale:"连接中断，当前数据可能已过期。",
+ teamRetry:"连接中断，正在重试…",
+ checkedTeam:"上次检查 {0}",
+ syncTeam:"正在刷新共享工作区",
+ teamPrivate:"内网团队工作区",
+ teamReading:"正在读取共享记录",
+ teamProcessing:"内网服务正在处理第 {0} 封，共 {1} 封",
+ teamStart:"导入共享工作区",
+ teamCounts:"本次会话 {0} 封邮件 · {1} 份 PDF · {2} 封核对异常",
+ teamHistory:"{0} 封原信、{1} 份归档 PDF，显示最近 250 条记录。",
+ teamLibrary:"预览和下载共享归档中已验证的 PDF。",
+ teamEmpty:"没有匹配的记录",
+ reviewQueue:"复核队列",
+ queueShort:"队列",
+ queueLead:"领取后开始处理。主管可分配和办结复核事项。",
+ queueSearch:"搜索主题或编号",
+ queueScope:"显示",
+ queueNote:"暂缓数与其他计数可能重叠。办结复核不代表批准付款。重启后需重新导入原始邮件才能查阅凭证。",
+ teamAcross:"含以往会话",
+ queueOpen:"待领取",
+ queueActive:"待办复核",
+ queueClaimed:"已分配",
+ queueMine:"我的待办",
+ queueHeld:"已暂缓",
+ queueClosed:"已办结",
+ queueAll:"全部记录",
+ queueOwner:"负责人",
+ queueView:"查看原信",
+ queueViewList:"查看队列",
+ queueTake:"领取",
+ queueRelease:"取消分配",
+ queueResolve:"办结",
+ queueReopen:"重新开启",
+ queueAssign:"分配",
+ queueAssignTo:"分配给团队成员",
+ queueReimport:"重新导入",
+ queueUnavailable:"需要原信",
+ queueNeeded:"请导入编号为 {0} 的原始邮件以查阅凭证。会话结束后团队仍保留任务。",
+ queueResolveHint:"请先查阅凭证，再办结任务。此操作不会解除薪资暂缓，也不会生成 PDF 或批准付款。",
+ queueReleaseHint:"取消分配后，其他成员即可领取此任务。",
+ queueReopenHint:"将此项复核退回待办队列。",
+ queueReason:"办结原因",
+ queueSelect:"请选择办结原因",
+ teamSaved:"复核队列已更新。",
+ teamSelf:"你",
+ teamScannerRole:"扫描员",
+ teamSupervisorRole:"主管",
+ teamFlagged:"核对异常",
+ teamReviewHint:"主管办结前，复核任务会保留在队列中。下方另列邮件核对结果。",
+ teamChanged:"其他成员已更新此项，请刷新并核对最新版本后再试。",
+ teamAssigned:"此任务由其他成员负责。请联系负责人取消分配，或请主管协调。",
+ teamClosed:"请先由主管重新开启任务，再进行修改。",
+ teamPayroll:"请先完成薪资复核，再办结此任务。",
+ teamBlocked:"尚有凭证冲突或文件完整性问题。请先核对原始凭证。",
+ teamForbidden:"你的角色无权执行此项操作。",
+ teamInvalid:"请检查所选内容后再试。",
+ teamMissing:"当前记录不可用。请刷新工作区并核对原始邮件。",
+ teamExportFailed:"未能完整导出。请刷新后重试。",
+ auditLog:"操作审计",
+ auditLead:"主管可见 · UTC 时间及操作员代号",
+ auditCsv:"导出筛选结果",
+ auditSearch:"搜索操作员代号或编号",
+ auditTime:"时间（UTC）",
+ auditActor:"操作员",
+ auditReference:"编号",
+ auditOutcome:"结果",
+ auditAll:"全部操作",
+ auditAny:"全部结果",
+ auditNote:"操作员以代号标识。导出包含开始时所有匹配记录，请将 CSV 保存至获准位置。",
+ auditExporting:"正在生成筛选后的审计记录",
+ auditExported:"已发起下载，共 {0} 条审计记录。",
+ auditOk:"完成",
+ auditDenied:"拒绝",
+ auditConflict:"冲突",
+ auditFailed:"失败",
+ teamRange:"第 {0}–{1} 条，共 {2} 条",
+ teamEmailDetails:"已归档 PDF",
  expressTitle:"极速合并 · 未核验",
  expressSub:"仅适用于导入的零用金、员工报销和支票申请 EML。按附件顺序合并 PDF 和图片，最后附上原信。跳过 OCR 和收据核对，仅可读文字用于匹配名单。薪资暂缓仍有效。",
  expressLabel:"极速 · 未核验",
@@ -494,6 +689,89 @@ zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导�
  exitTitle:'退出本地试用',exitBody:'程序将清理本次会话的临时邮件和附件，保留试用 PDF 和本机处理记录。关闭网页本身不会立即结束程序。',confirmExit:'确认退出',cancel:'取消',exited:'已退出本地试用',canClose:'可以关闭此页面。',checking:'检查本机环境',sep:'、',
  labels:{ATTACHMENT:'附件',PETTY_CASH:'零用金',EMPLOYEE_REIMBURSEMENT:'员工报销',CHEQUE_REQUEST:'支票申请',INVOICE:'发票',QUOTE:'报价','SERVICE ORDER':'工单',STATEMENT:'对账单',INQUIRY:'付款查询',UNKNOWN:'未识别',CREDIT:'贷项',NOTICE:'通知',FLYER:'宣传单',VOICE:'语音','PRO FORMA':'形式发票',RECEIPT:'收据','PURCHASE ORDER':'采购单'}},
 en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImport:'Import email',navReview:'Review',navHistory:'History',statusLocal:'Local · Read-only',exit:'Exit',langSwitch:'中文',switchLanguage:'Switch to Chinese',
+ teamWorkspace:"Shared workspace",
+ teamDashboard:"Team activity and shared archive",
+ teamMail:"Session mail",
+ teamDisconnected:"Cannot reach the team service. Check your connection and refresh.",
+ teamChecking:"Checking for updates…",
+ teamLive:"Auto-refresh every 5 s",
+ teamStale:"Connection lost. Showing earlier data.",
+ teamRetry:"Connection lost. Retrying…",
+ checkedTeam:"Last check {0}",
+ syncTeam:"Refreshing shared workspace",
+ teamPrivate:"Private team workspace",
+ teamReading:"Loading shared records",
+ teamProcessing:"Processing email {0} of {1} on the team server",
+ teamStart:"Import into the shared workspace",
+ teamCounts:"{0} emails in this session · {1} PDFs · {2} flagged by checks",
+ teamHistory:"{0} distinct emails and {1} archived PDFs. Latest 250 events.",
+ teamLibrary:"Preview and download verified PDFs from the shared archive.",
+ teamEmpty:"No matching items",
+ reviewQueue:"Review queue",
+ queueShort:"Queue",
+ queueLead:"Claim an item to work on it. Supervisors can assign and close reviews.",
+ queueSearch:"Search subject or reference",
+ queueScope:"Show",
+ queueNote:"Holds can overlap with other counts. Closing a review does not approve payment. After a restart, import the original EML again to see the evidence.",
+ teamAcross:"Across all sessions",
+ queueOpen:"Unassigned",
+ queueActive:"Active reviews",
+ queueClaimed:"Assigned",
+ queueMine:"Mine",
+ queueHeld:"On hold",
+ queueClosed:"Resolved",
+ queueAll:"All reviews",
+ queueOwner:"Owner",
+ queueView:"Open email",
+ queueViewList:"View queue",
+ queueTake:"Claim",
+ queueRelease:"Unassign",
+ queueResolve:"Resolve",
+ queueReopen:"Reopen",
+ queueAssign:"Assign",
+ queueAssignTo:"Assign to a team member",
+ queueReimport:"Reimport EML",
+ queueUnavailable:"Original needed",
+ queueNeeded:"Import the original EML to inspect reference {0}. The team keeps the task after the session ends.",
+ queueResolveHint:"Close this task only after reviewing the evidence. This action will not release a payroll hold, create a PDF or authorize a payment.",
+ queueReleaseHint:"Return this task to the unassigned list so another operator can claim it.",
+ queueReopenHint:"Return this review to the active queue.",
+ queueReason:"Resolution reason",
+ queueSelect:"Select a reason",
+ teamSaved:"Queue updated.",
+ teamSelf:"You",
+ teamScannerRole:"Scanner",
+ teamSupervisorRole:"Supervisor",
+ teamFlagged:"Flagged by checks",
+ teamReviewHint:"Review tasks stay active until a supervisor resolves them. Email checks are shown separately.",
+ teamChanged:"Another team member changed this item. Refresh and review the latest version before trying again.",
+ teamAssigned:"This task belongs to another operator. Ask the owner to unassign it or contact a supervisor.",
+ teamClosed:"A supervisor must reopen the task before it can be edited.",
+ teamPayroll:"Complete the payroll review before closing this task.",
+ teamBlocked:"An evidence conflict or a file integrity check is still open. Verify the source documents first.",
+ teamForbidden:"Your role cannot perform this action.",
+ teamInvalid:"Check your selection and try again.",
+ teamMissing:"This item is unavailable. Refresh the workspace and check the original EML.",
+ teamExportFailed:"Could not complete the export. Refresh and try again.",
+ auditLog:"Audit log",
+ auditLead:"Supervisor access · UTC timestamps and operator IDs",
+ auditCsv:"Export filtered CSV",
+ auditSearch:"Search operator ID or reference",
+ auditTime:"Time (UTC)",
+ auditActor:"Operator",
+ auditReference:"Reference",
+ auditOutcome:"Result",
+ auditAll:"All actions",
+ auditAny:"All results",
+ auditNote:"Operator IDs are pseudonyms. Export includes all matching rows at the start of the export. Keep the CSV in approved storage.",
+ auditExporting:"Preparing the filtered audit log",
+ auditExported:"Downloaded {0} audit entries.",
+ auditOk:"Completed",
+ auditDenied:"Denied",
+ auditConflict:"Conflict",
+ auditFailed:"Failed",
+ teamRange:"{0}–{1} of {2} entries",
+ teamEmailDetails:"Archived PDFs",
  expressTitle:"Express merge · Unverified",
  expressSub:"For imported petty cash, reimbursement and cheque request EMLs. Combine PDFs and images in attachment order, then append the email. Skip OCR and receipt checks. Name screening uses readable text only. Payroll holds still apply.",
  expressLabel:"Express · Unverified",
@@ -648,19 +926,31 @@ let claimsOnly=false;
 let conf={}, mails=[], selected=0,only=false,loading=false, current='dashboard',editIndex=0;
 const opts=()=>({auto:$('auto').checked,ocr:$('ocr').checked});
 async function call(path,data={},binary=false){
- const resp=await fetch('/'+path,{method:'POST',cache:'no-store',headers:{'X-AP-Key':key||'','X-Lang':lang,'Content-Type':binary?'message/rfc822':'application/json','X-Auto':opts().auto?'1':'0','X-OCR':opts().ocr?'1':'0','X-Express':binary&&opts().auto&&$('express').checked?'1':'0'},body:binary?data:JSON.stringify(data)});
- const obj=await resp.json();if(!resp.ok||obj.error)throw Error(obj.error||t('restart'));return obj
+ if(shared()&&['reopen','hold','claim-check','claim-publish','publish','release-hold'].includes(path)){
+  const report=mails.find(m=>m.mid===data.mid);
+  data={...data,teamVersion:report?.teamVersion}
+ }
+ const timed=shared()&&['team-status','dashboard','queue','audit'].includes(path);
+ const resp=await fetch('/'+path,{method:'POST',cache:'no-store',signal:timed&&AbortSignal.timeout?AbortSignal.timeout(15000):undefined,headers:{'X-AP-Key':key||'','X-Lang':lang,'Content-Type':binary?'message/rfc822':'application/json','X-Auto':opts().auto?'1':'0','X-OCR':opts().ocr?'1':'0','X-Express':binary&&opts().auto&&$('express').checked?'1':'0'},body:binary?data:JSON.stringify(data)});
+ const obj=await resp.json();if(!resp.ok||obj.error){
+  if(shared()&&Object.hasOwn(errorKeys,obj.error))throw Error(t(errorKeys[obj.error]));
+  throw Error(obj.error||t(shared()?'teamDisconnected':'restart'))
+ }
+ return obj
 }
 function msg(text,kind='amber'){ $('alerts').innerHTML=text?'<div class="notice '+kind+'">'+esc(text)+'</div>':''}
 function progress(text){$('progress').textContent=text}
 async function run(text,fn){
  if(loading)return;
  loading=true;msg('');progress(text);$('pending').hidden=false;document.body.classList.add('busy');
- try{await fn()}catch(e){const message=e.message==='Failed to fetch'?t('disconnected'):e.message;if($('dialog').open&&$('editerr')){$('editerr').textContent=message;$('editerr').hidden=false}else{msg(message,'bad');window.scrollTo(0,0)}}
+ try{await fn()}catch(e){const message=e.message==='Failed to fetch'?t(shared()?'teamDisconnected':'disconnected'):e.message;if($('dialog').open&&$('editerr')){$('editerr').textContent=message;$('editerr').hidden=false}else{msg(message,'bad');window.scrollTo(0,0)}}
  finally{$('pending').hidden=!reading;if(reading)progress(t('readingBg'));document.body.classList.remove('busy');loading=false}
 }
 // All icons, chart data and page previews stay on this computer.
 const paths={
+ refresh:'M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 14 1l1 2M19 16a8 8 0 0 1-14-1l-1-2',
+ tasks:'M3 5h3v3H3zM10 6h11M3 11h3v3H3zM10 12h11M3 17h3v3H3zM10 18h11',
+ audit:'M3 5h10M3 10h7M3 15h5M20 15a5 5 0 1 1-10 0 5 5 0 0 1 10 0M19 19l3 3',
  people:'M4 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M6 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0M16 4a3 3 0 1 1 0 6m1 3c3 1 4 3 4 6',
  download:'M12 3v12m-5-5 5 5 5-5M4 14v5q0 2 2 2h12q2 0 2-2v-5',
  dashboard:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -681,35 +971,336 @@ const paths={
 function icon(k){return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'}
 document.querySelectorAll('[data-icon]').forEach(i=>i.innerHTML=icon(i.dataset.icon));
 const routes=Array.from(document.querySelectorAll('[data-route]'));
-routes.forEach(n=>n.onclick=()=>go(n.dataset.route));
+routes.forEach(n=>n.onclick=()=>{
+ if(shared()&&n.dataset.route==='results')return run(t('teamReading'),async()=>{
+  await fetchTeamMail();go('results')
+ });
+ go(n.dataset.route)
+});
+
+// Poll only for changes while a shared list is visible. An editor always owns
+// the exact report version it opened, even if another operator changes a task.
+const scopeKeys={active:'queueActive',open:'queueOpen',mine:'queueMine',claimed:'queueClaimed',held:'queueHeld',resolved:'queueClosed',all:'queueAll'};
+const resultKeys={ok:'auditOk',denied:'auditDenied',conflict:'auditConflict',failed:'auditFailed'};
+const errorKeys={TEAM_STALE:'teamChanged',TEAM_ASSIGNED:'teamAssigned',TEAM_CLOSED:'teamClosed',TEAM_PAYROLL:'teamPayroll',TEAM_BLOCKED:'teamBlocked',TEAM_FORBIDDEN:'teamForbidden',TEAM_INVALID:'teamInvalid',TEAM_UNAVAILABLE:'teamMissing'};
+const auditLabels={
+ "import":["Import email", "导入邮件"],
+ "hold":["Hold email", "暂缓邮件"],
+ "reopen":["Re-analyze", "重新分析"],
+ "claim-check":["Check receipts", "核对收据"],
+ "claim-publish":["File request PDF", "归档申请 PDF"],
+ "publish":["File invoice PDF", "归档发票 PDF"],
+ "roster-add":["Add to payroll list", "添加薪资复核名单"],
+ "roster-remove":["Remove from payroll list", "移除薪资复核名单"],
+ "release-hold":["Release payroll hold", "解除薪资暂缓"],
+ "download":["Download PDF", "下载 PDF"],
+ "pdf-page":["Preview PDF", "预览 PDF"],
+ "page":["View original page", "查看原始页面"],
+ "roster":["View payroll list", "查看薪资复核名单"],
+ "queue-claim":["Claim task", "领取任务"],
+ "queue-release":["Unassign task", "取消分配"],
+ "queue-resolve":["Resolve review", "办结复核"],
+ "queue-reopen":["Reopen review", "重新开启复核"],
+ "queue-action":["Update queue", "更新队列"],
+ "queue-assign":["Assign task", "分配任务"],
+ "audit":["View audit log", "查看审计"],
+ "audit-export":["Export audit log", "导出审计"],
+ "duplicate":["Duplicate", "重复件"],
+ "not_required":["No further action needed", "无需进一步处理"],
+ "handled_elsewhere":["Handled elsewhere", "已在其他流程处理"],
+ "verified":["Evidence verified", "已核实凭证"],
+ "payroll":["Payroll hold", "薪资暂缓"],
+ "claim":["Receipt check", "收据核对"],
+ "error":["Processing error", "处理异常"],
+ "review":["Review needed", "待核对"],
+ "express":["Express copy", "极速副本"],
+ "generated":["PDF created", "已生成 PDF"],
+ "repeat":["Repeated import", "重复导入"],
+ "stale":["Outdated version", "版本已更新"],
+ "assigned":["Assigned to another operator", "已分配给其他成员"],
+ "closed":["Task closed", "任务已办结"],
+ "forbidden":["Access denied", "权限不足"],
+ "invalid":["Invalid input", "输入无效"],
+ "unavailable":["Item unavailable", "记录不可用"],
+ "blocked":["Control check pending", "控制检查未完成"]
+};
+const auditLabel=code=>Object.hasOwn(auditLabels,code)?auditLabels[code][lang==='zh'?1:0]:String(code||'');
+const actorShort=id=>id?String(id).slice(0,10):'—';
+const roleLabel=role=>role==='scanner'?t('teamScannerRole'):role==='supervisor'?t('teamSupervisorRole'):role;
+const teamDate=value=>new Date(value.replace(' ','T')+'Z').toLocaleString(lang==='zh'?'zh-CN':'en-CA',{dateStyle:'medium',timeStyle:'short'});
+const teamMode=()=>shared()&&['dashboard','teamQueue','audit'].includes(current);
+const perPage=25;
+let teamRevision=-1,teamSequence=0,teamPoll=false,teamLast=0,teamClock,teamDelay,teamStopped=false;
+let queueOffset=0,auditOffset=0,auditActions=[],auditBefore;
+function teamState(state){
+ const line=$('liveState');
+ line.dataset.state=state;
+ const checked=teamLast?t('checkedTeam',new Date(teamLast).toLocaleTimeString(lang==='zh'?'zh-CN':'en-CA')):'';
+ line.textContent=[state==='offline'?t(teamLast?'teamStale':'teamRetry'):state==='loading'?t('teamChecking'):state==='live'?t('teamLive'):'',checked].filter(Boolean).join(' · ')
+}
+function options(select,pairs){
+ const before=select.value;
+ if(document.activeElement===select&&select.length&&select.id==='auditAction')return;
+ select.replaceChildren(...pairs.map(([value,label])=>new Option(label,value)));
+ if(pairs.some(([key])=>key===before))select.value=before
+}
+function teamOptions(){
+ const entries=keys=>Object.entries(keys).map(([v,key])=>[v,t(key)]);
+ options($('queueStatus'),entries(scopeKeys));
+ options($('auditAction'),[['',t('auditAll')],...auditActions.map(code=>[code,auditLabel(code)])]);
+ options($('auditResult'),[['',t('auditAny')],...entries(resultKeys)]);
+}
+function selectedAudit(){
+ return {search:$('auditSearch').value.trim(),action:$('auditAction').value,result:$('auditResult').value}
+}
+async function refreshTeam(force=false){
+ if(!teamMode()||teamStopped||!force&&(loading||document.hidden||teamPoll||$('dialog').open))return;
+ const seq=++teamSequence;
+ const active=()=>seq===teamSequence&&!teamStopped&&teamMode();
+ const idle=()=>active()&&(force||!loading&&!document.hidden&&!$('dialog').open);
+ teamPoll=true;
+ if(force)teamState('loading');
+ try{
+  if(!force){
+   const {revision}=await call('team-status');
+   if(!idle())return;
+   if(revision===teamRevision){teamLast=Date.now();teamState('live');return}
+  }
+  let report;
+  if(current==='dashboard'){
+   const d=await call('dashboard');if(!idle())return;
+   report=d.team;paintDashboard(d)
+  }else if(current==='teamQueue'){
+   report=await call('queue',{search:$('queueSearch').value.trim(),status:$('queueStatus').value,offset:queueOffset,limit:perPage});
+   if(!idle())return;
+   if(queueOffset&&!report.items.length){queueOffset=0;return refreshTeam(true)}
+   paintQueue(report)
+  }else{
+   const data=await call('audit',{...selectedAudit(),offset:auditOffset,limit:perPage,before:auditBefore});
+   if(!idle())return;
+   if(auditOffset&&!data.items.length){auditOffset=0;auditBefore=undefined;return refreshTeam(true)}
+   paintAudit(data);
+   report=data
+  }
+  if(report.counts){
+   $('queueBadge').hidden=!report.counts.active;
+   $('queueBadge').textContent=report.counts.active
+  }
+  teamRevision=report.revision;
+  teamLast=Date.now();teamState('live')
+ }catch(e){
+  if(active()){
+   teamState('offline');
+   if(force)msg(e.message==='Failed to fetch'||e instanceof SyntaxError||e.name==='AbortError'?t('teamDisconnected'):e.message,'bad')
+  }
+ }finally{if(seq===teamSequence)teamPoll=false}
+}
+function teamQuery(reset=true){
+ if(current==='teamQueue')queueOffset=0;
+ else if(reset){auditOffset=0;auditBefore=undefined}
+ clearTimeout(teamDelay);refreshTeam(true)
+}
+function teamPage(nav){
+ ++teamSequence;teamPoll=false;clearTimeout(teamDelay);
+ teamLast=0;teamRevision=-1;
+ teamState('manual');
+ if(nav==='audit'){auditOffset=0;auditBefore=undefined}
+}
+function setupTeam(){
+ teamOptions();
+ for(const id of ['queueStatus','auditAction','auditResult'])$(id).onchange=()=>teamQuery();
+ for(const id of ['queueSearch','auditSearch'])$(id).oninput=()=>{
+  ++teamSequence;teamPoll=false;clearTimeout(teamDelay);teamDelay=setTimeout(()=>teamQuery(),250)
+ };
+ $('auditExport').onclick=()=>run(t('auditExporting'),exportAudit);
+ teamClock=setInterval(()=>refreshTeam(),5000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshTeam()});
+ window.addEventListener('online',()=>refreshTeam());
+ window.addEventListener('offline',()=>{if(!teamStopped&&teamMode())teamState('offline')})
+}
+function openQueue(status='active'){
+ $('queueSearch').value='';$('queueStatus').value=status;queueOffset=0;
+ go('teamQueue')
+}
+function queueCounters(container,counts){
+ const home=container==='queueSummaryCounts',box=$(container);
+ const kinds=home?['open','claimed','held','resolved']:['active','mine','open','held'];
+ for(const name of kinds){
+  let button=box.querySelector('[data-filter="'+name+'"]');
+  if(!button){
+   button=document.createElement('button');button.dataset.filter=name;
+   button.append(document.createElement('span'),document.createElement('b'));box.append(button);
+   button.onclick=()=>{
+    if(home)return openQueue(name);
+    $('queueStatus').value=name;teamQuery()
+   }
+  }
+  button.firstChild.textContent=t(scopeKeys[name]);
+  button.lastChild.textContent=counts[name];
+  if(!home)button.setAttribute('aria-pressed',String($('queueStatus').value===name))
+ }
+}
+function teamPager(id,offset,data,flip){
+ const next=offset+data.items.length;
+ const node=$(id);
+ node.innerHTML='<small>'+esc(t('teamRange',data.total?offset+1:0,next,data.total))+'</small>';
+ for(const [label,pos,disabled] of [['prev',Math.max(0,offset-perPage),offset===0],['next',next,next>=data.total]]){
+  const b=document.createElement('button');b.textContent=t(label);b.disabled=disabled;
+  b.onclick=()=>{flip(pos);refreshTeam(true);window.scrollTo(0,0)};node.append(b)
+ }
+}
+function queueRow(item,report){
+ const row=document.createElement('article');row.className='teamGrid';
+ const mine=item.owner===report.actor,closed=item.status==='resolved',free=!item.owner;
+ const name=free?t('queueOpen'):mine?t('teamSelf'):actorShort(item.owner);
+ const member=report.members?.find(m=>m.actor===item.owner);
+ const metadata=[...item.labels.map(lab),item.mid.slice(0,12)].join(' · ');
+ const marks=closed?tag(t('queueClosed'),'green'):tag(item.reason==='hold'?t('queueHeld'):auditLabel(item.reason),item.held?'amber':'blue');
+ row.innerHTML='<div><h3>'+esc(item.subject||t(item.available?'noSubject':'queueUnavailable'))+'</h3><small>'+esc(metadata)+'</small></div>'+
+  '<div><div class="tags">'+marks+(item.held&&!['payroll','hold'].includes(item.reason)?tag(t('queueHeld'),'amber'):'')+'</div><small>'+esc(item.resolution?auditLabel(item.resolution):teamDate(item.updated))+'</small></div>'+
+  '<div><small>'+esc(t('queueOwner'))+'</small><b class="actor" title="'+esc(item.owner)+'">'+esc(name)+'</b>'+(member?'<small>'+esc(roleLabel(member.role))+'</small>':'')+'</div>';
+ const actions=document.createElement('div');actions.className='group';
+ const btn=(label,handler,style='')=>{
+  const n=document.createElement('button');n.textContent=t(label);n.className=style;
+  n.dataset.focusKey=item.mid+'-'+label;
+  n.onclick=handler;actions.append(n)
+ };
+ if(item.available)btn('queueView',()=>openQueueMail(item),mine?'primary':'');
+ else btn('queueReimport',()=>{go('start');msg(t('queueNeeded',item.mid.slice(0,12)))});
+ if(!closed){
+  if(free)btn('queueTake',()=>updateTask(item,'claim'),'primary');
+  if(canSupervise()&&report.members?.length)btn('queueAssign',()=>taskDialog(item,'assign',report.members));
+  if(!free&&(mine||canSupervise()))btn('queueRelease',()=>taskDialog(item,'release'),'subtle');
+  if(canSupervise()&&(free||mine)&&item.reason!=='payroll')btn('queueResolve',()=>taskDialog(item,'resolve'),'subtle')
+ }else if(canSupervise())btn('queueReopen',()=>taskDialog(item,'reopen'));
+ row.append(actions);return row
+}
+function paintQueue(report){
+ queueCounters('queueCounts',report.counts);
+ const box=$('queueRows'),focus=document.activeElement?.dataset.focusKey;
+ box.replaceChildren(...report.items.map(item=>queueRow(item,report)));
+ if(!report.items.length)box.innerHTML='<div class="blank">'+icon('review')+esc(t('teamEmpty'))+'</div>';
+ if(focus)Array.from(box.querySelectorAll('button')).find(n=>n.dataset.focusKey===focus)?.focus({preventScroll:true});
+ teamPager('queuePager',queueOffset,report,n=>queueOffset=n)
+}
+function openQueueMail(item){
+ run(t('teamReading'),async()=>{
+  const info=await call('info');
+  mails=info.session||[];selected=mails.findIndex(m=>m.mid===item.mid);
+  if(selected===-1){go('start');msg(t('queueNeeded',item.mid.slice(0,12)));return}
+  $('q').value='';only=false;claimsOnly=false;go('results')
+ })
+}
+function taskDialog(item,action,members=[]){
+ const resolving=action==='resolve',assigning=action==='assign';
+ const label={assign:'queueAssign',release:'queueRelease',resolve:'queueResolve',reopen:'queueReopen'}[action];
+ let body='<b>'+esc(item.subject||item.mid.slice(0,12))+'</b><p><code>'+esc(item.mid.slice(0,12))+'</code></p>';
+ if(assigning||resolving){
+  body+='<label class="input">'+esc(t(resolving?'queueReason':'queueAssignTo'))+'<select id="teamChoice" required></select></label>'
+ }
+ if(!assigning)body+='<p>'+esc(t(resolving?'queueResolveHint':action==='release'?'queueReleaseHint':'queueReopenHint'))+'</p>';
+ modal(t(label),body+'<div class="notice bad" id="editerr" hidden role="alert"></div><div class="group gap"><button id="taskConfirm" class="primary">'+esc(t(label))+'</button><button onclick="closeBox()">'+esc(t('cancel'))+'</button></div>');
+ if(assigning||resolving){
+  const choice=$('teamChoice');
+  const pairs=resolving?['verified','duplicate','not_required','handled_elsewhere'].map(v=>[v,auditLabel(v)]):
+   members.filter(m=>m.actor!==item.owner).map(m=>[m.actor,roleLabel(m.role)+' · '+actorShort(m.actor)+(m.actor===conf.team.actor?' · '+t('teamSelf'):'')]);
+  options(choice,[['',t(resolving?'queueSelect':'queueAssignTo')],...pairs]);
+  $('taskConfirm').disabled=true;choice.onchange=()=>$('taskConfirm').disabled=!choice.value
+ }
+ $('taskConfirm').onclick=()=>updateTask(item,action,resolving?{reason:$('teamChoice').value}:assigning?{target:$('teamChoice').value}:{})
+}
+function updateTask(item,action,extra={}){
+ run(t('syncTeam'),async()=>{
+  try{
+   await call('queue-action',{mid:item.mid,action,version:item.version,...extra});
+   if($('dialog').open)closeBox();
+   msg(t('teamSaved'),'green')
+  }catch(error){
+   if($('dialog').open)closeBox();
+   throw error
+  }finally{await refreshTeam(true)}
+ })
+}
+function paintAudit(data){
+ auditActions=data.actions;teamOptions();
+ if(!auditOffset)auditBefore=undefined;
+ const tbody=$('auditRows');tbody.replaceChildren();
+ for(const event of data.items){
+  const tr=document.createElement('tr');
+  const cell=(value,note='')=>{
+   const td=document.createElement('td');td.textContent=value||'—';
+   if(note){const small=document.createElement('small');small.textContent=note;td.append(small)}
+   tr.append(td);return td
+  };
+  cell(event.created,'#'+event.seq);
+  cell(actorShort(event.actor),roleLabel(event.role)).title=event.actor||'';
+  cell(auditLabel(event.action),event.target?'→ '+actorShort(event.target):'');
+  cell(event.reference).className='actor';
+  const result=cell('');result.innerHTML=tag(t(resultKeys[event.result]||'auditFailed'),event.result==='ok'?'green':event.result==='conflict'?'amber':'red');
+  if(event.reason){const reason=document.createElement('small');reason.textContent=auditLabel(event.reason);result.append(reason)}
+  tbody.append(tr)
+ }
+ if(!data.items.length)tbody.innerHTML='<tr><td class="blank" colspan="5">'+esc(t('teamEmpty'))+'</td></tr>';
+ $('auditExport').disabled=!data.total;
+ teamPager('auditPager',auditOffset,data,n=>{auditOffset=n;auditBefore=n?(auditBefore||data.items[0]?.seq):undefined})
+}
+async function exportAudit(){
+ const params=selectedAudit(),columns=['seq','created','actor','role','action','result','reference','reason','target'];
+ const quote=v=>{
+  const s=String(v??'').replace(/[\r\n\t]/g,' ');
+  return '"'+(/^[\s\uFEFF]*[=+@-]/.test(s)?"'":'')+s.replace(/"/g,'""')+'"'
+ };
+ const csv=['\ufeffseq,created_utc,actor,role,action,result,reference,reason,target\r\n'];
+ let offset=0,before,total;
+ do{
+  const page=await call('audit',{...params,offset,limit:200,before,export:offset===0});
+  if(!offset){before=page.items[0]?.seq;total=page.total}
+  if(!page.items.length&&offset<total)throw Error(t('teamExportFailed'));
+  for(const row of page.items)csv.push(columns.map(k=>quote(row[k])).join(',')+'\r\n');
+  offset+=page.items.length;
+ }while(offset<total);
+ if(!offset){msg(t('teamEmpty'));return}
+ const href=URL.createObjectURL(new Blob(csv,{type:'text/csv;charset=utf-8'})),link=document.createElement('a');
+ link.href=href;link.download='Auto-Download-audit-'+new Date().toISOString().slice(0,10)+'.csv';
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(href),30000);
+ msg(t('auditExported',offset),'green')
+}
+
 function updateBadge(){
  const n=mails.filter(waiting).length;
- $('badge').hidden=!n;
+ $('badge').hidden=shared()||!n;
  $('badge').textContent=n;
  return n
 }
 function queue(){
+ if(shared())return openQueue();
  $('q').value='';claimsOnly=false;only=true;selected=mails.findIndex(waiting);go('results')
 }
 function metric(symbol,label,n,scope,action=''){
  const content='<span class="key"><span class="mark">'+icon(symbol)+'</span>'+esc(t(label))+'</span><strong>'+n.toLocaleString(lang==='zh'?'zh-CN':'en-CA')+'</strong><small>'+esc(t(scope))+'</small>';
  return action?'<button class="metric" onclick="'+action+'">'+content+'<span class="linkmark">'+icon('arrow')+'</span></button>':'<div class="metric">'+content+'</div>'
 }
-function drawSession(){
- const groups=[['hasPdf','#2968dc',0],['needReview','#e99b27',0],['linked','#8656cd',0],['classified','#149878',0]];
- for(const m of mails)groups[waiting(m)?1:m.filesMade.length?0:(m.claimLinked||m.invoices.some(i=>i.result))?2:3][2]++;
+function drawSession(session){
+ const groups=[['hasPdf','#2968dc',session?.withPdf||0],[session?'teamFlagged':'needReview','#e99b27',session?.needsReview||0],['linked','#8656cd',session?.linked||0],['classified','#149878',session?.classified||0]];
+ const total=session?.total??mails.length;
+ if(!session)for(const m of mails)groups[waiting(m)?1:m.filesMade.length?0:(m.claimLinked||m.invoices.some(i=>i.result))?2:3][2]++;
  let at=0,arcs='',legend='';
  for(const [k,c,n] of groups){
-  const a=n*100/(mails.length||1);
+  const a=n*100/(total||1);
   if(n)arcs+='<circle cx="60" cy="60" r="51" pathLength="100" stroke="'+c+'" stroke-dasharray="'+Math.max(.01,a-(a===100?0:Math.min(.65,a*.05)))+' 100" stroke-dashoffset="-'+at+'"/>';
   at+=a;
   legend+='<div><i class="dot" style="background:'+c+'"></i><span>'+esc(t(k))+'</span><b>'+n+'</b></div>'
  }
- $('distribution').innerHTML='<div class="donut"><svg viewBox="0 0 120 120" fill="none" stroke-width="13" aria-hidden="true"><circle stroke="#edf2fa" cx="60" cy="60" r="51"/>'+arcs+'</svg><div><b>'+mails.length+'</b><small>'+esc(t('emails'))+'</small></div></div><div class="legend">'+legend+'</div>'
+ $('distribution').innerHTML='<div class="donut"><svg viewBox="0 0 120 120" fill="none" stroke-width="13" aria-hidden="true"><circle stroke="#edf2fa" cx="60" cy="60" r="51"/>'+arcs+'</svg><div><b>'+total+'</b><small>'+esc(t('emails'))+'</small></div></div><div class="legend">'+legend+'</div>'
 }
 async function dashboard(){
- const d=await call('dashboard'), pending=updateBadge();
- $('stats').innerHTML=metric('mail','totalMail',d.mail,'unique')+metric('paper','totalPdf',d.files,'allTime',"go('library')")+metric('sheets','totalPages',d.pages,'allTime')+metric('review','needReview',pending,'session',pending?'queue()':'');
+ if(shared())return refreshTeam(true);
+ paintDashboard(await call('dashboard'))
+}
+function paintDashboard(d){
+ const pending=d.team?.counts.active??updateBadge();
+ if(d.team)queueCounters('queueSummaryCounts',d.team.counts);
+ $('stats').innerHTML=metric('mail','totalMail',d.mail,'unique')+metric('paper','totalPdf',d.files,'allTime',"go('library')")+metric('sheets','totalPages',d.pages,'allTime')+metric('review',shared()?'queueActive':'needReview',pending,shared()?'teamAcross':'session',pending?'queue()':'');
  claimOverview(d.claims);
  $('expressTotals').hidden=!d.express;
  $('expressTotals').innerHTML=d.express?'<strong>'+d.express+'</strong>'+esc(t('expressCount')):'';
@@ -719,7 +1310,7 @@ async function dashboard(){
  $('homeSample').hidden=shared()||!d.mail;
  $('category').hidden=!d.labels.length;
  $('breakdown').innerHTML=d.labels.map(s=>'<div><div class="row"><span>'+esc(lab(s.label))+'</span><b>'+s.n+'</b></div><progress aria-label="'+esc(lab(s.label))+'" value="'+s.n+'" max="'+d.mail+'"></progress></div>').join('');
- drawSession();
+ drawSession(d.team?.session);
  fileButtons('recent',d.recent)
 }
 function fileButtons(container,files){
@@ -799,7 +1390,8 @@ function openPdf(file){
 }
 function refreshArchive(){
  updateBadge();
- if(current==='dashboard')dashboard().catch(readFailed);
+ if(teamMode())refreshTeam(true);
+ else if(current==='dashboard')dashboard().catch(readFailed);
  if(current==='library')library().catch(readFailed)
 }
 
@@ -820,7 +1412,16 @@ function modeView(){
   $('outNote').textContent=t('teamNote');
   $('modeNotice').hidden=false;
   $('modeNotice').textContent=t('teamNote');
-  $('sessionRefresh').hidden=false
+  $('teamBar').hidden=$('queueSummary').hidden=$('toQueue').hidden=false;
+  $('teamIdentity').textContent=actorShort(conf.team.actor);
+  $('teamIdentity').title=conf.team.actor;
+  document.querySelector('[data-route="teamQueue"]').hidden=false;
+  document.querySelector('[data-route="audit"]').hidden=!canSupervise();
+  for(const [key,teamKey] of Object.entries({dashSub:'teamDashboard',startTitle:'teamStart',librarySub:'teamLibrary',navReview:'teamMail'})){
+   for(const label of document.querySelectorAll('[data-i18n="'+key+'"]'))label.textContent=t(teamKey)
+  }
+  document.title=t('brand')+' · '+t('teamPrivate');
+  teamOptions();teamState(teamMode()?'loading':'manual')
  }
  if(demo()){
   $('modeNotice').hidden=false;
@@ -829,15 +1430,27 @@ function modeView(){
   $('rosterInput').disabled=true
  }
 }
-async function reloadWorkspace(){
+async function fetchTeamMail(){
+ const mid=mails[selected]?.mid;
  const info=await call('info');
  mails=info.session||[];
- if(current==='results')pickFilter();
+ selected=mails.findIndex(m=>m.mid===mid&&matches(m));
+ if(selected===-1)selected=mails.findIndex(matches)
+}
+async function reloadWorkspace(){
+ if(teamMode()){
+  if(current==='audit'){auditBefore=undefined;auditOffset=0}
+  return refreshTeam(true)
+ }
+ await fetchTeamMail();
+ if(current==='results')show();
+ if(current==='roster')await loadRoster();
  if(current==='history')await historyPage();
  refreshArchive()
 }
 function showClaims(){
- $('q').value='';only=false;claimsOnly=true;selected=mails.findIndex(matches);go('results')
+ const showCurrent=()=>{$('q').value='';only=false;claimsOnly=true;selected=mails.findIndex(matches);go('results')};
+ if(shared())run(t('teamReading'),async()=>{await fetchTeamMail();showCurrent()});else showCurrent()
 }
 function claimOverview(counts){
  const box=$('claimTotals');
@@ -991,6 +1604,8 @@ async function savePdf(file,btn=$('downloadPdf'),error=$('downloadError')){
 
 function graphNote(){$('graphout').textContent=opts().auto?t('graphAuto'):t('graphManual')}
 function go(page){
+ if((page==='teamQueue'||page==='audit')&&(!shared()||page==='audit'&&!canSupervise()))return;
+ if(shared())teamPage(page);
  current=page;
  for(const n of routes){
   const s=n.dataset.route,active=s===page;
@@ -1013,7 +1628,7 @@ function loadFiles(files){run(t('preparing'),async()=>{
  let ids=[],problems=[],total=files?files.length:conf.sampleCount;
  if(!total||total>50)throw Error(t('batchLimit'));
  for(let i=0;i<total;i++){
-  progress(t('processing',i+1,total));
+  progress(t(shared()?'teamProcessing':'processing',i+1,total));
   try{
    if(files&&(!/\.eml$/i.test(files[i].name)||files[i].size>32*1024*1024))throw Error(t('fileLimit'));
    const r=files?await call('import',files[i],true):await call('sample',{index:i,...opts()});ids.push(merge(r))
@@ -1099,7 +1714,7 @@ function pickFilter(){selected=mails.findIndex(matches);show()}
 function selectMail(i){selected=i;show();if(window.innerWidth>760)window.scrollTo(0,0)}
 function show(){
  let n=updateBadge();
- $('counts').textContent=t('counts',mails.length,mails.reduce((s,x)=>s+x.filesMade.length,0),n);
+ $('counts').textContent=t(shared()?'teamCounts':'counts',mails.length,mails.reduce((s,x)=>s+x.filesMade.length,0),n);
  $('all').textContent=t('all',mails.length);$('need').textContent=t('need',n);
  $('claimFilter').className=claimsOnly?'on':'';$('all').className=only||claimsOnly?'':'on';$('need').className=only?'on':'';
  $('letters').innerHTML=mails.map((m,i)=>matches(m)?'<button class="letter '+(selected===i?'on':'')+'" onclick="selectMail('+i+')"><b>'+esc(m.headers.Subject||t('noSubject'))+'</b><small>'+esc(m.headers.From||m.mid.slice(0,10))+'</small><div class="row">'+status(m)+'<small>'+esc(m.labels.map(lab).join(' · '))+'</small></div></button>':'').join('')||'<div class="padded muted">'+esc(t('noMatch'))+'</div>';
@@ -1113,7 +1728,7 @@ function show(){
  const quick=m.filesMade.find(f=>f.express);
  const canDownload=quick&&!['WAIT','PAYROLL'].includes(quick.review)&&!demo();
  const express=quick?'<div class="notice amber" id="expressPanel"><div class="row"><b>'+esc(t('expressLabel'))+'</b>'+(canDownload?'<button class="primary" id="expressDownload">'+icon('download')+esc(t('expressDownload'))+'</button>':'')+'</div>'+esc(t('expressWarning'))+'<div hidden id="expressError" role="alert"></div></div>':m.expressKind&&!m.warnings.length&&!m.errors.length?'<p class="muted">'+esc(t('expressRetry'))+'</p>':'';
- const files=m.filesMade.length?'<div class="reviewbox"><b>'+esc(t('outputs'))+'</b><div id="reviewFiles"></div></div>':'';
+ const files=m.filesMade.length?'<div class="reviewbox"><b>'+esc(t(shared()?'teamEmailDetails':'outputs'))+'</b><div id="reviewFiles"></div></div>':'';
  const more='<div class="group gap">'+(!m.prior&&!m.fatal&&!m.claim&&!m.expressKind&&!m.payrollHold&&canSupervise()?'<button onclick="edit(-1)">'+esc(t('manualOne'))+'</button>':'')+'<button onclick="again()">'+esc(t('reanalyze'))+'</button><button class="subtle" onclick="hold()">'+esc(t('hold'))+'</button></div>';
  $('detail').innerHTML=main+payrollPanel(m)+express+warn+(notes.length?'<p class="muted">'+notes.map(esc).join('<br>')+'</p>':'')+(m.prior?'':orig)+files+claimPanel(m)+pages+candidates+more;
  if(canDownload)$('expressDownload').onclick=e=>savePdf(quick,e.currentTarget,$('expressError'));
@@ -1126,7 +1741,7 @@ function modal(title,body,big=false){
 function closeBox(){$('dialog').close()}
 function preview(id){run(t('rendering'),async()=>{const m=mails[selected],p=m.pages[id-1];const r=await call('page',{mid:m.mid,page:id});modal(t('pageTitle',id,p.file,p.page),'<img alt="'+esc(t('pageAlt'))+'" src="data:image/jpeg;base64,'+r.image+'"><div class="padded"><b>'+esc(t('extracted'))+'</b><pre>'+esc(p.sample||t('blank'))+'</pre></div>',true)})}
 function again(){run(t('reanalyzing'),async()=>{const m=await call('reopen',{mid:mails[selected].mid,...opts()});merge(m);show();msg(t('reanalyzed'),'')})}
-function hold(){run(t('holding'),async()=>{await call('hold',{mid:mails[selected].mid});let j=mails.findIndex((m,i)=>i>selected&&matches(m));if(j>=0)selectMail(j);msg(t('held'),'')})}
+function hold(){run(t('holding'),async()=>{const r=await call('hold',{mid:mails[selected].mid});if(r.report)merge(r.report);let j=mails.findIndex((m,i)=>i>selected&&matches(m));if(j>=0)selectMail(j);msg(t('held'),'')})}
 const fields=[['number','fNumber'],['date','fDate'],['vendor','fVendor'],['buyer','fBuyer'],['amount','fAmount'],['currency','fCurrency'],['property','fProperty'],['pages','fPages'],['support','fSupport']];
 function edit(index){
  editIndex=index;
@@ -1141,10 +1756,10 @@ function build(){run(t('building'),async()=>{
  try{const r=await call('publish',{mid:m.mid,inv:v});merge(r.report);closeBox();show();msg(r.message,'');window.scrollTo(0,0)}finally{$('build').disabled=false}
 })}
 async function historyPage(){
- const r=await call('history');$('totals').textContent=t('totals',r.mail,r.files);
+ const r=await call('history');$('totals').textContent=t(shared()?'teamHistory':'totals',r.mail,r.files);
  $('events').innerHTML='<table><thead><tr><th>'+esc(t('thTime'))+'</th><th>'+esc(t('thMail'))+'</th><th>'+esc(t('thAction'))+'</th><th>'+esc(t('thInfo'))+'</th></tr></thead><tbody>'+r.events.map(e=>'<tr><td>'+esc(new Date(e.created.replace(' ','T')+'Z').toLocaleString(lang==='zh'?'zh-CN':'en-CA'))+'</td><td><code>'+esc(e.id)+'</code></td><td>'+esc(e.action)+'</td><td>'+esc(e.info)+'</td></tr>').join('')+'</tbody></table>'+(!r.events.length?'<div class="padded">'+esc(t('noRecords'))+'</div>':'')
 }
-function stopAsk(){if(shared()){if(confirm(t('teamExit')))document.body.textContent=t('canClose');return}modal(t('exitTitle'),'<p>'+esc(t('exitBody'))+'</p><div class="group gap"><button class="primary" onclick="stopNow()">'+esc(t('confirmExit'))+'</button><button onclick="closeBox()">'+esc(t('cancel'))+'</button></div>')}
+function stopAsk(){if(shared()){if(confirm(t('teamExit'))){teamStopped=true;clearInterval(teamClock);clearTimeout(teamDelay);document.body.textContent=t('canClose')}return}modal(t('exitTitle'),'<p>'+esc(t('exitBody'))+'</p><div class="group gap"><button class="primary" onclick="stopNow()">'+esc(t('confirmExit'))+'</button><button onclick="closeBox()">'+esc(t('cancel'))+'</button></div>')}
 async function stopNow(){await call('stop');sessionStorage.removeItem('auto-download');document.body.innerHTML='<main><h2>'+esc(t('exited'))+'</h2><p>'+esc(t('canClose'))+'</p></main>'}
 $('files').onchange=e=>{let files=Array.from(e.target.files);e.target.value='';loadFiles(files)};
 $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('active')};
@@ -1152,7 +1767,7 @@ $('drop').ondragleave=()=>$('drop').classList.remove('active');
 $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('active');loadFiles(Array.from(e.dataTransfer.files))};
 $('auto').onchange=()=>{if(current==='graph')graphNote()};
 window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
-applyLang();autoView();if(!shared()){setInterval(autoPoll,15000);autoPoll();}run(t('checking'),async()=>{conf=await call('info');$('ver').textContent=conf.version?'v'+conf.version:'';$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;applyLang();mails=conf.session||[];modeView();$('rosterDemo').hidden=!demo();
+applyLang();autoView();if(!shared()){setInterval(autoPoll,15000);autoPoll();}run(t('checking'),async()=>{conf=await call('info');$('ver').textContent=conf.version?'v'+conf.version:'';$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;applyLang();mails=conf.session||[];modeView();if(shared())setupTeam();$('rosterDemo').hidden=!demo();
  for(const n of routes)if(n.dataset.route===current){n.classList.add('current');n.setAttribute('aria-current','page')}
  await dashboard();
  // 本机保存的 ID 和共享邮箱地址 / IDs and shared mailbox address saved on this computer.

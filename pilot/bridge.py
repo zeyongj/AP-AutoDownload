@@ -240,6 +240,11 @@ def plan(mail, pages, express=False):
             return _result(labels, 'missing')
         return _result(labels, plans=[_package('express', kind, ids, pages)])
 
+    # Machine-read values are hints. A scan may improve the classification
+    # but can never pass all three receipt controls or generate a normal PDF.
+    scanned = any(p.get('ocr') or p.get('ocrUsed') or p.get('ocrSkipped') for p in pages)
+    if kind and scanned:
+        return _result(labels, 'scan', checks=dict(included='review', amounts='review', total='review'))
     if kind:
         claim = analyze_claim(headers['Subject'], body, pages)
         if not claim:
@@ -258,7 +263,7 @@ def plan(mail, pages, express=False):
     labels.extend(report['labels'])
     if 'VOICE' in labels and UNKNOWN in labels:
         labels.remove(UNKNOWN)
-    if any(p.get('ocr') for p in pages):
+    if scanned:
         return _result(labels, 'scan')
     if report['warnings']:
         return _result(labels, 'invoice' if INV in labels else 'ambiguous')

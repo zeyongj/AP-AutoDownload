@@ -1,6 +1,7 @@
 // Build a small hosted entry page and a separate single-file offline copy.
 // No EMLs, ledger or access file enter either output.
 import {servicePath,buildSupervisor} from './build-live.mjs';
+import {buildOCR,ocrNotices} from './ocr-build.mjs';
 import {assetURL} from './assets.js';
 import {build} from 'esbuild';
 import {readdirSync,readFileSync,writeFileSync,mkdirSync,realpathSync,unlinkSync} from 'node:fs';
@@ -42,6 +43,7 @@ const cmaps=Object.fromEntries(readdirSync(maps).filter(f=>f.endsWith('.bcmap'))
   .map(f=>[f,readFileSync(maps+f).toString('base64')]));
 const workerSource=file=>read(file).replace(/^\/\/# sourceMappingURL=.*$/gm,'');
 const components={
+  ocr:seal('ocr',await buildOCR()),
   engine:seal('engine',{resources,sources,worker:[py+'pyodide.js',py+'pyodide.asm.js','runtime.js'].map(workerSource).join('\n;\n')}),
   pdf:seal('pdf',{render:await compile('render.js',{__OFFLINE_CMAPS__:JSON.stringify(cmaps)}),
     worker:workerSource('node_modules/pdfjs-dist/build/pdf.worker.min.mjs')})
@@ -49,7 +51,7 @@ const components={
 const manifest={};
 mkdirSync('dist/assets',{recursive:true});
 for(const file of readdirSync('dist/assets')){
-  if(/^(engine|pdf)-[a-f0-9]{64}\.bin$/.test(file))unlinkSync('dist/assets/'+file);
+  if(/^(engine|pdf|ocr)-[a-f0-9]{64}\.bin$/.test(file))unlinkSync('dist/assets/'+file);
 }
 for(const [name,data] of Object.entries(components)){
   const hash=createHash('sha256').update(data).digest('hex');
@@ -61,6 +63,7 @@ const noticeFiles=['pdfjs-dist/LICENSE','pdfjs-dist/cmaps/LICENSE','pdf-lib/LICE
   ...['JBIG2','OPENJPEG','PDFJS_JBIG2','PDFJS_OPENJPEG'].map(k=>'pdfjs-dist/wasm/LICENSE_'+k)];
 const notices=['Pyodide 0.29.3 · Mozilla Public License 2.0 · https://github.com/pyodide/pyodide/tree/0.29.3',
   'Python Software Foundation · https://docs.python.org/3/license.html',
+  ocrNotices(),
   ...noticeFiles.map(p=>p+'\n'+read('node_modules/'+p))].join('\n\n');
 async function page(hosted){
   const app=seal('app',await compile('app.js',{__TOTALS_ENDPOINT__:JSON.stringify(hosted?endpoint:'')})).toString('base64');

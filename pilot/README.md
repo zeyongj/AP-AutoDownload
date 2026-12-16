@@ -1,5 +1,7 @@
 # Auto Download · Live totals / 外网实时统计
 
+[On-device OCR example with a fictional scan / 虚构扫描件的本机识别示例](../docs/ocr-sample.png)
+
 [Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Supervisor](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [中文说明](#zh) · [Fictional demo](https://zeyongj.github.io/AP-AutoDownload/demo/) · [Private team setup](../docs/TEAM.md)
 
 ## Getting started on two computers
@@ -15,6 +17,15 @@
 - **Unlock right away.** Choose your `.scanner` file while the processing engine downloads. Once unlocked, you can search the current profile’s history, retrieve an archived PDF or export a CSV without waiting for the engine.
 - **First import.** Selecting an eligible EML starts loading the PDF tools before the browser reads the message. If the download stops and you see **Nothing imported**, reconnect, choose **Retry** by the progress indicator, then select the emails again. An interrupted component download leaves email counts unchanged. The browser checks component integrity and can reuse encrypted copies across visits. An update, storage limits or browser settings can require a new download.
 - **Keep your history.** Clearing site data can also remove the encrypted ledger and archived PDFs. Use the retry control if a component fails to load. The separate offline HTML file has all components built in. It does not share totals and may use a different browser storage area. Stay on the original HTTPS link and profile for the evaluation.
+
+<a id="ocr"></a>
+## Read scanned evidence locally
+
+1. Use a **separate practice profile** with sharing off. With the Python dependencies installed, run `python tools/build_ocr_sample.py OCR-Test.eml` to create a fictional scan. Importing a test in the evaluation profile would affect its totals.
+2. Turn off **Express merge** and enable **On-device OCR** before choosing emails. Recognition starts off after each reload. The first eligible batch with OCR enabled fetches an encrypted module of about 6.14 MB before reading the emails. It contains Tesseract and English and Simplified Chinese data. No image, text or email goes to an OCR service.
+3. The browser checks up to eight weak-text pages in each email. It uses the results for classification and warning checks. Open **OCR text** in history. A local excerpt of up to 2,400 characters per page is searchable in the encrypted archive. OCR text, scores and names never enter the report or the CSV. Clearing local pilot data also clears these excerpts.
+4. Compare names, numbers and totals against the original. A page average can hide a wrong digit. Mixed scripts, handwriting, skew, stamps, faint scans and image-only instructions can cause missed warnings. Blank or skipped scans remain unresolved. A scan goes to review even at high confidence. Express skips OCR and receipt controls and only creates eligible unverified copies.
+5. Import a previously flagged scan without a PDF again with OCR enabled to update the row in place. An existing payroll or payment warning still blocks an Express retry. If a component fails to download, retry it and select the emails again.
 
 ## Scanner operating guide
 
@@ -56,6 +67,12 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 
 <a id="zh"></a>
 ## 两台电脑的使用方法
+
+**可选本机 OCR。** 关闭极速模式，开启 **On-device OCR** 后再选择邮件。每次重新打开页面时默认关闭。首次启用并导入时，会在读取邮件前下载约 6.14 MB 的加密识别组件，英文及简体中文均在扫描员浏览器中识别。每封最多识别 8 个文字不足的页面。文字可辅助分类与风险提示，扫描页始终留在复核状态。
+
+在历史中展开 **OCR 文字**，每页可搜索最多 2,400 字的本机加密摘录。识别文字和分数不写入统计或 CSV。须对照原件核实姓名、单号、金额和合计，特别注意混排、手写和模糊图片。旧版未出件的扫描异常可用同一原件重新导入以补做 OCR，仍只计一封。极速模式不做 OCR。已有薪资暂缓和收款警告继续有效。
+
+请在关闭共享的独立练习配置中试用。安装 Python 依赖后可在项目根目录运行 `python tools/build_ocr_sample.py OCR-Test.eml` 生成虚构扫描件。
 
 1. 指定扫描员使用 Chrome 或 Edge 普通窗口打开[扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/)，选择原有的 `.scanner` 文件。请只在一个正式用户配置中打开 **Share totals（共享统计）**。默认关闭，浏览器可保存这个选择。首次共享会包含该台账的历史活动。练习请使用独立配置并关闭共享。
 2. 主管在自己电脑上打开[主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/)，选择独立的 `.supervisor` 文件。无需安装程序或连接邮箱。两个页面默认英文，可切换中文。访问文件可以复制，请分别私下交付、妥善保管，不要用编辑器改写。
