@@ -1,5 +1,5 @@
 // Keep encrypted rows and their PDFs together. Plain subjects, personal data and raw
-// mail never become record keys. The public site receives no events or totals.
+// mail never become record keys. Optional reporting selects numeric counts only.
 const enc = new TextEncoder(), dec = new TextDecoder();
 const uid = () => crypto.randomUUID();
 const isExpress = f => f.mode==='express';
@@ -27,7 +27,7 @@ export function stats(rows){
 
 export function csv(rows){
   const snapshot=stats(rows);
-  const result=['Auto Download v0.9.1,Single browser pilot','Export UTC,'+new Date().toISOString(),
+  const result=['Auto Download v0.10.0,Single browser pilot','Export UTC,'+new Date().toISOString(),
                 'Metric,Count',...Object.entries(snapshot).map(([k,v])=>k+','+v)];
   // Fixed labels only. Never include any value copied from a message.
   for(const k of ['PETTY_CASH','EMPLOYEE_REIMBURSEMENT','CHEQUE_REQUEST','INVOICE','STATEMENT','INQUIRY']){

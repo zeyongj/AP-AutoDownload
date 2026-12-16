@@ -30,7 +30,7 @@ el('credential').onchange=async event=>{
     }
     if(file.size>2e6)throw Error();
     const keyData=await file.arrayBuffer(),profile=JSON.parse(new TextDecoder().decode(keyData));
-    const key=await crypto.subtle.importKey('raw',keyData,'HKDF',false,['deriveKey']);
+    const key=await crypto.subtle.importKey('raw',keyData,'HKDF',false,['deriveKey','deriveBits']);
     const enc=s=>new TextEncoder().encode(s);
     const derive=info=>crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc('Auto Download pilot 1'),info:enc(info)},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
     const payload=bytes(el('sealed').textContent.trim());
@@ -41,7 +41,7 @@ el('credential').onchange=async event=>{
     window.pdfWorkerURL=url(bundle.pdf);
     const {start}=await import(code);
     URL.revokeObjectURL(code);
-    const workspace=await start({key:await derive('archive'),id:profile.secret.slice(0,20),screen:profile.screen,
+    const workspace=await start({sourceKey:key,key:await derive('archive'),id:profile.secret.slice(0,20),screen:profile.screen,
       runtime:url(bundle.worker),resources:bundle.resources,sources:bundle.sources,text});
     el('sealed').remove();
     refresh=workspace;
