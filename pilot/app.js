@@ -24,6 +24,7 @@ const labels={
 };
 const messages={
   invalid:['Invalid or incomplete email or PDF.','邮件或 PDF 不完整，无法处理。'],
+  thread:['An email is attached. Turn on Express merge and choose Express PDF to include both messages with one invoice.','附有邮件往来。开启极速合并，点击极速出件，即可将两封邮件与一份发票合并。'],
   unsupported:['Unsupported attachment. Use the local review workspace.','存在不支持的附件，请用本机版复核。'],
   missing:['Incomplete evidence or no PDF.','缺少凭证或没有 PDF 附件。'],
   bank:['Payment detail change detected. Refer to a supervisor.','检测到收款资料变更，请联系主管。'],

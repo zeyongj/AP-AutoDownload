@@ -30,7 +30,7 @@ export function stats(rows){
 
 export function csv(rows){
   const snapshot=stats(rows);
-  const result=['Auto Download v0.13.0,Single browser pilot','Export UTC,'+new Date().toISOString(),
+  const result=['Auto Download v0.13.1,Single browser pilot','Export UTC,'+new Date().toISOString(),
                 'Metric,Count',...Object.entries(snapshot).map(([k,v])=>k+','+v)];
   // Fixed labels only. Never include any value copied from a message.
   for(const k of ['PETTY_CASH','EMPLOYEE_REIMBURSEMENT','CHEQUE_REQUEST','INVOICE','STATEMENT','INQUIRY']){
@@ -177,7 +177,7 @@ const invoiceExpressVersion=1;
 function invoiceRetry(row,allowUnknownScan){
   if(row?.status!=='review'||row.files.length||row.priorReview||
      (row.invoiceExpressVersion??0)>=invoiceExpressVersion)return false;
-  if(row.reason==='invoice')return true;
+  if(row.reason==='invoice'||row.reason==='thread')return true;
   if(row.reason!=='scan'&&row.reason!=='ambiguous')return false;
   // Old scan rows may lack a label because the filename was not inspected.
   // Only a deliberate reimport can supply that missing original evidence.
@@ -196,7 +196,13 @@ export async function ingest(file,express,vault,process,useOCR=false,onProgress,
   const old=rows.find(m=>m.hash===hash);
   // A one-row action must never import a different email or affect its counts.
   if(expectedRow!==undefined&&(old!==expectedRow||!express||!canExpressInvoice(old)))return 'mismatch';
-  const retryInvoice=express&&invoiceRetry(old,true);
+  // Before attached correspondence was supported, the parser stopped before
+  // classifying the invoice. Retry those exact originals only on a deliberate
+  // drop, and only once. The full parser and all holds still run.
+  const retryThread=express&&expectedRow===undefined&&old?.status==='review'&&
+    old.reason==='unsupported'&&!old.files.length&&!old.priorReview&&
+    old.labels.length===1&&old.labels[0]==='UNKNOWN'&&!old.threadAttempt;
+  const retryInvoice=express&&(retryThread||invoiceRetry(old,true));
   const retry=old && !old.files.length && (old.status==='error' ||
     (useOCR && !express && !old.ocrAttempt && ['scan','claim'].includes(old.reason)) ||
     retryInvoice ||
@@ -209,6 +215,7 @@ export async function ingest(file,express,vault,process,useOCR=false,onProgress,
   const meta={id:old?.id||uid(),hash,at:old?.at||Date.now(),skips:old?.skips||0,
               invoiceExpressVersion:express?invoiceExpressVersion:old?.invoiceExpressVersion??0,
               expressAttempt:express||!!old?.expressAttempt,ocrAttempt:(useOCR&&!express)||!!old?.ocrAttempt,labels:[],files:[],subject:'',checks:null};
+  if(retryThread||old?.threadAttempt)meta.threadAttempt=true;
   let record,outputs;
   try{
     const data=await process(bytes,express,r=>checkEvidence(rows,r),onProgress);

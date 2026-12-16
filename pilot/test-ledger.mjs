@@ -195,3 +195,32 @@ test('A legacy unclassified scan gets one explicit file reimport, without sugges
   assert.equal(db.rows[0].id,old.id);
   assert.equal(stats(db.rows).prior_review_open,0);
 });
+
+test('An attached conversation can be reimported once from a legacy unsupported row',async()=>{
+  for(const oldExpress of [true,false]){
+    const db=setup();db.save=db.save.bind(db);
+    const previous=async()=>({...await pending('unsupported')(),labels:['UNKNOWN']});
+    await ingest(mail(1),oldExpress,db,previous);
+    const [before]=db.rows;
+    assert.equal(canExpressInvoice(before),false);
+    assert.equal(await ingest(mail(1),false,db,assert.fail),'duplicate');
+    assert.equal(await ingest(mail(1),true,db,fake('invoice','same')),'ready');
+    assert.equal(db.rows[0].id,before.id);
+    assert.equal(await ingest(mail(1),true,db,assert.fail),'duplicate');
+    const s=stats(db.rows);
+    assert.deepEqual([s.unique_emails,s.needs_review,s.express_unverified],[1,0,1]);
+    assert.equal(s.prior_review_open,0);
+  }
+});
+
+test('A thread can use the one-row shortcut, and unresolved files remain held',async()=>{
+  const db=setup();db.save=db.save.bind(db);
+  await ingest(mail(1),false,db,pending('thread'));
+  assert.equal(canExpressInvoice(db.rows[0]),true);
+  assert.equal(await retry(db,db.rows[0],mail(1),fake('invoice','same')),'ready');
+  const previous=async()=>({...await pending('unsupported')(),labels:['UNKNOWN']});
+  await ingest(mail(2),false,db,previous);
+  assert.equal(await ingest(mail(2),true,db,previous),'review');
+  assert.equal(await ingest(mail(2),true,db,assert.fail),'duplicate');
+  assert.equal(stats(db.rows).needs_review,1);
+});
