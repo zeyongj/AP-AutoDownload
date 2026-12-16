@@ -64,7 +64,7 @@ export async function makeEngine(runtime, resources, sources, screen){
       }else await prepare(record);
       const outputs=[];
       for(const item of record.plans){
-        const built=await packet.build(item.ids,mail,item.mode);
+        const built=await packet.build(item.ids,mail,item.mode,item.label);
         outputs.push({...built,...item});
       }
       delete record.plans;

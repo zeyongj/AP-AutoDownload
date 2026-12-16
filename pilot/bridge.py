@@ -261,6 +261,62 @@ def _invoice_review(labels, report, pages, subject):
     return result
 
 
+_OPTIONAL_FIELDS = {'未可靠识别' + field for field in (*_MISSING_FIELDS.values(), '发票合计')}
+_OPTIONAL_FIELDS.update({'日期的月日顺序不明确', '开票日期无效'})
+_SCAN_TITLE = re.compile(r'\binvoice\b|\binv\b(?=[ .:#-]*\d)|发票', re.I)
+_MIXED_TITLE = re.compile(
+    r'\b(?:invoices|statements?|credit|receipts?|quotes?|quotations?|estimates?|pro[ -]?forma|'
+    r'orders?|payment|reminder|inquiry|enquiry|void|cancell?ed|remittance|overdue)\b|'
+    r'对账单|贷项|红字|收据|报价|工单|付款|催款|多张|作废|形式发票', re.I)
+
+
+def _express_copy(ids, pages, inv=None):
+    # Reuse standard invoice keys across modes. Without an invoice number,
+    # two unrelated invoices from the same parties must not share a key.
+    record = inv if inv and inv['number'] else None
+    item = _package('invoice', INV, ids, pages, record)
+    return dict(item, mode='express', partiesKnown=bool(inv and inv['buyer'] and inv['vendor']))
+
+
+def _scan_invoice(mail, page):
+    """Allow one image-only PDF with an explicit, unambiguous invoice title."""
+    subject = clean(mail['headers']['Subject'])
+    filename = clean(re.sub(r'\.pdf$', '', page['file'], flags=re.I).replace('_', ' '))
+    titles = (subject, filename)
+    if not any(map(_SCAN_TITLE.search, titles)) or any(map(_MIXED_TITLE.search, titles)):
+        return None
+    # Read each label independently: "Invoice" + "scan-123.pdf" is not a
+    # reference. An explicit number is only for naming and revision checks.
+    refs = {n.casefold(): n for title in titles for n in _SUBJECT_NUMBER.findall(title)
+            if re.search(r'\d', n) and not re.fullmatch(NUM_DATE + r'|\d+\.\d{2}', n)}
+    if len(refs) > 1:
+        return None
+    inv = dict(number=next(iter(refs.values()), ''), buyer='', vendor='')
+    return _express_copy([page['id']], [page], inv)
+
+
+def _express_invoices(labels, report, pages, subject):
+    """Skip completeness of invoice fields, never completeness of evidence."""
+    refs = {n.casefold() for n in _SUBJECT_NUMBER.findall(clean(subject)) if re.search(r'\d', n)}
+    packages, used = [], set()
+    for inv in report['invoices']:
+        if not inv['pages'] or set(inv['warnings']) - _OPTIONAL_FIELDS:
+            return _result(labels, 'invoice')
+        if len(report['invoices']) == 1 and not inv['number']:
+            number = _review_number(subject, '', pages[inv['pages'][0]-1]['text'])
+            inv = dict(inv, number=number)
+        elif len(report['invoices']) > 1 and not inv['number']:
+            return _result(labels, 'invoice')
+        ordered = inv['pages'] + inv['support']
+        used.update(ordered)
+        packages.append(_express_copy(ordered, pages, inv))
+    if refs - {item['number'].casefold() for item in packages}:
+        return _result(labels, 'invoice')
+    if any(p['id'] not in used and report['kinds'][p['id']] != STMT for p in pages):
+        return _result(labels, 'ambiguous')
+    return _result(labels, plans=packages)
+
+
 def plan(mail, pages, express=False):
     """Plan every package together. A blocked message never returns a partial plan."""
     headers, body = mail['headers'], mail['body']
@@ -286,8 +342,7 @@ def plan(mail, pages, express=False):
 
     ids = [p['id'] for p in pages]
     if kind and express is True:
-        # Explicit opt-in for the three request families only. No OCR,
-        # reconciliation, matching, sorting or inference of receipt amounts.
+        # Expense requests keep all attachments in their original order.
         if not ids or not any(a['type'] == 'pdf' for a in mail['attachments']):
             return _result(labels, 'missing')
         return _result(labels, plans=[_package('express', kind, ids, pages)])
@@ -315,12 +370,30 @@ def plan(mail, pages, express=False):
     labels.extend(report['labels'])
     if 'VOICE' in labels and UNKNOWN in labels:
         labels.remove(UNKNOWN)
+    if express is True:
+        pdf_parts = {a['part'] for a in mail['attachments'] if a['type'] == 'pdf'}
+        if any(p['part'] not in pdf_parts or p.get('image') for p in pages):
+            return _result(labels, 'scan' if scanned else 'ambiguous')
     if scanned:
-        return _result(labels, 'scan')
+        # Only a single, clearly identified PDF page may use the scan fallback.
+        # Never use OCR suggestions or a subject alone to split a document.
+        if (express is not True or len(pages) != 1 or pages[0].get('ocrUsed')
+                or pages[0].get('ocrSkipped')):
+            return _result(labels, 'scan')
+        if not clean(pages[0]['text']):
+            if not report['invoices'] and not set(labels) - {UNKNOWN, INV}:
+                item = _scan_invoice(mail, pages[0])
+                if item:
+                    return _result([INV], plans=[item])
+            return _result(labels, 'scan')
+        if report['kinds'].get(pages[0]['id']) != INV:
+            return _result(labels, 'scan')
     if report['warnings']:
         return _result(labels, 'invoice' if INV in labels else 'ambiguous')
     if not report['invoices']:
         return _result(labels, 'ambiguous' if UNKNOWN in labels else '')
+    if express is True:
+        return _express_invoices(labels, report, pages, headers['Subject'])
     packages, used = [], set()
     for inv in report['invoices']:
         if inv['warnings'] or not inv['pages'] or not inv['buyer']:
