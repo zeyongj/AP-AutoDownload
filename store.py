@@ -668,7 +668,7 @@ class Trial(ReviewPolicy):
                 or self.generated(mid,include_express=True)):
             raise Problem('部分附件无法合并，已暂停极速出件。')
         key=digest('express-v1|'+mid)
-        target=self.out/f"EXPRESS_UNVERIFIED_{r['expressKind']}_{mid[:16]}.pdf"
+        target=self.out/f"EXPRESS_MODE_{r['expressKind']}_{mid[:16]}.pdf"
         ids=[page['id'] for page in r['pages']]
         self._save_output(r,key,mid,target,ids)
 
