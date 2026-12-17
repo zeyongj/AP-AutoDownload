@@ -1,8 +1,8 @@
-import {installDrop,eligibleEmail} from './drop.js';
+import {installDrop,eligibleEmail,mailAccept} from './drop.js';
 import {reviewDesk,missingLabels} from './review.js';
 import {createPublisher,sharingAvailable} from './live.js';
 export {makeEngine} from './engine.js';
-import {openVault,ingest,stats,csv,canExpressInvoice} from './ledger.js';
+import {compactCopy,openVault,ingest,stats,csv,canExpressInvoice} from './ledger.js';
 
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -130,12 +130,12 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
     $('metrics').innerHTML=
       card('mail',s.unique_emails,t('Emails','已导入邮件'),t('Duplicates skipped','重复跳过')+' · '+s.duplicates_skipped)+
       card('file',s.pdfs_created,t('PDFs created','已生成 PDF'),t('Pages','页数')+' · '+s.pages)+
-      card('bolt',s.express_unverified,t('Express PDFs','极速 PDF'),t('Unverified · included in PDFs','未核验 · 已计入 PDF 总数'))+
+      card('bolt',s.express_unverified,t('Express PDFs','极速 PDF'),t('Included in PDFs created','已计入 PDF 总数'))+
       card('review',s.needs_review+s.processing_errors+s.prior_review_open,t('Needs attention','待处理'),t('Payroll holds','薪资暂缓')+' · '+s.payroll_holds)+
       card('download',s.downloads_requested,t('Downloads','下载请求'),t('Requests initiated','按发起次数统计'));
   }
   function descriptor(m){
-    if(m.files.some(f=>f.mode==='express'))return pill(t('Express · Unverified','极速 · 未核验'),'amber');
+    if(m.files.some(f=>f.mode==='express'))return pill('EXPRESS MODE','amber');
     switch(m.status){
       case 'ready':return pill(m.reviewedAt?t('Manually filed','人工归档'):t('PDF ready','已生成 PDF'),'green');
       case 'review':return pill(t('Needs review','待复核'),'amber');
@@ -164,7 +164,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
       const retry=express&&canExpressInvoice(m);
       const original=retry&&desk.source(m.id);
       const reason=retry?(original?t('Use the original from this session to make an unverified copy.','可用本次导入的原件直接生成未核验副本。'):
-        t('Choose the same .eml or drop it again to merge without review.','选择或重新拖入同一封 .eml，无需复核即可合并。')):
+        t('Choose the original email or drop it again to merge without review.','选择或重新拖入同一封原邮件，无需复核即可合并。')):
         (m.priorReview?t('Earlier review still open. ','原复核项仍待处理。'):'')+
         (m.reason==='invoice'&&m.missing?.length?t('Please verify ','请核实')+missingLabels(m.missing,t):
           m.reason?t(...(messages[m.reason]||messages.invalid)):'');
@@ -200,7 +200,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
           if(busy||!express)return;
           if(original){ingestBatch([original],'',m);return}
           const input=document.createElement('input');
-          input.type='file';input.accept='.eml,message/rfc822';
+          input.type='file';input.accept=mailAccept;
           input.onchange=()=>{
             if(input.files.length&&express&&!busy)ingestBatch([input.files[0]],'',m);
           };
@@ -219,7 +219,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
         const btn=document.createElement('button');
         btn.disabled=busy;btn.className='download'+(file.mode==='express'&&!m.priorReview?' primary':'');
         btn.title=file.name;
-        btn.innerHTML=icon('download')+'<span>'+t('Download','下载')+' '+(m.files.length>1?esc(file.name.split('_').slice(1,-2).join(' ')):'PDF')+'</span>';
+        btn.innerHTML=icon('download')+'<span>'+t('Download','下载')+' '+(m.files.length>1?esc(file.name.replace(/^(?:AP|EXPRESS_UNVERIFIED|EXPRESS_MODE)_/,'').split('_').slice(0,-2).join(' ')):'PDF')+'</span>';
         btn.onclick=async()=>{
           if(busy)return;
           setBusy(true);
@@ -231,6 +231,34 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
           }catch{say(t('Could not read the archive or update the count. Check browser storage.','无法读取归档或更新计数，请检查浏览器存储。'),true)}
           finally{setBusy(false)}
         };
+        if(file.mode==='express'&&!file.compact&&m.status==='ready'&&!m.priorReview){
+          const compact=document.createElement('button');
+          compact.disabled=busy;compact.className='compactCopy';
+          compact.title=t('Choose the original email to download with the new layout.','选择原始邮件，按新版式下载。');
+          compact.textContent=t('Compact PDF','紧凑版 PDF')+(m.files.length>1?' '+(m.files.indexOf(file)+1):'');
+          compact.onclick=()=>{
+            if(busy)return;
+            const input=document.createElement('input');
+            input.type='file';input.accept=mailAccept;
+            input.onchange=async()=>{
+              if(busy||!input.files.length)return;
+              setBusy(true);
+              try{
+                const source=input.files[0];
+                const copy=eligibleEmail(source)&&await compactCopy(source,m,file,vault,await loader.prepare(false));
+                if(!copy)return say(t('Use the exact original email. A different file or a new hold prevents this download.',
+                  '请选择完全相同的原邮件。文件不符或新发现的暂缓事项会阻止下载。'),true);
+                saveAs(new Blob([copy.bytes],{type:'application/pdf'}),copy.name);
+                await vault.noteDownload(m,file);
+                say(t('Compact PDF requested. The original archive is unchanged.','已发起紧凑版下载，原归档保留。'));
+              }catch{say(t('Could not finish the compact download. Check the original and browser storage.','未能完成紧凑版下载，请检查原件和浏览器存储。'),true)}
+              finally{setBusy(false)}
+            };
+            input.click();
+          };
+          actions.append(compact);
+          if(m.files.length===1)btn.querySelector('span').textContent=t('Original PDF','原版 PDF');
+        }
         actions.append(btn);
       }
       row.append(actions);list.append(row);
@@ -254,7 +282,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
     setBusy(true);say('');
     $('progress').value=0;
     try{
-      // Resolve both components before reading any EML or writing to the ledger.
+      // Resolve both components before reading any email file or writing to the ledger.
       // A network error must never count as a failed email or a duplicate.
       let run;
       if(batch.some(eligible)){
@@ -275,7 +303,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
           say(t('Reading scan · Email ','正在识别 · 邮件 ')+(i+1)+' / '+batch.length+t(' · Scan ',' · 扫描页 ')+page);
         },desk.remember,expectedRow);
         if(result==='mismatch'){
-          say(t('That file does not match this record. Choose the original .eml or drop a new email in the workspace.','文件与记录不符，请选择原始 .eml。新邮件请拖到工作区。'),true);
+          say(t('That file does not match this record. Choose the original file or drop a new email in the workspace.','文件与记录不符，请选择原始邮件文件。新邮件请拖到工作区。'),true);
           return;
         }
         if(expectedRow&&result==='ready')desk.forget(expectedRow.id);
@@ -305,7 +333,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
       <p>${t('Management pilot · Totals for this browser profile','管理层评估 · 当前浏览器配置的累计数据')}</p></div>
       <button id="export">${icon('download')}${t('Export summary CSV','导出汇总 CSV')}</button></div>
       <div class="metrics" id="metrics"></div>
-      <div class="dragCue" aria-hidden="true">${icon('upload')}${t('Drop .eml files to import','松开以导入 .eml 邮件')}</div>
+      <div class="dragCue" aria-hidden="true">${icon('upload')}${t('Drop emails to import','松开以导入邮件')}</div>
       ${live?`<section id="sharing" class="card">
         <div><label for="share">${t('Share totals','共享统计')}</label>
         <p>${t('Send 12 cumulative counts to the supervisor, including earlier activity. No messages, names, payroll flags, files or amounts. Turning off sharing keeps the last snapshot.','向主管同步 12 项累计计数，包含以往记录。邮件、姓名、薪资标记、文件与金额不发送。关闭后保留上次快照。')}</p></div>
@@ -316,10 +344,11 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
       <div class="card intake">
         <div class="intakeColumn"><div id="drop">
           <div class="upload">${icon('upload')}</div>
-          <div><h2>${t('Drop .eml files anywhere','拖入 .eml 到网页任意位置')}</h2>
+          <div><h2>${t('Drop emails from Outlook or your computer','从 Outlook 或电脑拖入邮件')}</h2>
+          <p>${t('Drop .eml or .msg files anywhere. If Outlook sends only a link, save the email first.','可将 .eml 或 .msg 拖到网页任意位置。若 Outlook 只发送链接，请先将邮件另存为文件。')}</p>
           <p>${t('Up to 50 emails · 32 MiB each · No uploads','每批最多 50 封 · 每封 32 MiB · 文件不上传')}</p></div>
           <button id="choose" class="primary">${t('Choose emails','选择邮件')}</button>
-          <input type="file" accept=".eml,message/rfc822" id="mail" multiple hidden>
+          <input type="file" accept="${mailAccept}" id="mail" multiple hidden>
         </div></div>
         <div class="options">
           <label><span>${icon('bolt')}${t('Express merge','极速合并')}</span><input id="express" type="checkbox" role="switch"></label>
@@ -368,7 +397,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
     $('mail').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';ingestBatch(files)};
     removeDrop?.();
     removeDrop=installDrop({zone:$('drop'),text:t,
-      enabled:()=>desk.active?desk.active.waiting():!busy,
+      enabled:()=>desk.active?desk.active.waiting()&&desk.active:!busy,
       feedback:(msg,bad)=>{if(desk.active)desk.active.status(msg);else{say(msg,bad);revealNotice()}},
       ingest:(files,warning)=>desk.active?desk.active.receive(files,warning):ingestBatch(files,warning)});
     $('filter').value=filter;$('search').value=query;

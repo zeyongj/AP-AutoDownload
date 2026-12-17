@@ -30,7 +30,7 @@ export function stats(rows){
 
 export function csv(rows){
   const snapshot=stats(rows);
-  const result=['Auto Download v0.13.1,Single browser pilot','Export UTC,'+new Date().toISOString(),
+  const result=['Auto Download v0.14.0,Single browser pilot','Export UTC,'+new Date().toISOString(),
                 'Metric,Count',...Object.entries(snapshot).map(([k,v])=>k+','+v)];
   // Fixed labels only. Never include any value copied from a message.
   for(const k of ['PETTY_CASH','EMPLOYEE_REIMBURSEMENT','CHEQUE_REQUEST','INVOICE','STATEMENT','INQUIRY']){
@@ -128,9 +128,25 @@ function checkEvidence(rows,record){
 function fileEntries(outputs,hash){
   return outputs.map(({mode,number,identity,evidence,pages,label,manual,partiesKnown},i)=>{
     const num=safeNumber(number);
-    const name=[isExpress({mode})?'EXPRESS_UNVERIFIED':'AP',label,num,hash.slice(0,10),i+1].filter(Boolean).join('_')+'.pdf';
-    return {id:uid(),name,mode,label,number,identity,evidence,pages,downloads:0,manual:!!manual,partiesKnown:!!partiesKnown};
+    const name=[isExpress({mode})?'EXPRESS_MODE':'AP',label,num,hash.slice(0,10),i+1].filter(Boolean).join('_')+'.pdf';
+    return {id:uid(),name,mode,label,number,identity,evidence,pages,compact:true,downloads:0,manual:!!manual,partiesKnown:!!partiesKnown};
   });
+}
+
+// Reprint an earlier Express download using the current renderer. Do not
+// replace evidence, reduce cumulative pages or create a second ledger row.
+export async function compactCopy(file,row,archived,vault,process){
+  const current=()=>vault.rows.includes(row)&&row.files.includes(archived);
+  if(!current()||row.status!=='ready'||row.priorReview||!isExpress(archived)||archived.compact)return null;
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  if(await digest(bytes)!==row.hash||!current())return null;
+  const match=p=>isExpress(p)&&p.identity===archived.identity&&p.evidence===archived.evidence;
+  const result=await process(bytes,true,record=>{
+    const plans=record.status==='ready'?record.plans.filter(match):[];
+    record.plans=plans.length===1?plans:[];
+  });
+  if(!current()||result?.status!=='ready'||result.outputs.length!==1||!match(result.outputs[0]))return null;
+  return {bytes:result.outputs[0].bytes,name:archived.name.replace(/^EXPRESS_UNVERIFIED_/,'EXPRESS_MODE_')};
 }
 
 // The same browser lock used for imports must be held throughout this call.
