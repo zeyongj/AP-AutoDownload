@@ -1,7 +1,7 @@
 // Keep references to recent files only while this tab is unlocked. Reattach
 // older records by their byte digest. Never reconstruct evidence from a title.
 import {revisit} from './ledger.js';
-import {eligibleEmail} from './drop.js';
+import {eligibleEmail,mailAccept} from './drop.js';
 
 export function missingLabels(fields,t){
   const names={number:t('invoice number','票号'),vendor:t('supplier','供应商'),date:t('invoice date','开票日期'),
@@ -34,10 +34,10 @@ export function reviewDesk({vault,loader,text:t,messages,lock,done}){
         <button id="dismiss">${t('Close','关闭')}</button></div>
       <div id="reviewPrompt">
         <p id="why"></p>
-        <div id="attachZone"><h3>${t('Drop the original .eml here','请将原始 .eml 拖到这里')}</h3>
+        <div id="attachZone"><h3>${t('Drop the original .eml or .msg here','请将原始 .eml 或 .msg 拖到这里')}</h3>
           <p>${t('Only the history entry was saved. Choose the exact original to view its pages without adding another email.','浏览器只保留了处理记录，请选择完全相同的原邮件来查看页面，不会增加邮件数。')}</p>
           <button class="primary" id="attach">${t('Choose original email','选择原邮件')}</button>
-          <input id="original" type="file" accept=".eml,message/rfc822" hidden></div>
+          <input id="original" type="file" accept="${mailAccept}" hidden></div>
       </div>
       <div id="reviewStatus" role="status"></div><div id="reviewPanel" hidden></div>`;
     el('reviewTitle').textContent=row.subject||t('Untitled email','无主题邮件');
@@ -153,7 +153,7 @@ export function reviewDesk({vault,loader,text:t,messages,lock,done}){
       if(!waiting())return;
       const file=files[0];
       if(warning||files.length!==1||!eligibleEmail(file)){
-        status(t('Choose one matching .eml file, up to 32 MiB.','请选择一封匹配的 .eml 邮件，最大 32 MiB。'));return;
+        status(t('Choose one matching .eml or .msg file, up to 32 MiB.','请选择一封匹配的 .eml 或 .msg 邮件，最大 32 MiB。'));return;
       }
       running=true;
       el('attachZone').hidden=true;
@@ -169,7 +169,7 @@ export function reviewDesk({vault,loader,text:t,messages,lock,done}){
           if(result==='ready')sources.delete(row.id);
           leave(result);return;
         }
-        status(result==='mismatch'?t('That file does not match this record. Choose the original .eml.','这封邮件与记录不匹配，请选择原始 .eml。'):
+        status(result==='mismatch'?t('That file does not match this record. Choose the original email file.','这封邮件与记录不匹配，请选择原始邮件文件。'):
           t('The record changed. Close and reopen Review.','记录已变化，请关闭后重新复核。'));
       }catch{
         sources.delete(row.id);
