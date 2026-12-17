@@ -9,6 +9,7 @@ from email import policy
 from email.parser import BytesParser
 import hashlib
 from html.parser import HTMLParser
+from itertools import islice
 import json
 import re
 
@@ -18,6 +19,7 @@ from claims import TYPES, analyze_claim
 
 MAX_MAIL = 32 * 1024**2
 MAX_PAGES = 80
+MAX_PARTS = 60
 HEADERS = ('Subject', 'From', 'To', 'Cc', 'Date', 'Message-ID')
 
 
@@ -35,6 +37,7 @@ class _Visible(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.parts = []
+        self.cids = set()
         self.hidden = 0
 
     def handle_starttag(self, tag, attrs):
@@ -45,8 +48,13 @@ class _Visible(HTMLParser):
                 self.parts.append('\n')
             elif tag in ('td', 'th'):
                 self.parts.append(' | ')
-            elif tag == 'img':
-                self.parts.append(' [' + (dict(attrs).get('alt') or 'image') + '] ')
+            elif tag in ('img', 'v:imagedata'):
+                image = dict(attrs)
+                src = (image.get('src') or '').strip()
+                if src[:4].lower() == 'cid:':
+                    self.cids.add(src[4:])
+                if tag == 'img':
+                    self.parts.append(' [' + (image.get('alt') or 'image') + '] ')
 
     def handle_endtag(self, tag):
         if tag in self.skip:
@@ -70,6 +78,7 @@ def _body(msg, flags):
     plain = msg.get_body(preferencelist=('plain',))
     html = msg.get_body(preferencelist=('html',))
     body = _plain(plain.get_content()) if plain is not None else ''
+    cids = set(re.findall(r'\[cid:([^\s<>\[\]]{1,255})\]', body, re.I))
     if html is not None:
         rich = html.get_content()
         if len(rich) > 2_000_000:
@@ -77,6 +86,7 @@ def _body(msg, flags):
         parser = _Visible()
         parser.feed(rich)
         parser.close()
+        cids.update(parser.cids)
         visible = _plain(parser.text())
         if bank_alert(visible):
             flags.add('bank')
@@ -85,7 +95,7 @@ def _body(msg, flags):
         body = body or visible
     if len(body) > 180_000 or '\ufffd' in body:
         flags.add('invalid')
-    return body, (plain, html)
+    return body, (plain, html), cids
 
 
 def _parts(msg, bodies, flags, depth=0):
@@ -93,7 +103,11 @@ def _parts(msg, bodies, flags, depth=0):
         raise ValueError('invalid')
     if msg.defects:
         flags.add('invalid')
-    if msg.get_content_maintype() == 'message':
+    if depth and msg.get_content_type() == 'message/rfc822':
+        # A correspondence attachment has a separate body and CID namespace.
+        # Never walk through it as if its files belonged to the outer email.
+        yield msg
+    elif msg.get_content_maintype() == 'message':
         flags.add('unsupported')
     elif msg.is_multipart():
         for child in msg.iter_parts():
@@ -102,30 +116,66 @@ def _parts(msg, bodies, flags, depth=0):
         yield msg
 
 
-def _parse(raw):
-    if not raw or len(raw) > MAX_MAIL:
-        raise ValueError('invalid')
-    msg = BytesParser(policy=policy.default).parsebytes(bytes(raw))
+def _letter(msg, flags):
     headers = {name: _plain(', '.join(str(v) for v in msg.get_all(name, []))) for name in HEADERS}
     if (not any(headers[name] for name in ('From', 'Subject', 'Date', 'Message-ID'))
             or sum(map(len, headers.values())) > 20_000):
         raise ValueError('invalid')
-    flags = set()
-    body, bodies = _body(msg, flags)
+    body, bodies, cids = _body(msg, flags)
     if any('\ufffd' in v for v in headers.values()):
         flags.add('invalid')
     if bank_alert(headers['Subject']) or bank_alert(body):
         flags.add('bank')
+    return dict(headers=headers, body=body), bodies, cids
+
+
+def _parse(raw):
+    if not raw or len(raw) > MAX_MAIL:
+        raise ValueError('invalid')
+    msg = BytesParser(policy=policy.default).parsebytes(bytes(raw))
+    flags = set()
+    mail, bodies, refs = _letter(msg, flags)
+    parts = [(part, 'body', refs) for part in islice(_parts(msg, bodies, flags), MAX_PARTS + 1)]
+    if len(parts) > MAX_PARTS:
+        raise ValueError('invalid')
+    wrappers = [part for part, _, _ in parts if part.get_content_type() == 'message/rfc822']
+    if len(wrappers) > 1:
+        flags.add('unsupported')
+    elif wrappers:
+        wrapper = wrappers[0]
+        # RFC 822 messages have a single parsed payload. Never guess at encoded
+        # blobs or silently skip an additional attachment inside the thread.
+        if (not wrapper.is_multipart() or len(wrapper.get_payload()) != 1
+                or wrapper.get('Content-Transfer-Encoding', '7bit').lower() not in ('7bit', '8bit', 'binary')):
+            flags.add('unsupported')
+        else:
+            nested = wrapper.get_payload(0)
+            thread, bodies, refs = _letter(nested, flags)
+            header_size = sum(len(v) for m in (mail, thread) for v in m['headers'].values())
+            if not thread['body'] or len(mail['body']) + len(thread['body']) > 180_000 or header_size > 20_000:
+                flags.add('invalid')
+            mail['thread'] = thread
+            nested_parts = islice(_parts(nested, bodies, flags), MAX_PARTS + 1 - len(parts))
+            parts.extend((part, 'thread', refs) for part in nested_parts)
+            if len(parts) > MAX_PARTS:
+                raise ValueError('invalid')
+
     attachments, names, seen = [], [], set()
-    for n, part in enumerate(_parts(msg, bodies, flags), 1):
-        if n > 60:
-            raise ValueError('invalid')
+    embedded = set()
+    for n, (part, scope, refs) in enumerate(parts, 1):
         name = _plain(part.get_filename())[:160] or f'part-{n}'
         if name.casefold() in seen:
             name = f'[{n}] ' + name
         names.append(name)
         seen.add(name.casefold())
         mime = part.get_content_type()
+        if mime == 'message/rfc822':
+            if scope == 'thread':
+                flags.add('unsupported')
+            continue
+        if scope == 'thread' and not mime.startswith('image/'):
+            flags.add('unsupported')
+            continue
         if mime.startswith('audio/'):
             flags.add('voice')
             continue
@@ -148,15 +198,30 @@ def _parse(raw):
         else:
             flags.add('unsupported')
             continue
-        attachments.append(dict(part=n, file=name, type=media,
-                                inline=media == 'image' and part.get_content_disposition() != 'attachment',
-                                base64=base64.b64encode(data).decode('ascii'),
-                                sha=hashlib.sha256(data).hexdigest()))
-    filename_kinds = (_kind(clean(name.replace('_', ' '))) for name in names)
+        inline = media == 'image' and part.get_content_disposition() in (None, 'inline')
+        item = dict(part=n, file=name, type=media, inline=inline,
+                    base64=base64.b64encode(data).decode('ascii'),
+                    sha=hashlib.sha256(data).hexdigest())
+        cid = str(part.get('Content-ID', '')).strip()
+        if cid.startswith('<') and cid.endswith('>'):
+            cid = cid[1:-1]
+        if ('thread' in mail and inline and mime.startswith('image/') and cid in refs
+                and re.fullmatch(r'[^\s<>\[\]]{1,255}', cid)):
+            if (scope, cid) in embedded:
+                flags.add('invalid')
+            embedded.add((scope, cid))
+            item.update(embedded=scope, cid=cid)
+        elif scope == 'thread':
+            flags.add('unsupported')
+            continue
+        attachments.append(item)
+    # An attached discussion or signature must not select an expense workflow.
+    filenames = (a['file'] for a in attachments if 'embedded' not in a) if 'thread' in mail else names
+    filename_kinds = (_kind(clean(name.replace('_', ' '))) for name in filenames)
+    headers, body = mail['headers'], mail['body']
     kind = (_kind(clean(headers['Subject'])) or next(filter(None, filename_kinds), '')
             or _kind(HISTORY.split(clean(body), 1)[0][:4000]))
-    return dict(headers=headers, body=body, attachments=attachments, names=names,
-                kind=kind, flags=sorted(flags))
+    return dict(mail, attachments=attachments, names=names, kind=kind, flags=sorted(flags))
 
 
 def parse_eml(raw):
@@ -182,7 +247,7 @@ def _intact(mail, pages):
             return False
         previous = part
         counts[part] = p['page']
-    # Only a small inline signature can be discarded by the image renderer.
+    # Inline art may be placed with a letter instead of receiving a page ID.
     return all(a['part'] in counts or (a['type'] == 'image' and a['inline'])
                for a in attachments.values())
 
@@ -295,7 +360,7 @@ def _scan_invoice(mail, page):
     return _express_copy([page['id']], [page], inv)
 
 
-def _express_invoices(labels, report, pages, subject):
+def _express_invoices(labels, report, pages, subject, *, trailing=()):
     """Skip completeness of invoice fields, never completeness of evidence."""
     refs = {n.casefold() for n in _SUBJECT_NUMBER.findall(clean(subject)) if re.search(r'\d', n)}
     packages, used = [], set()
@@ -309,12 +374,42 @@ def _express_invoices(labels, report, pages, subject):
             return _result(labels, 'invoice')
         ordered = inv['pages'] + inv['support']
         used.update(ordered)
-        packages.append(_express_copy(ordered, pages, inv))
+        packages.append(_express_copy(ordered + [p['id'] for p in trailing], [*pages, *trailing], inv))
     if refs - {item['number'].casefold() for item in packages}:
         return _result(labels, 'invoice')
     if any(p['id'] not in used and report['kinds'][p['id']] != STMT for p in pages):
         return _result(labels, 'ambiguous')
     return _result(labels, plans=packages)
+
+
+def _thread_invoice(mail, pages, express):
+    """Bind one correspondence attachment to one unambiguous invoice PDF."""
+    parts = [a['part'] for a in mail['attachments'] if a['type'] == 'pdf']
+    if len(parts) != 1 or any(a['type'] == 'image' and not a['inline'] for a in mail['attachments']):
+        return _result([], 'unsupported')
+    if express is not True:
+        return _result([], 'thread')
+    if any(p['part'] != parts[0] or p.get('image') for p in pages):
+        return _result([], 'ambiguous')
+
+    # Retain all page IDs in the evidence hash. Only the renderer can certify a
+    # completely white sheet. Never ignore an interior gap or the first page.
+    end = len(pages)
+    while end > 1 and pages[end-1].get('blank') and not pages[end-1]['text'].strip():
+        end -= 1
+    content = pages[:end]
+    if any(p.get('blank') or p.get('ocr') or p.get('ocrUsed') or p.get('ocrSkipped')
+           or not p['text'].strip() for p in content):
+        return _result([], 'scan')
+    headers = mail['headers']
+    report = analyze(headers['Subject'], mail['body'], content, headers['From'])
+    labels = report['labels']
+    if report['warnings'] or len(report['invoices']) != 1:
+        return _result(labels, 'ambiguous')
+    inv = report['invoices'][0]
+    if inv['pages'] + inv['support'] != [p['id'] for p in content]:
+        return _result(labels, 'ambiguous')
+    return _express_invoices(labels, report, content, headers['Subject'], trailing=pages[end:])
 
 
 def plan(mail, pages, express=False):
@@ -339,6 +434,11 @@ def plan(mail, pages, express=False):
     for reason in ('invalid', 'unsupported', 'bank'):
         if reason in flags:
             return _result(labels, reason)
+
+    if 'thread' in mail:
+        if kind:
+            return _result(labels, 'unsupported')
+        return _thread_invoice(mail, pages, express)
 
     ids = [p['id'] for p in pages]
     if kind and express is True:

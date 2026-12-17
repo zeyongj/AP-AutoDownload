@@ -211,7 +211,7 @@ function *wrap(ctx, paragraph, width) {
   }
 }
 
-async function drawEmail(mail, mode, append) {
+async function drawEmail(mail, mode, append, artwork, title = 'SOURCE EMAIL') {
   const fields = ['From', 'To', 'Cc', 'Date', 'Subject', 'Message-ID']
   const lines = fields.filter(k => mail.headers[k]).map(k => k + ': ' + mail.headers[k])
   if (lines.length) lines.push('')
@@ -226,7 +226,7 @@ async function drawEmail(mail, mode, append) {
     ctx.scale(2.5, 2.5)
     ctx.fillStyle = express ? '#9c3805' : '#115f5d'
     ctx.font = 'bold 11px ' + font
-    ctx.fillText('SOURCE EMAIL   /   Auto Download' + (express ? '   /   EXPRESS · UNVERIFIED' : ''), 42, 41)
+    ctx.fillText(title + '   /   Auto Download' + (express ? '   /   EXPRESS · UNVERIFIED' : ''), 42, 41)
     ctx.textAlign = 'right'
     ctx.fillText(String(sheet), 570, 41)
     ctx.textAlign = 'left'
@@ -235,24 +235,58 @@ async function drawEmail(mail, mode, append) {
     ctx.font = '10.5px ' + font
     y = 76
   }
+  // Position a referenced banner at its own [cid:...] paragraph. HTML-only
+  // references have no text position, so retain them at the end of this email.
+  const unplaced = new Set(artwork)
+  async function drawInline(item) {
+    const im = await bitmap(item.blob)
+    try {
+      const scale = Math.min(0.75, 526 / im.width, 126 / im.height)
+      const height = im.height * scale
+      if (y + height + 13 > 750) { await append(ctx.canvas); startPage() }
+      ctx.save()
+      ctx.font = 'bold 9px ' + font
+      ctx.fillStyle = '#53697c'
+      ctx.fillText('INLINE IMAGE ' + item.number, 42, y)
+      ctx.drawImage(im, 42, y + 7, im.width * scale, height)
+      ctx.restore()
+      y += height + 26
+      unplaced.delete(item)
+    } finally { im.close() }
+  }
   startPage()
-  for (const paragraph of source.replaceAll('\t', '    ').split(/\r\n?|\n|\u2028|\u2029/)) {
+  let previousBlank = false
+  for (let paragraph of source.replaceAll('\t', '    ').split(/\r\n?|\n|\u2028|\u2029/)) {
+    if (artwork) {
+      if (!paragraph.trim()) {
+        if (!previousBlank) y += 7
+        previousBlank = true
+        continue
+      }
+      previousBlank = false
+      const cid = /^\[cid:([^\]]+)\]$/i.exec(paragraph.trim())
+      const item = cid && artwork.find(a => a.cid === cid[1])
+      if (item && unplaced.has(item)) { await drawInline(item); continue }
+      if (item) paragraph = '[See inline image ' + item.number + ']'
+    }
     for (const line of wrap(ctx, paragraph, 526)) {
       if (y > 750) { await append(ctx.canvas); startPage() }
       ctx.fillText(line, 42, y)
       y += 15
     }
   }
+  for (const item of unplaced) await drawInline(item)
   await append(ctx.canvas)
 }
 
-async function assemble(ids, lookup, mail, mode, label) {
+async function assemble(ids, lookup, mail, mode, label, artwork) {
   check(['express', 'invoice', 'reviewed'].includes(mode), 'INCOMPLETE')
   check(Array.isArray(ids) && ids.length && new Set(ids).size === ids.length &&
     ids.every(id => lookup.has(id)), 'INCOMPLETE')
   // Each invoice has its own page group. Claims still require every page,
   // in original order for Express. The label comes from the screened planner.
   const splitInvoice = mode === 'invoice' || (mode === 'express' && label === 'INVOICE')
+  if (mail.thread) check(artwork && mode === 'express' && splitInvoice, 'INCOMPLETE')
   if (!splitInvoice) {
     check(ids.length === lookup.size, 'INCOMPLETE')
     if (mode === 'express') check(ids.every((id, i) => id === i + 1), 'INCOMPLETE')
@@ -264,6 +298,7 @@ async function assemble(ids, lookup, mail, mode, label) {
   async function append(canvas) {
     const { width, height } = canvas
     try {
+      if (mail.thread) check(pdf.getPageCount() < MAX_PAGES)
       const blob = await bounded(new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.94)))
       check(blob?.size && (total += blob.size) <= MAX_BYTES)
       const image = await pdf.embedJpg(await blob.arrayBuffer())
@@ -279,10 +314,15 @@ async function assemble(ids, lookup, mail, mode, label) {
     }
   }
   for (const id of ids) {
-    const { source, index } = lookup.get(id)
+    const { source, index, blank } = lookup.get(id)
+    if (mail.thread && blank) continue
     await drawSource(source, index, append)
   }
-  await drawEmail(mail, mode, append)
+  if (mail.thread) {
+    check(pdf.getPageCount() > 0, 'INCOMPLETE')
+    await drawEmail(mail.thread, mode, append, artwork.thread, 'ATTACHED EMAIL')
+  }
+  await drawEmail(mail, mode, append, artwork?.body)
   const bytes = await pdf.save()
   check(bytes.length <= MAX_BYTES)
   return { bytes, pages: pdf.getPageCount() }
@@ -307,8 +347,19 @@ async function readScan(source, index, recognize, record) {
   })
 }
 
-export async function inspect(attachments, express = false, recognize = null) {
+// Use the full output resolution. Even one non-white pixel could be evidence.
+function allWhite(canvas) {
+  const ctx = canvas.getContext('2d')
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+  check(!ctx.isContextLost?.(), 'PDF')
+  const words = new Uint32Array(pixels.buffer, pixels.byteOffset, pixels.byteLength / 4)
+  for (let i = 0; i < words.length; i++) if (words[i] !== 0xffffffff) return false
+  return true
+}
+
+export async function inspect(attachments, express = false, recognize = null, thread = false) {
   const pages = [], lookup = new Map(), tasks = []
+  const artwork = thread ? { thread: [], body: [] } : undefined
   let worker, closed = false, inputSize = 0, textSize = 0, scans = 0
   async function close() {
     if (closed) return
@@ -323,7 +374,7 @@ export async function inspect(attachments, express = false, recognize = null) {
   async function build(ids, mail, mode, label) {
     check(!closed, 'INCOMPLETE')
     try {
-      return await assemble(ids, lookup, mail, mode, label)
+      return await assemble(ids, lookup, mail, mode, label, artwork)
     } catch (e) {
       throw e instanceof RenderError ? e : error('PDF')
     }
@@ -343,7 +394,7 @@ export async function inspect(attachments, express = false, recognize = null) {
   try {
     check(Array.isArray(attachments) && attachments.length <= 60)
     const seen = new Set()
-    for (const { bytes, type, part, file, sha, inline } of attachments) {
+    for (const { bytes, type, part, file, sha, inline, embedded, cid } of attachments) {
       check(!seen.has(part) && Number.isInteger(part) && part > 0, 'INCOMPLETE')
       seen.add(part)
       check(bytes instanceof Uint8Array && bytes.length > 0, 'INCOMPLETE')
@@ -373,6 +424,14 @@ export async function inspect(attachments, express = false, recognize = null) {
         const { width, height } = im
         im.close()
         check(width * height <= MAX_PIXELS)
+        // Only a referenced inline graphic in this particular message can
+        // travel with its text. Photos and ordinary attachments remain pages.
+        if (artwork && inline && cid && (embedded === 'body' || embedded === 'thread')
+            && width <= 1024 && height <= 256 && width >= 2 * height) {
+          const group = artwork[embedded]
+          group.push({ cid, blob: source.image, number: group.length + 1 })
+          continue
+        }
         if (inline && Math.max(width, height) <= 460 && Math.min(width, height) <= 145) continue
       }
       const count = source.pdf?.numPages ?? 1
@@ -386,6 +445,11 @@ export async function inspect(attachments, express = false, recognize = null) {
         const id = pages.length + 1
         const ocr = text.replace(/[^\p{L}\p{N}]/gu, '').length < 26 || (text.match(/\ufffd/g) || []).length > 8
         const record = { id, part, file, page, text, ocr, sha, image: !!source.image }
+        if (thread && source.pdf && page > 1 && !express && !text) {
+          await drawSource(source, page, canvas => {
+            if (allWhite(canvas)) record.blank = true
+          })
+        }
         if (!express && recognize && ocr) {
           // Bound work per EML without dropping attachment pages or evidence.
           if (scans++ < 8) await readScan(source, page, recognize, record)
@@ -393,7 +457,7 @@ export async function inspect(attachments, express = false, recognize = null) {
         }
         check(record.text.length <= 110000 && (textSize += record.text.length) <= 2_000_000)
         pages.push(record)
-        lookup.set(id, { source, index: page })
+        lookup.set(id, { source, index: page, blank: record.blank })
       }
     }
     return { pages, build, preview, close }

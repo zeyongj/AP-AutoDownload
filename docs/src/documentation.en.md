@@ -120,9 +120,10 @@ Supervisors can filter **Audit log** by operator ID, reference, action or result
 
 ## Download invoices in the external Scanner
 
-1. **Skip review.** In the hosted or standalone Scanner, turn on **Express merge** before dropping original .eml files. In **Email history**, click **Download PDF**. No confirmation box is required. Each identifiable invoice gets one PDF with its linked support and the email last. **EXPRESS · UNVERIFIED** copies do not authorize payment.
-2. **Retry a pending invoice.** Use the same profile, workspace and .scanner file. With Express on, drop the exact original again, even after an earlier attempt in an older version. Or choose **Express PDF** on the eligible row. Success updates that row.
-3. **Standard review.** Import with Express off. Click **Review** and supply the original if prompted. For one eligible invoice missing only metadata, verify the fields, tick the box and choose **Create PDF**, then **Download PDF**.
-4. Express skips OCR and field, receipt and amount checks. It can miss image content. Damaged or missing pages, unclear grouping, conflicting revisions, payroll holds and detected bank changes still block output.
+1. **Skip review.** In the hosted or standalone Scanner, turn on **Express merge**, drop the original .eml and choose **Download PDF** in **Email history**. Each invoice gets a PDF with its linked support and email. **EXPRESS · UNVERIFIED** copies do not authorize payment.
+2. **Attached email.** For one invoice PDF and one attached email, drop only the covering email. The PDF includes the invoice, attached conversation and covering email in that order. Extra files in the attached message or multiple attached emails need review.
+3. **Retry.** Keep your profile, workspace and .scanner file. With Express on, drop the same original again or choose **Express PDF** if shown. Success updates the same row.
+4. **Standard review.** Import with Express off. Click **Review** and supply the original if prompted. For one eligible invoice missing only metadata, verify the fields, tick the box and choose **Create PDF**, then **Download PDF**.
+5. Express skips OCR and field, receipt and amount checks. It can miss image content. Damaged or missing pages, unclear grouping, conflicting revisions, payroll holds and detected bank changes still block output.
 
 > Drop up to 50 .eml files of 32 MiB each. Export Outlook shortcuts or .msg as .eml first. In standard mode, **On-device OCR** adds about 6.1 MB on first use. It reads up to eight English or Simplified Chinese scans per email. Scans still need review. Excerpts stay local and out of reports.
