@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.13.1][version-shield]][version-url]
+[![Version 0.14.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
@@ -42,7 +42,7 @@
 
 **[扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [使用与交接说明](pilot/README.md#zh)**
 
-**[下载 v0.13.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.13.1/Auto-Download-v0.13.1.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
+**[下载 v0.14.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.14.0/Auto-Download-v0.14.0.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
 
 ![使用虚构样本的 Auto Download 仪表盘](docs/dashboard.zh-CN.png)
 
@@ -171,7 +171,7 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 
 | 角色 | 开始使用 | 操作范围 |
 | --- | --- | --- |
-| [扫描员](https://zeyongj.github.io/AP-AutoDownload/pilot/) | 在固定的 Chrome 或 Edge 普通用户配置中选择原始 `.scanner` 文件，评估时开启 **Share totals**。 | 在扫描员电脑上导入获准处理的 `.eml` 邮件并下载 PDF。 |
+| [扫描员](https://zeyongj.github.io/AP-AutoDownload/pilot/) | 在固定的 Chrome 或 Edge 普通用户配置中选择原始 `.scanner` 文件，评估时开启 **Share totals**。 | 在扫描员电脑上导入获准处理的邮件并下载 PDF。 |
 | [主管](https://zeyongj.github.io/AP-AutoDownload/supervisor/) | 在自己的电脑上选择单独签发的 `.supervisor` 文件。 | 只读查看统计并导出汇总 CSV，不能打开原件、解除暂缓或修改数字。 |
 
 [主管仪表盘截图 · 虚构测试批次](docs/supervisor.zh-CN.png)
@@ -180,15 +180,17 @@ Windows 11 可直接打开两个网址，无需安装本机版或接入 Microsof
 
 **打开扫描员页面。** 网页一打开即可选择原 `.scanner` 文件。处理引擎在后台下载，期间可查阅历史、下载已归档的 PDF 或导出 CSV。首次导入邮件时，浏览器先加载 PDF 组件，再读取邮件内容。若浏览器允许，校验通过的加密组件可缓存供后续使用。若下载中断，请恢复网络后重试，勿清除网站数据。
 
-**无需复核，直接下载发票。** 在外网 Scanner 网页版或单文件离线版中，先开启 **Express merge（极速合并）**，再拖入原始 `.eml` 文件。在 **Email history（邮件记录）** 点 **Download PDF（下载 PDF）**，无需进入 **Review** 或勾选确认。每张可明确区分的发票各生成一份未核验 PDF，依次包含发票、已匹配的附页和邮件正文。
+**从 Outlook 导入。** 解锁 Scanner 后，直接把邮件拖到页面任意位置。浏览器须接收到邮件原文。若只有链接，请先保存邮件，再拖入文件或点 **Choose emails**。支持 `.eml` 和符合条件的 Unicode `.msg`，每批最多 50 封，每封最多 32 MiB。MSG 须有纯文本或 HTML 正文，附件须保存在邮件内。只有 RTF 正文时，请导出带可读正文的 EML。本机及内网团队版仍只导入 EML。[查看 Outlook 导入说明](pilot/README.md#zh-outlook)
+
+**无需复核，直接下载发票。** 在外网 Scanner 网页版或单文件离线版中，先开启 **Express merge（极速合并）**，再拖入原始邮件。在 **Email history（邮件记录）** 点 **Download PDF（下载 PDF）**，无需进入 **Review** 或勾选确认。每张可明确区分的发票各生成一份未核验 PDF，依次包含发票、已匹配的附页和邮件正文。
 
 **发票和邮件对话都是附件。** 请保留两个附件，直接拖入外层原始邮件一次。极速合并会按发票、随附邮件中的对话、外层邮件正文的顺序生成一份 PDF。[查看支持的格式和限制](pilot/README.md#zh-thread)。
 
+**紧凑排版。** 新版 Scanner PDF 带有书签，可搜索邮件正文。系统隐藏重复的跟踪链接，保留符合条件的静态发票页文字，其他页转为图像。页数按内容变化。在符合条件的旧极速记录点 **Compact PDF（紧凑版 PDF）** 并选择原来导入的同一文件，即可下载新版式。仅增加下载计数，归档原件和原页数不变。
+
 **已有待复核记录。** 请保留原浏览器配置、站点数据和 `.scanner` 文件。即使旧版已试过极速合并，也可打开开关后重新拖入完全相同的原邮件。若该条记录出现 **Express PDF（极速出件）**，也可直接点击，按提示选择原件。发票出件成功后更新原记录，待复核数相应减少。已有 PDF 时请从记录中直接下载。
 
-**拖入邮件。** 解锁外网扫描员工作区后，可将已导出的 `.eml` 拖到页面任意位置，每批最多 50 封，每封不超过 32 MiB。也可点 **Choose emails**。如果从 Outlook 拖出的是快捷方式或 `.msg` 文件，请先导出为 `.eml`。提示条显示最近一批的结果，仪表盘统计本机全部历史记录。
-
-**常规复核。** 保持极速合并关闭。在 **Email history（邮件历史）** 找到对应邮件，点 **Review（复核）**。如有提示，只选取或拖入这一封原始 `.eml`，浏览器会核对文件内容是否与原记录一致。逐页查看原件和邮件。若只有一张清晰可读的发票，仅缺少部分字段，请核实发票编号、确认总额为正，检查买卖双方、日期、金额和币种并勾选确认，再依次点 **Create PDF**、**Download PDF**。生成的归档副本不代表金额获批或付款授权。
+**常规复核。** 保持极速合并关闭。在 **Email history（邮件历史）** 找到对应邮件，点 **Review（复核）**。如有提示，只选取或拖入对应的一封原始邮件，浏览器会核对文件内容是否与原记录一致。逐页查看原件和邮件。若只有一张清晰可读的发票，仅缺少部分字段，请核实发票编号、确认总额为正，检查买卖双方、日期、金额和币种并勾选确认，再依次点 **Create PDF**、**Download PDF**。生成的归档副本不代表金额获批或付款授权。
 
 常规复核仍会拦截扫描件、页面冲突或归属不明、修订件、申请异常、薪资暂缓和收款警告。处理方法见[外网复核说明](pilot/README.md#zh-review)。
 
@@ -200,14 +202,14 @@ Windows 11 可直接打开两个网址，无需安装本机版或接入 Microsof
 
 **固定一个统计来源。** 服务保留最新汇总，拒绝会导致累计工作量回退的更新。关闭共享会停止后续更新。清理网站数据可能导致本机加密历史及 PDF 丢失。这两种操作均不会删除服务端已有汇总。更换电脑、更新访问文件或处理数据留存问题时，请查阅[外网版与 IT 交接说明](pilot/README.md#zh)。
 
-**极速合并的限制。** 极速模式跳过 OCR、字段完整性检查、收据匹配和金额核算。副本注明 **EXPRESS · UNVERIFIED（未核验）**，单列统计并计入 PDF 总数。若页面损坏或缺失、归属不明、同号修订内容冲突、命中薪资暂缓或检测到收款资料变更，仍会暂停出件。图片中的姓名和付款指示可能漏检。生成副本不代表批准付款。
+**极速合并的限制。** 极速模式跳过 OCR、字段完整性检查、收据匹配和金额核算。新副本注明 **EXPRESS MODE**，文件名为 `EXPRESS_MODE_*.pdf`，仍属未核验副本，单列统计并计入 PDF 总数。若页面损坏或缺失、归属不明、同号修订内容冲突、命中薪资暂缓或检测到收款资料变更，仍会暂停出件。图片中的姓名和付款指示可能漏检。生成副本不代表批准付款。
 
 **费用申请。** 本机版、内网团队版和外网 Scanner 均支持零用金、员工报销和支票申请的极速合并。须至少附一份可读取的 PDF。按原顺序合并申请附件，最后附邮件正文。原有申请复核保持待处理。普通发票的极速合并仅在外网 Scanner 提供。
 
 <a id="zh-demo"></a>
 ## 演示
 
-[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.13.1/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
+[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.14.0/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
 
 1. 运行 26 封样本，比较左侧复核数和仪表盘。累计邮件和 PDF 来自完整台账。本次待核仅统计当前会话。分类标签可重叠。
 2. 在 **PDF 文件库** 搜索 `000817`。两家不同供应商用了同一票号，一张欧元，一张加元。点开后用左右键或翻页按钮查看原件和最后的邮件正文。
@@ -296,7 +298,7 @@ Windows 11 可直接打开两个网址，无需安装本机版或接入 Microsof
 * **台账。** `.state/history.sqlite3` 是持久台账，保留原信摘要、处理动作、归档路径、文件指纹、页码及状态，不会将完整原文和附件存入台账。不要删除或重置 `.state` 来解决重复问题。需连同 PDF 一并保护和备份。程序未自行加密磁盘，请使用组织批准的受限位置和设备加密。 复核名单姓名和解除暂缓的核对编号以明文存入台账。请勿将台账、真实名单或下载件提交至代码仓库。
 * **防重。** 跨信防重使用购方、供应商、票号及附件和页次证据。字节相同的原信跳过自动分析。重发旧票会保留独立的邮件记录，证据一致时关联原文件，内容冲突暂停。重新扫描、不同法人简称等近似重发仍可能需要人工核查。
 * **出错与修复。** 程序不会覆盖现有文件，不会在重启后自动重跑暂停项。出现错误可点“暂缓此信”。修复后重新导入原信，点“重新分析”，检查后对单票选择“核对与生成”。原件本身损坏或加密时请提供完整、经授权可读的替换件。成品丢失或被修改时请先核查原归档记录。同号更正版在本版仅提示冲突，不能自动覆盖或生成新版本。
-* **PDF 内容。** 发票 PDF 先按顺序放入发票原页、报价、工单，再附邮件正文。输入附件按页渲染成图像，防止将源附件的活动内容带入成品，原附件的数字签名、交互表单和文字可选性不会保留。邮件正文用可选文字重新排版，优先用纯文本，HTML 仅提取文字，不加载外链图片，复杂表格、签名和内嵌图片可能无法完整还原。遇到缺字或关键资料缺失应核对原信并等候补件。
+* **本机及内网团队版的 PDF。** 发票 PDF 先按顺序放入发票原页、报价、工单，再附邮件正文。输入附件按页渲染成图像，防止将源附件的活动内容带入成品，原附件的数字签名、交互表单和文字可选性不会保留。邮件正文用可选文字重新排版，优先用纯文本，HTML 仅提取文字，不加载外链图片，复杂表格、签名和内嵌图片可能无法完整还原。遇到缺字或关键资料缺失应核对原信并等候补件。
 * **支持的输入与文字识别。** 支持文本 PDF、常见单帧图片。Mac 有本地开发工具时启动器会编译 Apple Vision 识别助手。Windows 如已有可用的 `tesseract` 命令则调用该本机程序，缺省语言 `eng`，可设置 `AP_OCR_LANG`。识别扫描件时仍需人工确认。语音仅分类，不转写。嵌套邮件、口令保护、超限、Office 附件等交人工处理。每封上限 60 个附件、80 张源页，有转换时间和尺寸上限。
 
 <a id="zh-m365"></a>
@@ -356,14 +358,14 @@ Windows PowerShell：
 
 | 类别 | 文件 | 行数 | 不含空行 |
 | --- | ---: | ---: | ---: |
-| 程序（Python） | 15 | 5,560 | 5,081 |
-| 界面（HTML、CSS、JavaScript） | 30 | 5,758 | 5,611 |
+| 程序（Python） | 16 | 5,826 | 5,316 |
+| 界面（HTML、CSS、JavaScript） | 35 | 6,610 | 6,419 |
 | macOS 文字识别（Objective-C） | 1 | 21 | 21 |
 | 启动器（macOS、Windows） | 2 | 115 | 113 |
-| 自动测试（Python） | 22 | 4,179 | 3,718 |
+| 自动测试（Python） | 23 | 4,390 | 3,901 |
 | PDF、演示和样本生成（Python） | 7 | 1,019 | 899 |
-| 文档（Markdown） | 14 | 2,440 | 1,712 |
-| **程序合计** | **48** | **11,454** | **10,826** |
+| 文档（Markdown） | 14 | 2,480 | 1,739 |
+| **程序合计** | **54** | **12,572** | **11,869** |
 
 ---
 
@@ -436,7 +438,7 @@ Windows PowerShell：
 - [x] 26 封虚构样本验收通过
 - [x] 申请表与收据三项核对、薪资复核名单和成品下载
 - [x] 外网主管仪表盘可跨设备查看汇总统计
-- [x] 外网扫描员可在工作区任意位置拖入邮件，在邮件历史中复核符合条件的发票
+- [x] 外网 Scanner 可拖入 EML 或支持的 Outlook MSG，在邮件历史中复核符合条件的发票
 - [ ] 在获批的内网环境验证团队访问权限与备份恢复
 - [ ] 用真实供应商版式测试
 - [ ] 用真实租户测试 Microsoft 365 登录
@@ -478,8 +480,8 @@ Windows PowerShell：
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.13.1-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.13.1
+[version-shield]: https://img.shields.io/badge/version-0.14.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.14.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge
