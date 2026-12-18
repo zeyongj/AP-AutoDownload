@@ -236,3 +236,122 @@ test('A deferred file retains the Outlook MIME type after the drag store is clea
   assert.equal(file.type,'application/vnd.ms-outlook');
   assert.deepEqual(new Uint8Array(await file.arrayBuffer()),Uint8Array.of(0xd0,0xcf));
 });
+
+test('Outlook placeholders can resolve through a file handle requested within the drop',async()=>{
+  const {send,batches,notes}=fixture();
+  const file=eml('real'),empty=new File([],'empty.eml');
+  let answer;
+  const virtual={...item(empty),
+    webkitGetAsEntry:()=>({isFile:true,file:(_,fail)=>fail()}),
+    getAsFileSystemHandle:()=>new Promise(resolve=>answer=resolve)};
+  send('drop',{files:[empty],items:[virtual]});
+  assert.equal(typeof answer,'function');
+  answer({kind:'file',getFile:async()=>file});
+  await tick();
+  assert.deepEqual(batches,[[[file],'']]);
+  assert.deepEqual(notes,[]);
+});
+
+test('Denied or directory handles never open the directory or prevent a later import',async()=>{
+  const {send,batches,notes}=fixture();
+  let reads=0;
+  const virtual=getAsFileSystemHandle=>({...item(null),getAsFileSystemHandle});
+  send('drop',{items:[
+    virtual(async()=>{throw Error('denied')}),
+    virtual(async()=>({kind:'directory',getFile:()=>reads++})),
+    virtual(()=>{throw Error('unavailable')})
+  ]});
+  await tick();
+  assert.equal(reads,0);
+  assert.match(notes[0][0],/save the message/);
+  const file=eml('retry');
+  send('drop',{files:[file]});
+  assert.deepEqual(batches,[[[file],'']]);
+});
+
+test('An alternate MIME source survives a failed promise but never duplicates a resolved file',async()=>{
+  const {send,batches}=fixture();
+  let read=false;
+  const drop=file=>send('drop',{items:[
+    {...item(null),getAsFileSystemHandle:async()=>({kind:'file',getFile:async()=>file})},
+    raw(done=>{read=true;done(source)})
+  ]});
+  drop(null);
+  assert(read);
+  await tick();
+  assert.equal(await batches[0][0][0].text(),source);
+  const file=eml('resolved');
+  drop(file);
+  await tick();
+  assert.deepEqual(batches[1],[[file],'']);
+  assert.equal(batches.length,2);
+});
+
+test('Subject-named EML and MSG files keep the original bytes in order',async()=>{
+  const {send,batches}=fixture();
+  // Only the CFB header and a directory marker are relevant to the drop.
+  // The full MSG parser in the worker is still responsible for validation.
+  const bytes=new Uint8Array(1024);
+  bytes.set([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1]);
+  bytes[30]=9;
+  const office=new File([bytes],'Other');
+  bytes.set(Buffer.from('__properties_version1.0','utf16le'),640);
+  const msg=new File([bytes],'Invoice 1.0',{type:'application/octet-stream'});
+  const email=new File([source],'Subject');
+  const ordinary=eml('original');
+  send('drop',{files:[msg,ordinary,office,email]});
+  await tick();
+  const [[files,warning]]=batches;
+  assert.equal(files.length,3);
+  assert.match(files[0].name,/\.msg$/);
+  assert.deepEqual(new Uint8Array(await files[0].arrayBuffer()),bytes);
+  assert.equal(files[1],ordinary);
+  assert.match(files[2].name,/\.eml$/);
+  assert.equal(await files[2].text(),source);
+  assert.match(warning,/Skipped 1/);
+});
+
+test('Unknown files need structured email headers. Never import shortcuts or text snippets',async()=>{
+  const {send,batches,notes}=fixture();
+  send('drop',{files:[
+    new File([source],'page.webloc'),new File([source],'link.url'),new File([source],'note.txt'),
+    new File([source],'Subject',{type:'text/html'}),new File([source],'',{type:'text/plain'}),
+    new File(['<html>\n'+source],'Unknown'),new File(['Subject: only a title\n\nhello'],'Unknown'),
+    new File(['From: sender@example.invalid\n\nhello'],'Unknown')
+  ]});
+  await tick();
+  assert.deepEqual(batches,[]);
+  assert.match(notes[0][0],/No readable email/);
+});
+
+test('Pasting saved mail files shares the batch limits, leaves text and form controls alone',()=>{
+  const {doc,batches,notes,remove}=fixture();
+  const file=eml('file');
+  function paste(files){
+    const e=Object.assign(new Event('paste',{cancelable:true}),{clipboardData:{
+      files,types:[rfcType,'text/plain'],getData(){assert.fail('never read clipboard text')}
+    }});
+    doc.dispatchEvent(e);
+    return e.defaultPrevented;
+  }
+  assert(!paste([]));
+  assert(!paste([new File(['img'],'image.png')]));
+  doc.closest=()=>({});
+  assert(!paste([file]));
+  doc.closest=()=>null;
+  assert(paste(Array(51).fill(file)));
+  assert.match(notes[0][0],/50/);
+  assert(paste([file]));
+  assert.deepEqual(batches,[[[file],'']]);
+  remove();
+  assert(!paste([file]));
+});
+
+test('A link-only drag can reach the save instructions without opening the URL',()=>{
+  const {send,notes}=fixture();
+  const link={effectAllowed:'link',types:['text/uri-list'],getData:()=>assert.fail()};
+  send('dragover',link);
+  assert.equal(link.dropEffect,'link');
+  assert(send('drop',link).defaultPrevented);
+  assert.match(notes[0][0],/link or title/);
+});
