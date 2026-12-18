@@ -246,3 +246,28 @@ test('Compact downloads only reprint the selected verified original and leave th
   };
   assert.equal(await compactCopy(mail(1),row,f,db,changed),null);
 });
+
+test('A legacy Express scan may retry once in place without reopening unrelated holds',async()=>{
+  for(const reason of ['scan','payroll','bank','invoice','ambiguous','revision','missing']){
+    const db=setup();db.save=db.save.bind(db);
+    await ingest(mail(8),true,db,pending(reason));
+    const [row]=db.rows;
+    Object.assign(row,{invoiceExpressVersion:1,labels:['INVOICE','UNKNOWN']});
+    assert.equal(canExpressInvoice(row),reason==='scan');
+    if(reason==='scan'){
+      assert.equal(await retry(db,row,mail(7),assert.fail),'mismatch');
+      assert.equal(await retry(db,row,mail(8),fake('A','packet')),'ready');
+      assert.equal(db.rows[0].id,row.id);
+      assert.equal(stats(db.rows).pdfs_created,1);
+      assert.equal(stats(db.rows).needs_review,0);
+    }
+    assert.equal(await ingest(mail(8),true,db,assert.fail),'duplicate');
+    assert.equal(stats(db.rows).unique_emails,1);
+  }
+  const db=setup();db.save=db.save.bind(db);
+  await ingest(mail(9),true,db,pending('scan'));
+  db.rows[0].invoiceExpressVersion=1;
+  assert.equal(await ingest(mail(9),true,db,pending('scan')),'review');
+  assert.equal(canExpressInvoice(db.rows[0]),false);
+  assert.equal(await ingest(mail(9),true,db,assert.fail),'duplicate');
+});

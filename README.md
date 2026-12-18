@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.14.0][version-shield]][version-url]
+[![Version 0.14.1][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
@@ -42,7 +42,7 @@
 
 **[Open Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Open Supervisor dashboard](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [Pilot guide](pilot/README.md)**
 
-**[Download v0.14.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.14.0/Auto-Download-v0.14.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
+**[Download v0.14.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.14.1/Auto-Download-v0.14.1.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
 
 ![Auto Download dashboard with synthetic data](docs/dashboard.png)
 
@@ -180,9 +180,11 @@ On Windows 11, neither role requires a desktop installation or a Microsoft 365 c
 
 **While Scanner loads.** Choose the original `.scanner` file as soon as the page opens. You can search history, download archived PDFs and export a CSV while the processing engine downloads. The first email import loads the PDF tools before reading the message. The browser verifies encrypted components and caches them for reuse when storage is available. If a download fails, reconnect and retry without clearing site data.
 
-**Import from Outlook.** Drag a message onto the unlocked Scanner. The browser must supply the email itself. If it gives you a link, save the email and drag the file or click **Choose emails**. Scanner accepts `.eml` and supported Unicode `.msg` files, up to 50 at a time and 32 MiB each. MSG needs a plain text or HTML body and attachments stored in the message. For RTF-only messages, export an EML with readable text. Desktop and private team file imports still require EML. [Outlook details](pilot/README.md#outlook)
+**Import from Outlook.** Drag a message onto the unlocked Scanner. The browser must supply the email itself. If you get a link or no file, save the email first. Then drag or paste the saved file or click **Choose emails**. Scanner accepts `.eml` and supported Unicode `.msg` files, up to 50 at a time and 32 MiB each. MSG needs a plain text or HTML body and attachments stored in the message. For RTF-only messages, export an EML with readable text. Desktop and private team file imports still require EML. [Outlook details](pilot/README.md#outlook)
 
 **Download an invoice without review.** In the hosted or standalone Scanner, turn on **Express merge** before dropping your emails. In **Email history**, choose **Download PDF**. No **Review** step or confirmation box is required. Each identifiable invoice gets its own unverified PDF, with the invoice first, its linked supporting pages next and the email last.
+
+**Invoice with photos.** Leave the photo attachments in the email. Express puts a single eligible invoice PDF first, the photos next in attachment order, one per page, and the email last. A one-page scan can qualify when the message clearly identifies the attached invoice and photos. [See photo requirements](pilot/README.md#photos).
 
 **Invoice with an attached email.** Drop the original covering email once, with its invoice PDF and the attached email still inside. Express places the invoice first, the attached conversation next and the covering email last. [See supported formats and limits](pilot/README.md#thread).
 
@@ -209,7 +211,7 @@ Standard review cannot release scans, conflicting or unclear pages, revisions, c
 <a id="en-demo"></a>
 ## Demo
 
-[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.14.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
+[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.14.1/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
 
 1. Select **Run 26 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
 2. In **PDF library**, search for `000817`. Different suppliers used the same number, one in EUR and one in CAD. Select either file and use the arrow keys or page controls to inspect the invoice and the email at the end.
@@ -358,14 +360,14 @@ Run `python docs/count_lines.py` in a Git checkout to count the current sources.
 
 | Kind | Files | Lines | Non-blank |
 | --- | ---: | ---: | ---: |
-| Program (Python) | 16 | 5,826 | 5,316 |
-| Interface (HTML, CSS, JavaScript) | 35 | 6,610 | 6,419 |
+| Program (Python) | 16 | 5,889 | 5,373 |
+| Interface (HTML, CSS, JavaScript) | 35 | 6,860 | 6,658 |
 | macOS text recognition (Objective-C) | 1 | 21 | 21 |
 | Launchers (macOS, Windows) | 2 | 115 | 113 |
-| Automatic tests (Python) | 23 | 4,390 | 3,901 |
+| Automatic tests (Python) | 23 | 4,478 | 3,983 |
 | PDF, demo and sample builders (Python) | 7 | 1,019 | 899 |
-| Documentation (Markdown) | 14 | 2,480 | 1,739 |
-| **Program total** | **54** | **12,572** | **11,869** |
+| Documentation (Markdown) | 14 | 2,512 | 1,762 |
+| **Program total** | **54** | **12,885** | **12,165** |
 
 ---
 
@@ -480,8 +482,8 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.14.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.14.0
+[version-shield]: https://img.shields.io/badge/version-0.14.1-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.14.1
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

@@ -30,7 +30,7 @@ export function stats(rows){
 
 export function csv(rows){
   const snapshot=stats(rows);
-  const result=['Auto Download v0.14.0,Single browser pilot','Export UTC,'+new Date().toISOString(),
+  const result=['Auto Download v0.14.1,Single browser pilot','Export UTC,'+new Date().toISOString(),
                 'Metric,Count',...Object.entries(snapshot).map(([k,v])=>k+','+v)];
   // Fixed labels only. Never include any value copied from a message.
   for(const k of ['PETTY_CASH','EMPLOYEE_REIMBURSEMENT','CHEQUE_REQUEST','INVOICE','STATEMENT','INQUIRY']){
@@ -189,10 +189,11 @@ export async function revisit(file,original,vault,process,show){
 
 // v0.12 could mark Express as attempted even though it only supported
 // requests. Track invoice support independently, once per planner generation.
-const invoiceExpressVersion=1;
+// Version 2 changes scan handling only. Other completed attempts stay final.
+const invoiceExpressVersion=2;
 function invoiceRetry(row,allowUnknownScan){
   if(row?.status!=='review'||row.files.length||row.priorReview||
-     (row.invoiceExpressVersion??0)>=invoiceExpressVersion)return false;
+     (row.invoiceExpressVersion??0)>=(row.reason==='scan'?invoiceExpressVersion:1))return false;
   if(row.reason==='invoice'||row.reason==='thread')return true;
   if(row.reason!=='scan'&&row.reason!=='ambiguous')return false;
   // Old scan rows may lack a label because the filename was not inspected.

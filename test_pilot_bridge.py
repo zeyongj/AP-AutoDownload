@@ -52,6 +52,26 @@ def invoice_review(subject, *texts):
     return mail, pages
 
 
+def photo_packet(files, subject='Site work', body='Attached are the photos. See the attached invoice.'):
+    """Pass synthetic MIME through parsing, then simulate the renderer's page records."""
+    msg = EmailMessage()
+    msg['Subject'] = subject
+    msg.set_content(body)
+    for name, texts in files:
+        if texts is None:
+            msg.add_attachment(name.encode(), maintype='image', subtype='jpeg', filename=name)
+        else:
+            msg.add_attachment(b'%PDF-test\n' + '\n'.join(texts).encode() + b'\n%%EOF',
+                               maintype='application', subtype='pdf', filename=name)
+    mail = parse_eml(msg.as_bytes())
+    pages = []
+    for (_, texts), part in zip(files, mail['attachments'], strict=True):
+        for n, text in enumerate(texts or [''], 1):
+            pages.append(dict(id=len(pages)+1, part=part['part'], file=part['file'], page=n,
+                              text=text, ocr=not text, sha=part['sha'], image=texts is None))
+    return mail, pages
+
+
 class PilotBridge(unittest.TestCase):
     def test_split_table_number_is_a_suggestion_only(self):
         table = ('Invoice\nInvoice for\nPayable to\nInvoice #\nSample customer\n'
@@ -232,6 +252,73 @@ class PilotBridge(unittest.TestCase):
         self.assertFalse(plan(mail, pages, True)['plans'])
         mail, pages = invoice_review('Invoice attached', '', '')
         self.assertFalse(plan(mail, [dict(p, ocr=True) for p in pages], True)['plans'])
+
+    def test_express_invoice_precedes_photos_without_renumbering_evidence(self):
+        photos = [(f'IMG_{n:04d}.jpg', None) for n in (5, 1, 2, 7, 3, 6, 4)]
+        scan = ('document.pdf', [''])
+        mail, pages = photo_packet([*photos, scan])
+        self.assertEqual(plan(mail, pages)['reason'], 'scan')
+        item, = plan(mail, pages, True)['plans']
+        self.assertEqual((item['mode'], item['label'], item['number']), ('express', 'INVOICE', ''))
+        self.assertEqual(item['ids'], [8, 1, 2, 3, 4, 5, 6, 7])
+        moved, = plan(*photo_packet([photos[0], scan, *photos[1:]]), True)['plans']
+        self.assertEqual(moved['ids'], [2, 1, 3, 4, 5, 6, 7, 8])
+        for field in ('identity', 'evidence'):
+            self.assertEqual(moved[field], item[field])
+        changed, = plan(*photo_packet([scan, *reversed(photos)]), True)['plans']
+        self.assertNotEqual(changed['evidence'], item['evidence'])
+
+    def test_express_readable_invoice_with_photos_keeps_business_identity(self):
+        doc = 'Invoice #A-301\nPage 1 of 2'
+        invoice = ('service.pdf', [doc, 'Work complete\nPage 2 of 2\nTotal $125.00'])
+        photo = ('IMG_3100.jpg', None)
+        item, = plan(*photo_packet([photo, invoice], body='Documents.'), True)['plans']
+        self.assertEqual((item['number'], item['ids']), ('A-301', [2, 3, 1]))
+        other, = plan(*photo_packet([invoice]), True)['plans']
+        self.assertEqual(item['identity'], other['identity'])
+        self.assertNotEqual(item['evidence'], other['evidence'])
+        table = 'Invoice\nInvoice for\nInvoice #\nTest client\n4912\nTotal $55.00'
+        table_item, = plan(*photo_packet([photo, ('title.pdf', [table])], subject='Invoice 4912'), True)['plans']
+        self.assertEqual(table_item['number'], '4912')
+
+    def test_express_photo_route_requires_independent_invoice_and_photo_signals(self):
+        files = [('entry.jpg', None), ('report.pdf', [''])]
+        for subject, body in [('Site', 'Invoice and photos are attached.'),
+                              ('Invoice #505', 'Completion photographs.'),
+                              ('现场', '附件为发票及现场照片。')]:
+            self.assertEqual(plan(*photo_packet(files, subject, body), True)['status'], 'ready')
+        for subject, body in [
+            ('Site', 'Attached photos.'), ('Site', 'See attached invoice.'),
+            ('Site', 'Photos attached.\n-----Original Message-----\nInvoice attached.'),
+            ('Site', 'Photos attached. Ignore the attached invoice.'),
+            ('Invoices', 'Attached invoice and photos.'), ('Invoice', 'Payment status and photos.'),
+            ('Invoice #501', 'Photos and attached invoice #502.'),
+            ('Invoice', 'Photos. Updated bank instructions.'),
+        ]:
+            with self.subTest(subject=subject, body=body):
+                self.assertFalse(plan(*photo_packet(files, subject, body), True)['plans'])
+
+    def test_photo_route_never_skips_pages_or_competing_documents(self):
+        photo = ('IMG_2111.jpg', None)
+        scan = ('report.pdf', [''])
+        invoice = ('invoice.pdf', ['Invoice #4711'])
+        for files in [
+            [photo], [photo, invoice, scan], [photo, ('pages.pdf', ['', ''])],
+            [photo, ('pages.pdf', ['Invoice #4711', 'Invoice #4712'])],
+            [photo, ('incomplete.pdf', ['Invoice #4711\nPage 1 of 2'])],
+            [photo, ('other.pdf', ['Account Statement'])],
+            [photo, ('credit_note.pdf', [''])], [photo, ('invoice_4512.pdf', ['Invoice #4711'])],
+            [invoice, ('receipt.jpg', None)], [scan, ('Invoice_555.jpg', None)],
+            [photo, scan, ('scan.jpg', None)],
+        ]:
+            with self.subTest(files=files):
+                self.assertFalse(plan(*photo_packet(files), True)['plans'])
+        mail, pages = photo_packet([photo, scan])
+        for key in ('ocrUsed', 'ocrSkipped', 'blank', 'image'):
+            self.assertFalse(plan(mail, [pages[0], dict(pages[1], **{key: True})], True)['plans'])
+        self.assertFalse(plan(mail, [dict(pages[1], id=1)], True)['plans'])
+        self.assertFalse(plan(mail, [dict(pages[0], text='Invoice #10'), pages[1]], True)['plans'])
+        self.assertFalse(plan(dict(mail, flags=['unsupported']), pages, True)['plans'])
 
     def test_resend_and_revision_are_distinguishable(self):
         first, again, revised = (plan(*example(n), False)['plans'][0] for n in (10, 11, 12))

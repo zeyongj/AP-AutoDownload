@@ -166,12 +166,14 @@ function bookmarks(pdf,sections) {
   pdf.catalog.set(PDFName.of('Outlines'),root)
 }
 
-export async function appendLetters(pdf,mail,mode,label,artwork,bitmap) {
+export async function appendLetters(pdf,mail,mode,label,artwork,bitmap,photoStart) {
   const font=await letterFont(pdf),express=mode==='express'
   const docs=[]
   if (mail.thread) docs.push(['Attached email thread',mail.thread,artwork.thread])
   docs.push([mail.thread?'Covering email':'Source email',mail,artwork?.body])
   const entries=[[label==='INVOICE'?'Invoice':'Source documents',0]]
+  const emailStart=pdf.getPageCount()
+  if (photoStart) entries.push(['Supporting photos',photoStart])
   for (const [title,letter,art] of docs) {
     entries.push([title,pdf.getPageCount()])
     const items=await embedArt(pdf,art,bitmap)
@@ -206,7 +208,7 @@ export async function appendLetters(pdf,mail,mode,label,artwork,bitmap) {
     }
   }
   const count=pdf.getPageCount()
-  for (let i=entries[1][1];i<count;i++) {
+  for (let i=emailStart;i<count;i++) {
     const s=(i+1)+'   /   '+count
     font.draw(pdf.getPage(i),s,right-font.width(s,9,true),24,9,muted,true)
   }

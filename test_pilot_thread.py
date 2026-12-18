@@ -52,7 +52,8 @@ class AttachedCorrespondence(unittest.TestCase):
         thread.set_content('<p>Earlier reply</p><img src="cid:signature@example.invalid" alt="logo">'
                            '<script>hidden</script>', subtype='html')
         inline(thread, b'inner art')
-        self.assertNotIn('embedded', parse_eml(outer.as_bytes())['attachments'][0])
+        single, = parse_eml(outer.as_bytes())['attachments']
+        self.assertEqual((single['embedded'], single['cid']), ('body', 'signature@example.invalid'))
         outer.add_attachment(thread)
         mail = parse_eml(outer.as_bytes())
         self.assertEqual(mail['flags'], [])
