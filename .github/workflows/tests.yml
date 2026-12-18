@@ -37,7 +37,7 @@ jobs:
         with:
           node-version: '24'
       - name: Check browser ledger, permissions and reporting database
-        run: node --test pilot/test-ledger.mjs pilot/test-assets.mjs pilot/test-drop.mjs pilot/test-review.mjs relay/test/worker.test.mjs
+        run: node --test pilot/test-ledger.mjs pilot/test-assets.mjs pilot/test-drop.mjs pilot/test-review.mjs pilot/test-managed.mjs supervisor/test-managed.mjs relay/test/worker.test.mjs
       - name: Build hosted and offline pages with a temporary fictional key
         if: runner.os == 'Linux'
         run: |

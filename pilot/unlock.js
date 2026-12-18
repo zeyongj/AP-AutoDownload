@@ -1,3 +1,4 @@
+import {openSeat,monitorSeat} from './managed.js';
 import {loadAsset,onceReady} from './assets.js';
 
 const el=id=>document.getElementById(id);
@@ -41,6 +42,10 @@ el('unlock').onclick=()=>el('credential').click();
 el('engineRetry').onclick=()=>retry();
 const url=script=>URL.createObjectURL(new Blob([script],{type:'text/javascript'}));
 const bytes=b64=>Uint8Array.fromBase64?Uint8Array.fromBase64(b64):Uint8Array.from(atob(b64),v=>v.charCodeAt(0));
+// Keep the complete third-party notices available before sign-in, including offline.
+const notices=el('notices');
+if(globalThis.DecompressionStream)new Response(new Blob([bytes(notices.dataset.gzip)]).stream().pipeThrough(new DecompressionStream('gzip')))
+  .text().then(value=>{notices.textContent=value;delete notices.dataset.gzip});
 async function moduleFrom(code){
   const source=url(code);
   try{return await import(source)}finally{URL.revokeObjectURL(source)}
@@ -49,7 +54,7 @@ const enc=s=>new TextEncoder().encode(s);
 const derive=(key,info)=>crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc('Auto Download pilot 1'),info:enc(info)},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 async function unseal(key,name,payload){
   const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:payload.subarray(0,12)},
-    await derive(key,'component-v1-'+name),payload.subarray(12));
+    key instanceof Map?key.get(name):await derive(key,'component-v1-'+name),payload.subarray(12));
   return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 }
 function componentBytes(name) {
@@ -124,6 +129,24 @@ function tools(sourceKey,makeEngine,screen){
   };
 }
 
+function accessMessage(reason){
+  return reason==='connection'?text('Team seats need an online connection. Reconnect and unlock again.',
+    '团队席位需要联网。请恢复网络后重新解锁。'):text('Access denied. Contact your supervisor.',
+    '访问被拒绝，请联系主管。');
+}
+function lockSeat(reason){
+  // Do not keep an active dialog or archive on screen during a slow reload.
+  document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+  el('workspace').hidden=true;
+  document.body.hidden=true;
+  try{sessionStorage.setItem('ad-lock',reason)}catch{}
+  location.reload();
+}
+try{
+  const reason=sessionStorage.getItem('ad-lock');
+  sessionStorage.removeItem('ad-lock');
+  if(reason)el('loginStatus').textContent=accessMessage(reason);
+}catch{}
 el('credential').onchange=async event=>{
   const file=event.target.files[0];
   if(!file)return;
@@ -139,19 +162,24 @@ el('credential').onchange=async event=>{
     if(file.size>2e6)throw Error();
     const keyData=await file.arrayBuffer(),profile=JSON.parse(new TextDecoder().decode(keyData));
     const key=await crypto.subtle.importKey('raw',keyData,'HKDF',false,['deriveKey','deriveBits']);
-    const app=await unseal(key,'app',bytes(el('sealed').textContent));
+    const managed=profile.format==='Auto Download Scanner 2';
+    if(managed&&(!assets||location.protocol!=='https:'))throw Object.assign(Error(),{code:'connection'});
+    const seat=managed?await openSeat(key,profile.id,__TOTALS_ENDPOINT__):null;
+    const componentKeys=seat?.keys||key;
+    const app=await unseal(componentKeys,'app',bytes(el('sealed').textContent));
     phase=1;
     const {start,makeEngine}=await moduleFrom(app);
-    const loader=tools(key,makeEngine,profile.screen);
+    const loader=tools(componentKeys,makeEngine,profile.screen);
+    const access=seat?monitorSeat(seat,lockSeat):null;
     refresh=await start({sourceKey:key,key:await derive(key,'archive'),id:profile.secret.slice(0,20),
-      screen:profile.screen,text,loader});
+      screen:profile.screen,text,loader,access});
     el('sealed').remove();
     el('gate').hidden=true;
     el('workspace').hidden=el('lock').hidden=false;
     lang();
     loader.warm();
   }catch(error){
-    msg.textContent=error.message==='busy'?text('Close the other Scanner tab before unlocking.','请先关闭另一个扫描员标签页。'):phase?text('Cannot open the workspace. Reload in Chrome or Edge and allow browser storage.','工作区启动失败。请使用新版 Chrome 或 Edge，允许浏览器存储后刷新。'):
+    msg.textContent=['connection','access'].includes(error.code)?accessMessage(error.code):error.message==='busy'?text('Close the other Scanner tab before unlocking.','请先关闭另一个扫描员标签页。'):phase?text('Cannot open the workspace. Reload in Chrome or Edge and allow browser storage.','工作区启动失败。请使用新版 Chrome 或 Edge，允许浏览器存储后刷新。'):
       text('Access file not recognized. Choose the original .scanner file.','访问文件不匹配。请使用原始 .scanner 文件。');
   }finally{button.disabled=false}
 };

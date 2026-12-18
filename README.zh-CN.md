@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.14.1][version-shield]][version-url]
+[![Version 0.15.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
@@ -42,7 +42,7 @@
 
 **[扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [使用与交接说明](pilot/README.md#zh)**
 
-**[下载 v0.14.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.14.1/Auto-Download-v0.14.1.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
+**[下载 v0.15.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.15.0/Auto-Download-v0.15.0.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
 
 ![使用虚构样本的 Auto Download 仪表盘](docs/dashboard.zh-CN.png)
 
@@ -167,22 +167,23 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 <a id="zh-external"></a>
 ### 扫描员与主管仪表盘
 
-一名指定扫描员在自己的电脑上处理邮件，主管可在另一台电脑查看只读统计。请分别私下交付两份访问文件。持有副本的人也能使用相应权限，文件无法验证员工身份。
+三名扫描员各用一份独立凭证，管理者自己导入时使用 **General**。每个席位固定一个 Chrome 或 Edge 普通浏览器配置。无需安装本机版或登录 Microsoft 365。受管凭证仅用于联网验证权限的网页版。
 
-| 角色 | 开始使用 | 操作范围 |
+| 访问文件 | 打开位置 | 权限 |
 | --- | --- | --- |
-| [扫描员](https://zeyongj.github.io/AP-AutoDownload/pilot/) | 在固定的 Chrome 或 Edge 普通用户配置中选择原始 `.scanner` 文件，评估时开启 **Share totals**。 | 在扫描员电脑上导入获准处理的邮件并下载 PDF。 |
-| [主管](https://zeyongj.github.io/AP-AutoDownload/supervisor/) | 在自己的电脑上选择单独签发的 `.supervisor` 文件。 | 只读查看统计并导出汇总 CSV，不能打开原件、解除暂缓或修改数字。 |
+| `Scanner-1.scanner`、`Scanner-2.scanner`、`Scanner-3.scanner` | [Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) | 每人只领一份，在本机独立归档，各自上报工作量。 |
+| `General.scanner` | [Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) | 由管理者自己导入邮件、下载 PDF，工作量记入 General。 |
+| `Owner.supervisor` | [主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/) | 比较四席数据、导出 CSV、管理权限。不能查看邮件、下载扫描员的 PDF 或解除暂缓。 |
 
-[主管仪表盘截图 · 虚构测试批次](docs/supervisor.zh-CN.png)
+**单独撤销。** 在 **Work by scanner** 核对席位，点 **Revoke** 并确认 **Revoke access**。服务立即拒绝该席位新的解锁和上报请求。正常运行的 Scanner 每 30 秒及导入、下载前复查权限，验证失败时需恢复连接后再继续。其他席位照常使用。点 **Restore** 并确认 **Restore access** 即可恢复原文件。若文件丢失或泄露，请保持撤销并联系 IT 更换。撤销保留已有数字，无法清除已复制或下载的文件。
 
-Windows 11 可直接打开两个网址，无需安装本机版或接入 Microsoft 365。原扫描员访问文件和原浏览器用户配置中的归档继续可用。测试虚构样本时请使用独立的浏览器用户配置并关闭共享。
+**旧版独立保留。** 原 `.scanner` 仍在原浏览器配置打开旧档案，可选择是否启用 **Share totals**。原 `.supervisor` 只能查阅该旧版汇总。两份文件仍需保密。Owner 仪表盘单列旧版汇总，无法撤销旧版离线副本。[旧版主管仪表盘示例](docs/supervisor.zh-CN.png)
 
 **打开扫描员页面。** 网页一打开即可选择原 `.scanner` 文件。处理引擎在后台下载，期间可查阅历史、下载已归档的 PDF 或导出 CSV。首次导入邮件时，浏览器先加载 PDF 组件，再读取邮件内容。若浏览器允许，校验通过的加密组件可缓存供后续使用。若下载中断，请恢复网络后重试，勿清除网站数据。
 
 **从 Outlook 导入。** 解锁 Scanner 后，直接把邮件拖到页面任意位置。浏览器须接收到邮件原文。若只收到链接或没有收到文件，请先保存邮件，再拖入或粘贴文件，也可点 **Choose emails**。支持 `.eml` 和符合条件的 Unicode `.msg`，每批最多 50 封，每封最多 32 MiB。MSG 须有纯文本或 HTML 正文，附件须保存在邮件内。只有 RTF 正文时，请导出带可读正文的 EML。本机及内网团队版仍只导入 EML。[查看 Outlook 导入说明](pilot/README.md#zh-outlook)
 
-**无需复核，直接下载发票。** 在外网 Scanner 网页版或单文件离线版中，先开启 **Express merge（极速合并）**，再拖入原始邮件。在 **Email history（邮件记录）** 点 **Download PDF（下载 PDF）**，无需进入 **Review** 或勾选确认。每张可明确区分的发票各生成一份未核验 PDF，依次包含发票、已匹配的附页和邮件正文。
+**无需复核，直接下载发票。** 在 Scanner 先开启 **Express merge（极速合并）**，再拖入原始邮件。在 **Email history（邮件记录）** 点 **Download PDF（下载 PDF）**，无需进入 **Review** 或勾选确认。每张可明确区分的发票各生成一份未核验 PDF，依次包含发票、已匹配的附页和邮件正文。
 
 **发票附有照片。** 请保留原邮件中的照片。极速合并会先放一份符合条件的发票 PDF，再按附件顺序每页放一张照片，最后附上邮件正文。邮件明确说明附有发票和照片时，单页扫描件也可能直接出件。[查看照片处理条件](pilot/README.md#zh-photos)。
 
@@ -198,11 +199,11 @@ Windows 11 可直接打开两个网址，无需安装本机版或接入 Microsof
 
 **本机 OCR。** 扫描件可先关闭极速模式，再打开 **On-device OCR** 导入邮件。英文与简体中文识别均在本机执行，每封最多处理 8 个文字不足的页面。打开 **OCR 文字** 对照原件。即使置信度很高，扫描件仍需复核。[试用虚构扫描件](pilot/README.md#zh)。
 
-**共享范围。** 共享默认关闭，浏览器会记住开关状态。开启后发送当前累计统计，数字变化时更新。报表只发送 12 项固定计数，涵盖去重邮件、处理结果、未结复核、重复跳过、PDF、页数、极速副本和下载请求。邮件头、正文、附件、PDF、姓名、标识符、金额、薪资相关统计及分类计数均留在扫描员电脑上。服务会记录更新时间，并处理正常的网络连接和授权信息。
+**自动共享。** 四个受管席位分别自动上报 12 项计数，涵盖邮件、处理结果、未结复核、重复跳过、PDF、页数、极速副本和下载请求。邮件头、正文、附件、PDF、姓名、发票号码、金额、薪资标记及分类均留在本机。服务处理常规网络和授权信息，记录最后变化时间。练习请使用虚构演示。
 
-**数据时效。** 主管页面在前台每 10 秒检查一次。“上次同步”指统计数字最后一次变化的时间，“上次成功检查”指仪表盘最近一次成功连接服务的时间。离线时可能显示旧数字。汇报时请导出主管端的最新汇总 CSV，避免将重叠期间的累计数字相加。
+**查看工作量。** 主管仪表盘在前台每 10 秒检查一次。点席位名称可查阅全部 12 项计数。团队合计含 General 和已撤销席位的历史工作量，旧版汇总单列。只使用最新一份累计 CSV。同步时间不能证明人员在岗。同一原件在两个席位处理会计两次，请仅分配一次。
 
-**固定一个统计来源。** 服务保留最新汇总，拒绝会导致累计工作量回退的更新。关闭共享会停止后续更新。清理网站数据可能导致本机加密历史及 PDF 丢失。这两种操作均不会删除服务端已有汇总。更换电脑、更新访问文件或处理数据留存问题时，请查阅[外网版与 IT 交接说明](pilot/README.md#zh)。
+**固定浏览器配置。** 访问文件标识席位。任何持有副本的人都可使用该权限，请私下交付、另存分配记录。更换浏览器配置无法带走原档案，并可能造成上报冲突。清理网站数据可能丢失本机历史和 PDF，服务端统计仍保留。更换设备或凭证前请查阅[试用与 IT 交接说明](pilot/README.md#zh)。
 
 **极速合并的限制。** 极速模式跳过 OCR、字段完整性检查、收据匹配和金额核算。新副本注明 **EXPRESS MODE**，文件名为 `EXPRESS_MODE_*.pdf`，仍属未核验副本，单列统计并计入 PDF 总数。若页面损坏或缺失、归属不明、同号修订内容冲突、命中薪资暂缓或检测到收款资料变更，仍会暂停出件。图片中的姓名和付款指示可能漏检。生成副本不代表批准付款。
 
@@ -211,7 +212,7 @@ Windows 11 可直接打开两个网址，无需安装本机版或接入 Microsof
 <a id="zh-demo"></a>
 ## 演示
 
-[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.14.1/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
+[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.15.0/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
 
 1. 运行 26 封样本，比较左侧复核数和仪表盘。累计邮件和 PDF 来自完整台账。本次待核仅统计当前会话。分类标签可重叠。
 2. 在 **PDF 文件库** 搜索 `000817`。两家不同供应商用了同一票号，一张欧元，一张加元。点开后用左右键或翻页按钮查看原件和最后的邮件正文。
@@ -361,13 +362,13 @@ Windows PowerShell：
 | 类别 | 文件 | 行数 | 不含空行 |
 | --- | ---: | ---: | ---: |
 | 程序（Python） | 16 | 5,889 | 5,373 |
-| 界面（HTML、CSS、JavaScript） | 35 | 6,860 | 6,658 |
+| 界面（HTML、CSS、JavaScript） | 40 | 7,967 | 7,715 |
 | macOS 文字识别（Objective-C） | 1 | 21 | 21 |
 | 启动器（macOS、Windows） | 2 | 115 | 113 |
 | 自动测试（Python） | 23 | 4,478 | 3,983 |
 | PDF、演示和样本生成（Python） | 7 | 1,019 | 899 |
-| 文档（Markdown） | 14 | 2,512 | 1,762 |
-| **程序合计** | **54** | **12,885** | **12,165** |
+| 文档（Markdown） | 14 | 2,719 | 1,898 |
+| **程序合计** | **59** | **13,992** | **13,222** |
 
 ---
 
@@ -413,8 +414,8 @@ Windows PowerShell：
 | `payroll.py` | 薪资复核名单和姓名匹配 |
 | `team_work.py` | 内网复核队列、分配检查及操作审计 |
 | `team.py`、[`docs/TEAM.md`](docs/TEAM.md#zh) | 内网团队配置、角色和部署说明 |
-| [`pilot/`](pilot/README.md#zh) | 浏览器处理、加密归档和可选的统计共享 |
-| `supervisor/`、`relay/` | 只读主管仪表盘与统计服务 |
+| [`pilot/`](pilot/README.md#zh) | 浏览器处理、加密归档与分席位工作量统计 |
+| `supervisor/`、`relay/` | 主管仪表盘、席位访问控制与统计服务 |
 | `tools/build_claim_examples.py` | 生成第 21 至 26 封虚构样本 |
 | `store.py`、`ledger.py` | 处理流程、防重和 SQLite 台账 |
 | `graph_reader.py` | 只读 Microsoft Graph 来源 |
@@ -440,6 +441,7 @@ Windows PowerShell：
 - [x] 26 封虚构样本验收通过
 - [x] 申请表与收据三项核对、薪资复核名单和成品下载
 - [x] 外网主管仪表盘可跨设备查看汇总统计
+- [x] 比较三名扫描员和 General 的工作量，可单独撤销及恢复权限
 - [x] 外网 Scanner 可拖入 EML 或支持的 Outlook MSG，在邮件历史中复核符合条件的发票
 - [ ] 在获批的内网环境验证团队访问权限与备份恢复
 - [ ] 用真实供应商版式测试
@@ -482,8 +484,8 @@ Windows PowerShell：
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.14.1-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.14.1
+[version-shield]: https://img.shields.io/badge/version-0.15.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.15.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

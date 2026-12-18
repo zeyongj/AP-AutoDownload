@@ -1,18 +1,27 @@
 # Aggregate reporting service | IT guide
 
-The two browser pages and reporting service are separate. The deployment for this evaluation uses the project’s static Pages paths and an HTTPS Worker backed by D1. The public service root is not an operator login. The API denies anonymous reads and writes.
+[Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Supervisor](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [Operator guide](../pilot/README.md) · [中文说明](#zh)
 
-- [Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Supervisor](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [Operator guide](../pilot/README.md)
-- API endpoint for this release: `https://auto-download-counts.zeyongj.chatgpt.site/api/totals`
-- Review `worker.js`, `drizzle/0000_snapshot.sql`, `../pilot/live.js`, `../pilot/assets.js`, `../pilot/build.mjs`, `../tools/create_supervisor.mjs` and the dependency lockfile under `pilot/`. The Worker has no third-party imports.
+The browser applications run on the project's static Pages paths. A separate HTTPS Worker backed by private D1 stores workload totals and managed seat access. The evaluation endpoint is `https://auto-download-counts.zeyongj.chatgpt.site/api/totals`. Anonymous reads and writes are denied. Use a separate endpoint for tests.
 
-## Contract
+## Roles at the same endpoint
 
-The Worker permits the configured HTTPS origin, uses separate role-specific bearer verifiers and returns no-store responses. The Scanner can POST one flat JSON snapshot. The read-only Supervisor can GET the snapshot plus the server update time. GET returns null counts before the first nonempty update. Neither role has a listing, reset or document endpoint. CORS is separate from authentication. Restrict access to each credential and the hosting account.
+All requests use the configured HTTPS origin and a role-specific bearer token. The Worker authenticates the token independently of CORS and returns no-store responses. The Worker maps the token to a role and, for a managed Scanner, one fixed seat. A workload report contains no seat selector.
+
+| Credential | GET | POST |
+| --- | --- | --- |
+| Managed Scanner 1, 2, 3 or General | Only its own seat number and encrypted component grant, while enabled | Its own 12 counts, while enabled |
+| Owner | Four seats with access status, access version, latest counts and timestamps, plus a separate legacy report | Only an access change with `id`, `enabled` and the current `version` |
+| Legacy Scanner | Denied | Optional legacy report |
+| Legacy Supervisor | Legacy report only | Denied |
+
+No role can submit a file, retrieve mail, release an invoice hold or reset a report through this API. The Owner dashboard adds the four managed seats, including retained work on revoked seats. It keeps the legacy report separate. A seat with no shared work has null counts and timestamp.
+
+### Workload reports
 
 | POST keys | Meaning |
 | --- | --- |
-| unique_emails | Distinct accepted EML bytes, including processing errors |
+| unique_emails | Distinct accepted email bytes in one local archive, including processing errors |
 | emails_with_pdf, classified_only, needs_review, processing_errors, linked_resends | Mutually exclusive current outcomes, adding up to unique_emails |
 | prior_review_open | Earlier exceptions retained after Express processing |
 | duplicates_skipped | Repeated byte-identical inputs skipped |
@@ -20,38 +29,57 @@ The Worker permits the configured HTTPS origin, uses separate role-specific bear
 | express_unverified | Unverified Express subset of pdfs_created |
 | downloads_requested | Initiated download requests, including repeats |
 
-Each value is a nonnegative integer up to 2,147,483,647. The request body is limited to 1,024 bytes. Extra, duplicate, missing or inconsistent fields are rejected. The Worker sends generic errors without logging request data. D1 stores the latest active totals as JSON and an update time in milliseconds under a fixed slot. Slot 1 is the operational snapshot. Slot 2 is reserved for isolated fictional commissioning tests. The deployed Worker only addresses slot 1. It cannot read or update the test slot. Provider-level backups and connection logs have their own retention periods.
+Each count is a nonnegative integer up to 2,147,483,647. POST bodies are limited to 1,024 bytes. Extra, duplicate, missing or inconsistent fields are rejected. Keep authorization and request bodies out of logs. Providers can see ordinary network metadata and may have separate backup retention.
 
-Retries submit complete snapshots. An identical retry preserves the timestamp. The service returns HTTP 409 for lower cumulative counts or concurrent updates that lose a conditional write. Check the designated browser before retrying. The service does not join ledgers or prove which individual worked on a document. A person with the write credential could report invented counts. Use this as an operational indicator, never as a payroll, approval or accounting ledger.
+D1 keeps the latest counts and the server time of the last change in milliseconds. The `snapshot` table retains the original report under ID 1. Its ID 2 remains reserved and inaccessible to the deployed Worker. The independent `scanner_seats` table uses IDs 1–3 for the assigned scanners and 4 for General. New seats start enabled at version zero. Rows are created on first write. Revoking an unused seat also creates its row.
+
+An identical retry preserves the timestamp. A rollback of cumulative counts or a lost conditional write returns a conflict. Use one designated browser profile per seat. Never combine independent archives under one credential or add overlapping snapshots. Processing one submission in multiple seats can count it more than once. These figures describe activity under a credential. They cannot establish employee identity, prove attendance or authorize posting or payment. A holder of a write credential could submit invented counts.
+
+### Access changes
+
+1. In **Work by scanner**, choose **Revoke**, verify the seat, confirm **Revoke access** and check the new status. A version check prevents an outdated dashboard from overwriting a later change. On HTTP 409, reread the dashboard before acting again.
+2. The service rejects subsequent unlock and workload requests for that seat. Writes check both the access version and the report timestamp. Other seats retain their access. Counts stay visible. The standard browser application checks at unlock, every 30 seconds, when the tab becomes visible and before imports or downloads. A suspended tab can take longer to react. If verification fails, reconnect and unlock again.
+3. Use **Restore** then **Restore access** only if every copy of that credential can safely be used again. If it was lost or disclosed, keep the seat revoked while replacing the credential.
+
+The service can deny a fresh grant and future reporting. It cannot erase local archives, invalidate previously saved program material, recall downloads or shut down modified clients. Original access files have separate rights and legacy offline copies cannot be revoked. Never distribute the original Scanner or offline package as a substitute for a managed file.
 
 ## Install an independent review build
 
-Use an isolated checkout with Python 3.12, Node 24 and approved package sources. Keep both complete files byte-for-byte unchanged, outside the repository and out of logs. Use an existing original Scanner access file only for an authorized upgrade.
+Use an isolated checkout with Python 3.12, Node 24 and approved package sources. Create an empty private parent directory outside the checkout. Preserve every access file byte-for-byte. Never include credentials or server configuration in the repository, logs, test reports or public bundles.
 
 ```sh
 python tools/create_scanner.py /private/path/Review.scanner
 node tools/create_supervisor.mjs /private/path/Review.scanner /private/path/Review.supervisor
-node tools/create_supervisor.mjs /private/path/Review.scanner /private/path/Review.supervisor --hashes
-node --test pilot/test-ledger.mjs pilot/test-assets.mjs relay/test/worker.test.mjs
+node tools/create_team.mjs /private/path/Review.scanner /private/path/Managed
+node --test pilot/test-ledger.mjs pilot/test-assets.mjs pilot/test-managed.mjs relay/test/worker.test.mjs
 cd pilot
 npm ci --ignore-scripts
 node --test ocr-test.mjs
-npm run build -- /private/path/Review.scanner https://YOUR-SERVICE.example/api/totals
+npm run build -- /private/path/Review.scanner https://YOUR-SERVICE.example/api/totals https://portal.example/pilot/
+node check-build.mjs
 ```
 
-For a fixed deployment, append the exact HTTPS Scanner directory as the last build argument, for example `https://portal.example/pilot/`. Include the trailing slash. This limits the browser’s content security policy to the three generated component URLs and the reporting endpoint. Without the directory argument the policy permits same-origin component requests and the reporting endpoint. If you omit both URLs, the build generates a standalone Scanner without remote reporting.
+- Use the **original Scanner** file for building the sealed components and issuing the team. The team tool creates a new directory with `Scanner-1.scanner`, `Scanner-2.scanner`, `Scanner-3.scanner`, `General.scanner` and `Owner.supervisor`. The four Scanners inherit the original screening configuration. Treat those digests as private. Deliver each file separately through an approved channel.
+- Bind a private D1 database as **DB**. Apply `drizzle/0000_snapshot.sql` once for a new database, then `drizzle/0001_seats.sql`. For an existing legacy deployment apply only the new migration. Keep the old table. Use `worker.js` as the ES module entry. In Sites the manifest declares `"d1": "DB"`. The service build exports the Worker at `dist/server/index.js`.
+- Configure **AP_ORIGIN** as the exact HTTPS origin of both static pages with no path or trailing slash. Capture the output of `tools/create_supervisor.mjs` with the same two paths and `--hashes` directly into the secret manager as **AP_WRITE_HASH** and **AP_READ_HASH**. Preserve these on upgrade.
+- Capture the output of `tools/create_team.mjs` with the same original Scanner, existing managed directory and `--config` directly into secret management. Set **AP_OWNER_HASH** and **AP_SEATS** together. AP_SEATS is a JSON string containing four objects with `id`, `hash` and `grant`. Do not encode that string a second time. All verifiers must differ. An installation without both managed settings remains legacy only. Partial or invalid settings fail closed.
+- Serve `pilot/dist/index.html` together with its matching `pilot/dist/assets/` and serve `supervisor/dist/index.html` on the configured HTTPS origin. Include the final slash on the fixed Scanner directory in the build command. Keep `pilot/dist/offline.html` separate for legacy offline use. Managed access requires the hosted build and an active connection.
 
-1. Provide a dedicated HTTPS Worker with a private D1 database bound as **DB**. Apply the migration under `drizzle/` once. Use `worker.js` as the ES module entry. In Sites the manifest declares `"d1": "DB"`. The site build must export the Worker unchanged at `dist/server/index.js`.
-2. Configure **AP_ORIGIN** as the exact HTTPS origin serving the pages, with no path or trailing slash. Store **AP_WRITE_HASH** and **AP_READ_HASH** from the private hashes command as separate server secrets. Never upload either file or a raw bearer token. The two browser roles derive different keys from different file bytes. The server receives only the request authorization value and the report body where applicable.
-3. Serve `pilot/dist/index.html` with its entire sibling `pilot/dist/assets/` directory and serve `supervisor/dist/index.html` separately on the configured HTTPS origin. Publish the Scanner page and its matching assets in one deployment. Keep the self-contained `pilot/dist/offline.html` separate. It disables reporting.
-4. In an isolated browser profile, check the initial engine download, progress and retry controls, and a first EML import. The browser fetches PDF tools before reading email content. Selecting On-device OCR also loads the sealed recognition module before the first EML read. Verify it needs no outbound recognition call and that OCR excerpts are absent from shared totals. Component GET requests use fixed same-origin paths. Report requests use a single pinned HTTPS endpoint. Check that the browser verifies each downloaded or cached component’s size and SHA-256 digest. A browser that blocks cache storage can still download and use the components. Verify history, archived downloads and CSV export while the engine is loading.
-5. Test in separate regular browser profiles. Verify no reporting before opt-in, recovery after network loss, no additional body fields, a stable timestamp on retries, and refusal of the wrong role. Check network metadata, managed browser extensions, download locations, origin ownership and storage retention. Disable request-body and authorization logging.
-6. To revoke remote access, replace or disable the affected verifier and redeploy. To replace a Supervisor file, issue a new file against the same Scanner and replace only the read verifier. Replacing the Scanner also requires rebuilding its sealed page and planning access to the old archive. A remote change cannot revoke offline copies. Before a new reporting period, preserve the approved final report and provision a fresh database or have its authorized administrator clear slot 1 under the retention policy. Stop the old publishing browser first.
+### Verification and key lifecycle
 
-## 中文摘要
+The clients use HKDF-SHA256 over complete credential bytes. The Worker checks the SHA-256 hash of each bearer value. Managed Scanners use the write derivation and the Owner uses the independent owner derivation. A managed seat receives the app, engine, PDF and OCR component keys wrapped with its own AES-GCM key. The grant excludes archive keys, the original Scanner file and the original reporting token. The local archive key is derived separately from that seat's file. Changing files does not transfer a browser archive.
 
-这是独立的汇总服务。扫描员只能写入固定的 12 个整数，主管只能读取最新汇总及变化时间。正式服务使用第 1 个存储位，第 2 个仅供隔离的虚构测试。服务不提供邮件、文件、明细或删除接口。累计数回退或并发写入冲突会被拒绝。统计不能作为会计凭证、审批或考勤依据。
+Test on a separate service with fictional credentials. Confirm denial for the wrong role, per-seat counts, automatic managed reporting, optional legacy sharing, unchanged timestamps on retries and refusal of stale writes. Revoke one seat, check its next import and download, confirm the other three still work and restore the test seat. Test a network outage. Check that no mail, OCR excerpts, names, document hashes or amounts enter network payloads. Check browser storage and download policy before live use.
 
-构建时可在统计接口网址后追加扫描端的完整 HTTPS 目录网址，含末尾的斜杠。这样浏览器的内容安全策略就能限定三个组件地址和统计接口。部署网页时，将 `pilot/dist/index.html` 与同次构建的整个 `pilot/dist/assets/` 目录一并发布。主管端在同一 HTTPS 来源单独发布 `supervisor/dist/index.html`。扫描端从本站固定路径加载加密组件，下载和复用缓存时均校验 SHA-256 摘要。首次导入先加载 PDF 组件，再读取邮件。单文件离线版 `pilot/dist/offline.html` 不共享统计，请单独保管。
+Before changing a file or browser, preserve required reports, originals and local evidence. For an exposed credential, invalidate its verifier. Replace only the affected entry in the private configuration and redeploy. Preserve the other wrapped grants exactly. Rebuilding the entire configuration creates fresh envelopes and can require other active sessions to unlock again. A new local archive starts with no history. Arrange a controlled reporting transition with the service owner to avoid counter rollbacks or attributing earlier work to another operator. Replacing the original Scanner also requires rebuilding the sealed page and all managed grants. Replacing a legacy Supervisor or Owner requires changing its own verifier.
 
-审核请在隔离环境中使用虚构访问文件。两个角色分别交付、单独保管。服务端只配置来源及两个校验值。更换主管文件只需更新读取校验值。更换扫描员文件前，须计划原档案访问并重新构建扫描员页面。撤销在线访问不会删除已有的离线副本。切换统计期间请先停用原浏览器的共享，保留最后一期报表，再按公司留存政策由有权限的管理员处理。
+<a id="zh"></a>
+## 中文说明
+
+**席位和权限。** 三名扫描员分别使用 `Scanner-1.scanner`、`Scanner-2.scanner`、`Scanner-3.scanner`，管理者自己处理邮件时使用 `General.scanner`。各席位固定一个浏览器配置，自动上报 12 个整数。服务根据令牌确定席位。用 `Owner.supervisor` 查看四席、导出汇总和变更权限。旧扫描员仍可选择共享，原只读主管凭证只能查看旧版汇总。旧版数据单列，不计入团队合计。
+
+**访问控制。** 在 **Work by scanner** 核对席位，点 **Revoke** 并确认 **Revoke access**。服务立即拒绝该席位新的授权与上报，保留已报工作量，其他席位继续工作。正常页面在解锁、每 30 秒、返回前台及导入和下载前验证。网络中断导致验证失败时须重新联网解锁。切回后台或电脑休眠可能延迟页面响应。若变更冲突，请刷新后再操作。点 **Restore** 并确认 **Restore access** 会让该凭证的所有副本重新有效。丢失或泄露时请保持撤销并更换凭证。不能远程清除本机资料、下载件、旧版离线副本或已经取得的程序副本。
+
+**部署。** 使用私有 D1 数据库并绑定为 DB。已有旧版表时只需应用 `drizzle/0001_seats.sql`。旧表保留原汇总，新表 `scanner_seats` 分别保存四席最近一份累计统计、变化时间、访问状态和权限版本。保留原 AP_ORIGIN、AP_WRITE_HASH 与 AP_READ_HASH。用原始 Scanner 文件构建网页并通过 `tools/create_team.mjs` 在仓库外签发新文件。以相同路径加 `--config`，将 AP_OWNER_HASH 和 AP_SEATS 同时安全写入服务端密钥管理器。严禁把凭证、配置输出或鉴权信息加入公开代码、日志或测试报告。请在独立环境用虚构凭证验证。
+
+**交接。** 更换凭证或设备前先保留所需的原件、归档和汇总。更换某席凭证时，应仅更新配置中对应项，原样保留其他席位的加密授权。整组重新生成可能使其他已登录席位需要重新解锁。新的文件无法带走原浏览器档案，先与服务负责人安排统计衔接。服务拒绝累计量回退，跨席位不查重。计数不能证明实际操作人、考勤或审批结果。邮件、凭证原件、薪资标记和金额留在本机，服务商可见常规网络信息。

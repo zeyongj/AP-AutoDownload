@@ -47,7 +47,7 @@ The **Review list** starts empty. Sample ER-102 demonstrates a hold with a ficti
 
 ## What the browser does
 
-- **Local app.** Each workstation runs its own process and SQLite ledger. The dashboard, duplicate history and review list belong to that ledger. For Express and the single Scanner pilot, see page 3.
+- **Local app.** Each workstation runs its own process and SQLite ledger. The dashboard, duplicate history and review list belong to that ledger. For Express and the external Scanner pilot, see page 3.
 - **Public demo.** Only fictional messages are visible. File imports, PDF downloads and list management are disabled.
 - **Private team pilot.** Use the approved internal site. Staff share mail, PDFs and a live review queue. Only supervisors can edit the list, release holds, file manually or export audit events. See the final page for handoffs.
 
@@ -68,11 +68,9 @@ An **unverified** download lets the operator check page coverage and order. The 
 
 ## External pilot and Supervisor dashboard
 
-Use Chrome or Edge. Each role receives its own private access file. Anyone with a copy can act in that role.
-
-- **Scanner.** Open **https://zeyongj.github.io/AP-AutoDownload/pilot/** with the original **.scanner**. Open local history while the engine downloads. The first import loads PDF tools. The browser verifies and caches encrypted components. PDFs and the ledger stay local. OCR runs locally if enabled.
-- **Share totals.** Off by default. Enable on one profile to share 12 cumulative counts including prior work. No names, files, amounts, categories or payroll flags are sent. The host sees normal request metadata.
-- **Supervisor.** Use **.supervisor** at **https://zeyongj.github.io/AP-AutoDownload/supervisor/**. While visible it checks every 10 seconds. Distinguish last change from last successful check. Export only the latest CSV. Stopping updates leaves the last snapshot.
+- **Scanner.** Use **https://zeyongj.github.io/AP-AutoDownload/pilot/** with the assigned file and one regular Chrome or Edge profile. The browser checks access online and processes mail locally. Only the original Scanner can use the standalone offline edition.
+- **Managed seats.** Scanner 1, 2, 3 and General each report 12 counts automatically. Messages, amounts, PDFs and payroll flags stay local. The host handles network and authentication metadata.
+- **Owner.** Open **https://zeyongj.github.io/AP-AutoDownload/supervisor/** with **Owner.supervisor**. Compare work and revoke or restore one seat. The original read-only dashboard still shows only legacy totals.
 
 ---
 
@@ -101,6 +99,32 @@ Each listed item receives an outcome. Check imported, skipped, failed and unread
 | Connections | Local UI on 127.0.0.1. Microsoft sign-in and Graph use login.microsoftonline.com and graph.microsoft.com. |
 
 See IT-Graph.md. Tests use synthetic messages and simulated Graph responses. Verify permissions, folder coverage and read status in an authorized pilot.
+
+---
+
+## Assign the four online seats
+
+Assign one Chrome or Edge profile per seat. Keep a private record of assignments. Deliver each file separately and unchanged. Anyone with a copy can use its role.
+
+| Access file | Where to use it | What it does |
+| --- | --- | --- |
+| Scanner-1.scanner, Scanner-2.scanner, Scanner-3.scanner | Scanner | Assign one file per operator. Each seat has its own local history and reports its own totals. |
+| General.scanner | Scanner | Reserve for the owner's own imports and downloads. These appear under General. |
+| Owner.supervisor | Supervisor | Compare the four seats, export a CSV and manage access. This file cannot import mail or open the operators' PDFs. |
+
+## Read workload accurately
+
+- **Reporting.** Each seat reports automatically. Select a seat to see all 12. The visible dashboard checks every ten seconds. A change time cannot prove attendance.
+- **Totals.** General and past work from revoked seats count toward the team total. Legacy work stays separate. Use the latest cumulative CSV only.
+- **Example.** The same email on two seats counts twice. Assign each submission once and compare seat totals with actual assignments.
+
+## Stop access to one seat
+
+1. Open Supervisor with **Owner.supervisor**. In **Work by scanner**, check the seat, choose **Revoke** and confirm **Revoke access**. Check the new status.
+2. The service rejects new unlocks and reports for that seat immediately. The standard page checks every 30 seconds and before imports and downloads. If verification fails, reconnect before continuing. Other seats keep working.
+3. Select **Restore** and confirm **Restore access** to reuse the same file. If it was lost, leave access revoked and ask IT to replace it. Counts and downloaded copies remain.
+
+> Legacy sharing stays optional. The old supervisor sees legacy counts only. This dashboard cannot revoke legacy offline copies.
 
 ---
 

@@ -39,11 +39,11 @@ Separate unverified Express copies from reviewed files. Reconcile liabilities by
 | Public demo | /demo/ replays fictional messages only. |
 | Local application | Each computer has its own SQLite ledger and files. Keep one owner per submission. |
 | Private team | Use an approved gateway and private host. The dashboard and queue check every five seconds while visible and idle. Staff share records. Supervisors assign reviews, manage holds and export audit events. |
-| External pilot | One Scanner profile keeps documents locally. Enable **Share totals** to send 12 counts to a read-only Supervisor dashboard. No mail, names, payroll flags or amounts are sent. |
+| External pilot | Three operators and a General seat for the owner. Each sends 12 counts automatically. Mail, names, payroll flags and amounts stay on the workstation. |
 
 **https://zeyongj.github.io/AP-AutoDownload/pilot/** and **/supervisor/**
 
-Issue **.scanner** and **.supervisor** separately. Anyone with a copy can use its role. Sharing includes earlier activity. The visible dashboard checks every 10 seconds. The host handles connection metadata and keeps the latest counts and update time. Use only the latest cumulative CSV. OCR runs locally if enabled. Review holds separately.
+Distribute each access file privately. Use **Owner.supervisor** to compare workloads, export the latest CSV and revoke individual seats. The dashboard checks every 10 seconds while visible. A separate legacy report preserves prior activity. Keep invoice approval and payroll review in the approved workflow.
 
 ## Three controls in regular review
 
@@ -81,6 +81,32 @@ Restrict access to the list, internal references and downloaded files. See docs/
 ## Decision after the pilot
 
 Report exceptions, unresolved risks, review effort and measured savings to management. Pause rollout if the team cannot explain missing documents, wrong-entity filings, duplicate invoices or integrity alerts. Retain the existing process until AP and IT have reviewed the evidence together.
+
+---
+
+## Assign the four online seats
+
+Assign one Chrome or Edge profile per seat. Keep a private record of assignments. Deliver each file separately and unchanged. Anyone with a copy can use its role.
+
+| Access file | Where to use it | What it does |
+| --- | --- | --- |
+| Scanner-1.scanner, Scanner-2.scanner, Scanner-3.scanner | Scanner | Assign one file per operator. Each seat has its own local history and reports its own totals. |
+| General.scanner | Scanner | Reserve for the owner's own imports and downloads. These appear under General. |
+| Owner.supervisor | Supervisor | Compare the four seats, export a CSV and manage access. This file cannot import mail or open the operators' PDFs. |
+
+## Read workload accurately
+
+- **Reporting.** Each seat reports automatically. Select a seat to see all 12. The visible dashboard checks every ten seconds. A change time cannot prove attendance.
+- **Totals.** General and past work from revoked seats count toward the team total. Legacy work stays separate. Use the latest cumulative CSV only.
+- **Example.** The same email on two seats counts twice. Assign each submission once and compare seat totals with actual assignments.
+
+## Stop access to one seat
+
+1. Open Supervisor with **Owner.supervisor**. In **Work by scanner**, check the seat, choose **Revoke** and confirm **Revoke access**. Check the new status.
+2. The service rejects new unlocks and reports for that seat immediately. The standard page checks every 30 seconds and before imports and downloads. If verification fails, reconnect before continuing. Other seats keep working.
+3. Select **Restore** and confirm **Restore access** to reuse the same file. If it was lost, leave access revoked and ask IT to replace it. Counts and downloaded copies remain.
+
+> Legacy sharing stays optional. The old supervisor sees legacy counts only. This dashboard cannot revoke legacy offline copies.
 
 ---
 

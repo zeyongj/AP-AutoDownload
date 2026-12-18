@@ -1,6 +1,7 @@
 // Run after building a hosted release. Never read or print the private files.
 import {readFileSync,readdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 
 const read=name=>readFileSync(new URL('dist/'+name,import.meta.url));
@@ -13,6 +14,8 @@ for(const page of [html,offline]){
   assert.match(page,/<button [^>]*id="unlock"[^>]*>Choose \.scanner file<\/button>/);
   assert(!page.includes('<script src='));
   assert(!page.includes('__BOOT__'));
+  const notices=gunzipSync(Buffer.from(page.match(/id="notices" data-gzip="([^"]+)"/)[1],'base64')).toString();
+  for(const name of ['Pyodide','tesseract.js-core','pdf-lib/LICENSE','pdfjs-dist/LICENSE'])assert(notices.includes(name));
 }
 assert(Buffer.byteLength(html)<100000);
 assert(offline.includes("connect-src 'none';"));

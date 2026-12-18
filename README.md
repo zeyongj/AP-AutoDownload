@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.14.1][version-shield]][version-url]
+[![Version 0.15.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
@@ -42,7 +42,7 @@
 
 **[Open Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Open Supervisor dashboard](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [Pilot guide](pilot/README.md)**
 
-**[Download v0.14.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.14.1/Auto-Download-v0.14.1.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
+**[Download v0.15.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.15.0/Auto-Download-v0.15.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
 
 ![Auto Download dashboard with synthetic data](docs/dashboard.png)
 
@@ -167,22 +167,23 @@ To use the browser pilot, skip the desktop installation and go to [Scanner and S
 <a id="en-external"></a>
 ### Scanner and Supervisor dashboard
 
-The external pilot pairs one designated scanner with a read-only dashboard on another computer. Deliver each access file privately to its intended holder. Anyone with a copy can use that role. The files do not verify employee identity.
+Assign one private file per scanner and keep **General** for your own imports. Use a dedicated, regular Chrome or Edge profile for each seat. No desktop installation or Microsoft 365 sign-in is required. Managed files work only on the hosted site with online access checks.
 
-| Role | How to start | Access |
+| Access file | Open | What you can do |
 | --- | --- | --- |
-| [Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) | Select the original `.scanner` file in one regular Chrome or Edge profile. Turn on **Share totals** for the evaluation. | Import authorized emails and download PDFs on the Scanner computer. |
-| [Supervisor](https://zeyongj.github.io/AP-AutoDownload/supervisor/) | Select the separate `.supervisor` file on your computer. | View totals and export the summary CSV. You cannot open documents, release holds or change counts. |
+| `Scanner-1.scanner`, `Scanner-2.scanner`, `Scanner-3.scanner` | [Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) | Give each operator one file. Each works locally with a separate archive and reports their own totals. |
+| `General.scanner` | [Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) | Import and download under General. Keep this file for yourself. |
+| `Owner.supervisor` | [Supervisor](https://zeyongj.github.io/AP-AutoDownload/supervisor/) | Compare the four seats, export a CSV and manage access. The dashboard cannot open mail, download the operators' PDFs or release holds. |
 
-[Supervisor screenshot · fictional test batch](docs/supervisor.png)
+**Revoke one seat.** In **Work by scanner**, find the assigned seat and choose **Revoke** then **Revoke access**. The service immediately refuses that seat's unlock and reporting requests. The standard Scanner checks access every 30 seconds and before imports and downloads. If verification fails, reconnect to continue. The other seats keep working. **Restore** followed by **Restore access** permits the same file again. For a lost or copied file, keep it revoked and have IT replace the credential. Revocation preserves counts and cannot erase files already copied or downloaded.
 
-On Windows 11, neither role requires a desktop installation or a Microsoft 365 connection. The existing Scanner file and archive continue to work in the original browser profile. Use a separate profile with sharing off for fictional files.
+**Keep earlier work separate.** The original `.scanner` still opens its own archive in its original browser profile. Its **Share totals** switch remains optional. The original `.supervisor` only reads that legacy report. Keep both files private. The Owner dashboard lists prior totals separately and cannot revoke legacy offline copies. [Legacy dashboard example](docs/supervisor.png)
 
 **While Scanner loads.** Choose the original `.scanner` file as soon as the page opens. You can search history, download archived PDFs and export a CSV while the processing engine downloads. The first email import loads the PDF tools before reading the message. The browser verifies encrypted components and caches them for reuse when storage is available. If a download fails, reconnect and retry without clearing site data.
 
 **Import from Outlook.** Drag a message onto the unlocked Scanner. The browser must supply the email itself. If you get a link or no file, save the email first. Then drag or paste the saved file or click **Choose emails**. Scanner accepts `.eml` and supported Unicode `.msg` files, up to 50 at a time and 32 MiB each. MSG needs a plain text or HTML body and attachments stored in the message. For RTF-only messages, export an EML with readable text. Desktop and private team file imports still require EML. [Outlook details](pilot/README.md#outlook)
 
-**Download an invoice without review.** In the hosted or standalone Scanner, turn on **Express merge** before dropping your emails. In **Email history**, choose **Download PDF**. No **Review** step or confirmation box is required. Each identifiable invoice gets its own unverified PDF, with the invoice first, its linked supporting pages next and the email last.
+**Download an invoice without review.** In Scanner, turn on **Express merge** before dropping your emails. In **Email history**, choose **Download PDF**. No **Review** step or confirmation box is required. Each identifiable invoice gets its own unverified PDF, with the invoice first, its linked supporting pages next and the email last.
 
 **Invoice with photos.** Leave the photo attachments in the email. Express puts a single eligible invoice PDF first, the photos next in attachment order, one per page, and the email last. A one-page scan can qualify when the message clearly identifies the attached invoice and photos. [See photo requirements](pilot/README.md#photos).
 
@@ -198,11 +199,11 @@ Standard review cannot release scans, conflicting or unclear pages, revisions, c
 
 **On-device OCR.** For scanned PDFs and images, turn off Express and enable **On-device OCR** before choosing the email. The optional component recognizes English and Simplified Chinese on up to eight weak-text pages per email. Open **OCR text** to compare a local excerpt against the evidence. Scans stay in review even when the confidence score is high. [Try a fictional scan](pilot/README.md#ocr).
 
-**What gets shared.** Sharing starts off. The scanner browser remembers the switch. Once enabled, it sends the current cumulative snapshot and updates it when counts change. Only 12 fixed counts leave the browser in the report. They cover unique emails, outcomes, earlier reviews still open, duplicate skips, PDFs, pages, Express copies and download requests. Email headers and bodies, attachments, PDFs, names, identifiers, amounts, payroll figures and category counts stay on the scanner computer. The service records the update time and handles normal connection and authorization metadata.
+**Automatic totals.** The four managed seats each send 12 counts covering emails, outcomes, earlier reviews still open, duplicate skips, PDFs, pages, Express copies and download requests. Email headers, bodies, attachments, PDFs, names, invoice numbers, amounts, payroll flags and category counts stay local. The service receives connection and authorization metadata and records the last change time. Use the fictional demo for practice.
 
-**How current are the figures?** The Supervisor page checks every 10 seconds while visible. **Last sync** shows when shared totals changed. **Last successful check** shows when the dashboard last reached the service. An offline dashboard may show older figures. Export the latest Supervisor CSV for reporting and avoid adding overlapping snapshots together.
+**Read the dashboard.** The visible Supervisor page checks every ten seconds. Select a seat name to inspect all 12 counts. The team total includes General and retained work from revoked seats. Legacy figures stay separate. Use the latest cumulative CSV only. A sync time cannot confirm operator attendance. Two seats processing the same original count it twice, so assign each submission once.
 
-**One publishing profile.** The service keeps the latest snapshot. It rejects updates that would roll back cumulative activity. Switching off sharing stops future updates. Clearing site data can erase local encrypted history and PDFs. Neither action erases the shared snapshot. For a change of computer, access-file rotation or retention questions, see the [pilot and IT guide](pilot/README.md).
+**Keep a stable profile.** An access file identifies a seat. Anyone with a copy can use that role. Deliver files privately and keep a separate assignment record. A second profile cannot recover the first profile's archive and may cause a reporting conflict. Clearing site data can erase local history and PDFs while leaving server totals in place. See the [pilot and IT guide](pilot/README.md) before a move or replacement.
 
 **Express limits.** Express skips OCR, field completion, receipt matching and amount checks. New copies display **EXPRESS MODE** and use `EXPRESS_MODE_*.pdf` filenames. They count toward PDF totals and remain unverified. Damaged or missing pages, unclear grouping, conflicting revisions, payroll holds and detected bank changes still block output. Names and payment instructions in images may go undetected. A copy grants no payment approval.
 
@@ -211,7 +212,7 @@ Standard review cannot release scans, conflicting or unclear pages, revisions, c
 <a id="en-demo"></a>
 ## Demo
 
-[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.14.1/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
+[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.15.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
 
 1. Select **Run 26 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
 2. In **PDF library**, search for `000817`. Different suppliers used the same number, one in EUR and one in CAD. Select either file and use the arrow keys or page controls to inspect the invoice and the email at the end.
@@ -361,13 +362,13 @@ Run `python docs/count_lines.py` in a Git checkout to count the current sources.
 | Kind | Files | Lines | Non-blank |
 | --- | ---: | ---: | ---: |
 | Program (Python) | 16 | 5,889 | 5,373 |
-| Interface (HTML, CSS, JavaScript) | 35 | 6,860 | 6,658 |
+| Interface (HTML, CSS, JavaScript) | 40 | 7,967 | 7,715 |
 | macOS text recognition (Objective-C) | 1 | 21 | 21 |
 | Launchers (macOS, Windows) | 2 | 115 | 113 |
 | Automatic tests (Python) | 23 | 4,478 | 3,983 |
 | PDF, demo and sample builders (Python) | 7 | 1,019 | 899 |
-| Documentation (Markdown) | 14 | 2,512 | 1,762 |
-| **Program total** | **54** | **12,885** | **12,165** |
+| Documentation (Markdown) | 14 | 2,719 | 1,898 |
+| **Program total** | **59** | **13,992** | **13,222** |
 
 ---
 
@@ -413,8 +414,8 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 | `payroll.py` | Payroll review list and name matching |
 | `team_work.py` | Private review queue, assignment checks and audit events |
 | `team.py`, [`docs/TEAM.md`](docs/TEAM.md) | Private team configuration, roles and pilot guide |
-| [`pilot/`](pilot/README.md) | Browser processing, encrypted archive and optional sharing of aggregate counts |
-| `supervisor/`, `relay/` | Read-only Supervisor dashboard and reporting service |
+| [`pilot/`](pilot/README.md) | Browser processing, encrypted archive and per-seat reporting |
+| `supervisor/`, `relay/` | Supervisor dashboard, seat access controls and reporting service |
 | `tools/build_claim_examples.py` | Build fictional samples 21–26 |
 | `store.py`, `ledger.py` | Processing, duplicate checks and the SQLite ledger |
 | `graph_reader.py` | Read-only Microsoft Graph source |
@@ -440,6 +441,7 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 - [x] Accepted on the 26 fictional samples
 - [x] Three receipt checks, payroll review list and PDF downloads
 - [x] Optional cross-device Supervisor dashboard for aggregate counts
+- [x] Compare three managed Scanner seats and General, revoke or restore individual access
 - [x] Drop EML or supported Outlook MSG files into Scanner and review eligible invoices in history
 - [ ] Validate team access and backup recovery in an approved private environment
 - [ ] Test with real vendor layouts
@@ -482,8 +484,8 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.14.1-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.14.1
+[version-shield]: https://img.shields.io/badge/version-0.15.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.15.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

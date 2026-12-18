@@ -1,4 +1,5 @@
 import { openSupervisor, fields } from '../pilot/live.js';
+import { openOwner, seatName, teamCsv } from './managed.js';
 
 const $ = id => document.getElementById(id);
 const labels = Array.from(document.querySelectorAll('[data-zh]'), node => [node, node.textContent]);
@@ -8,6 +9,10 @@ const idleLimit = 20 * 60_000;
 let zh = false;
 let session, snapshot, loginMessage, lastActivity;
 let generation = 0;
+let accessChange, feedback, busy = false;
+const attention = c => c.needs_review + c.prior_review_open + c.processing_errors;
+const formatted = value => value.toLocaleString(document.documentElement.lang);
+const workspace = id => t(seatName(id), id === 4 ? '通用' : '扫描员 ' + id);
 
 function language() {
   document.documentElement.lang = zh ? 'zh-CN' : 'en';
@@ -32,10 +37,10 @@ function accept(counts) {
 }
 
 function renderCounts(c) {
-  const metrics = { ...c, needs_attention:c.needs_review + c.prior_review_open + c.processing_errors };
+  const metrics = { ...c, needs_attention:attention(c) };
   for (const item of document.querySelectorAll('[data-metric]')) {
     const value = metrics[item.dataset.metric];
-    item.textContent = value.toLocaleString(document.documentElement.lang);
+    item.textContent = formatted(value);
     item.classList.toggle('long', item.textContent.length > 7);
   }
   const percent = new Intl.NumberFormat(document.documentElement.lang, {
@@ -64,7 +69,7 @@ function renderCounts(c) {
 
 const validDate = ms => Number.isSafeInteger(ms) && ms > 0 && ms < 8640000000000000;
 function setTime(id, ms) {
-  const node = $(id);
+  const node = typeof id === 'string' ? $(id) : id;
   if (!validDate(ms)) {
     node.textContent = '—';
     node.removeAttribute('datetime');
@@ -76,6 +81,128 @@ function setTime(id, ms) {
     month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false
   });
 }
+
+const metricLabels = {
+  unique_emails:['Unique emails','去重邮件'], emails_with_pdf:['Emails with PDFs','已生成 PDF 的邮件'],
+  classified_only:['Classified only','仅分类'], needs_review:['Needs review','待复核'],
+  prior_review_open:['Prior reviews still open','未结的原复核项'], processing_errors:['Processing errors','处理错误'],
+  linked_resends:['Linked resends','已关联重发'], duplicates_skipped:['Duplicates skipped','重复跳过'],
+  pdfs_created:['PDFs created','生成 PDF'], pages:['Total pages','总页数'],
+  express_unverified:['Express PDFs','极速 PDF'], downloads_requested:['Download requests','下载请求']
+};
+function renderDetails(grid, counts) {
+  grid.replaceChildren();
+  if (!counts) return;
+  for (const field of fields) {
+    const pair = document.createElement('div');
+    const key = document.createElement('dt'), value = document.createElement('dd');
+    key.textContent = t(...metricLabels[field]);
+    value.textContent = formatted(counts[field]);
+    pair.append(key, value);
+    grid.append(pair);
+  }
+}
+
+// Keep the same controls between polls, including open rows and keyboard focus.
+function seatRow(id) {
+  const existing = $('seat' + id);
+  if (existing) return existing;
+  const copy = $('seatTemplate').content.cloneNode(true);
+  const row = copy.firstElementChild, detail = copy.lastElementChild;
+  row.id = 'seat' + id;
+  row.dataset.seat = id;
+  detail.id = 'detail' + id;
+  const name = row.querySelector('.seatName');
+  name.setAttribute('aria-controls', detail.id);
+  name.onclick = () => {
+    detail.hidden = !detail.hidden;
+    name.setAttribute('aria-expanded', String(!detail.hidden));
+  };
+  row.querySelector('.seatAction').onclick = () => confirmChange(id);
+  $('seatRows').append(copy);
+  return row;
+}
+
+function renderTeam() {
+  const {seats, legacy, counts} = snapshot;
+  const enabled = seats.filter(s => s.enabled).length;
+  $('enabledCount').textContent = t(enabled + ' of 4 enabled', '已启用 ' + enabled + ' / 4');
+  const headings = $('team').querySelectorAll('thead th');
+  for (const {id, enabled, counts:c, updatedAt} of seats) {
+    const row = seatRow(id);
+    row.dataset.enabled = String(enabled);
+    const name = row.querySelector('.seatName');
+    name.querySelector('span').textContent = workspace(id);
+    name.disabled = !c;
+    Array.from(row.cells).forEach((cell,i) => { cell.dataset.heading = headings[i].textContent; });
+    const values = c && [c.unique_emails,c.pdfs_created,attention(c),c.downloads_requested];
+    row.querySelectorAll('.value').forEach((node,i) => {
+      node.textContent = c ? formatted(values[i]) : '—';
+      node.classList.toggle('attention', i === 2 && !!values?.[i]);
+    });
+    const bar = row.querySelector('progress');
+    bar.max = counts.unique_emails || 1;
+    bar.value = c?.unique_emails || 0;
+    const time = row.querySelector('time');
+    setTime(time, updatedAt);
+    if (!updatedAt) time.textContent = t('No report yet','暂无记录');
+    row.querySelector('.access').textContent = enabled ? t('Enabled','已启用') : t('Revoked','已撤销');
+    const action = row.querySelector('.seatAction');
+    action.textContent = enabled ? t('Revoke','撤销') : t('Restore','恢复');
+    action.setAttribute('aria-label', action.textContent + ' · ' + workspace(id));
+    renderDetails($('detail' + id).querySelector('dl'), c);
+  }
+  $('legacyTime').textContent = legacy.updatedAt ?
+    t('Last update · ','上次更新 · ') + new Date(legacy.updatedAt).toLocaleString(document.documentElement.lang) :
+    t('No reports received.','尚未收到统计。');
+  renderDetails($('legacy').querySelector('dl'), legacy.counts);
+  $('accessFeedback').textContent = feedback ? t(...feedback) : '';
+}
+
+function confirmChange(id) {
+  if (!session?.changeSeat || busy || isStale() || snapshot.status === 'offline') return;
+  const seat = snapshot.seats[id - 1];
+  // Keep the exact decision the owner saw, even if another session acts first.
+  const revoke = seat.enabled;
+  accessChange = {id,enabled:!revoke,version:seat.version};
+  $('confirmTitle').textContent = revoke ?
+    t('Revoke access for ' + workspace(id) + '?', '撤销' + workspace(id) + '的权限？') :
+    t('Restore access for ' + workspace(id) + '?', '恢复' + workspace(id) + '的权限？');
+  $('confirmCopy').textContent = revoke ? t(
+    'This blocks new sign-ins and reporting for this workspace. Open sessions lock at their next access check. Existing totals, downloaded files and other scanners stay unchanged.',
+    '该工作区将无法登录或上报统计，已打开的会话将在下一次权限检查时锁定。已有统计、已下载的文件及其他扫描员不受影响。'
+  ) : t(
+    'Anyone with a copy of this workspace’s access file will be able to use it again. Existing totals are kept. Other scanners stay unchanged.',
+    '持有该工作区访问文件副本的人都能再次使用。保留现有统计，其他扫描员不受影响。'
+  );
+  $('confirm').textContent = revoke ? t('Revoke access','撤销权限') : t('Restore access','恢复权限');
+  $('confirm').className = revoke ? 'danger' : 'primary';
+  $('confirmAccess').showModal();
+}
+$('cancel').onclick = () => $('confirmAccess').close();
+$('confirmAccess').onclose = () => { accessChange = null; };
+$('confirm').onclick = async () => {
+  const change = accessChange, current = session;
+  $('confirmAccess').close();
+  if (!change || !current?.changeSeat || busy || isStale() || snapshot.status === 'offline') return;
+  busy = true;
+  feedback = ['Saving access change…','正在更新权限…'];
+  render();
+  const result = await current.changeSeat(change).catch(() => 'unknown');
+  if (session !== current) return;
+  busy = false;
+  if (result === 'saved') {
+    feedback = [seatName(change.id) + (change.enabled ? ' access restored.' : ' access revoked.'),
+      (change.id === 4 ? '通用' : '扫描员 ' + change.id) + (change.enabled ? '权限已恢复。' : '权限已撤销。')];
+  } else if (result === 'conflict') {
+    feedback = ['Access changed elsewhere. Check the latest status before trying again.',
+      '权限已在其他地方更改。请先核对最新状态。'];
+  } else {
+    feedback = ['Could not confirm the change. Refresh to check the current access status.',
+      '无法确认操作结果。请刷新查看当前权限。'];
+  }
+  render();
+};
 
 function isStale() {
   return snapshot.checkedAt && Date.now() - snapshot.checkedAt > 45_000;
@@ -102,8 +229,10 @@ function renderStatus() {
     'Showing the last available totals. Recent changes may be missing. Check your connection and refresh.',
     '当前显示上次成功获取的统计，可能缺少最新变动。请检查网络并刷新。'
   );
-  $('refresh').disabled = status === 'refreshing';
-  $('export').disabled = !counts || unreachable;
+  $('refresh').disabled = busy || status === 'refreshing';
+  $('export').disabled = busy || !counts || unreachable;
+  for (const action of $('seatRows').querySelectorAll('.seatAction')) action.disabled = busy || unreachable;
+  $('confirm').disabled = busy || unreachable;
   if (!counts) {
     $('emptyHeading').textContent = unreachable ? t('Totals unavailable', '暂时无法获取统计')
       : view === 'refreshing' ? t('Checking for updates…', '正在检查更新…')
@@ -115,6 +244,14 @@ function renderStatus() {
 }
 
 function render() {
+  const owner = !!snapshot.seats;
+  $('team').hidden = $('legacy').hidden = !owner;
+  $('scope').textContent = owner ?
+    t('Team totals · 3 scanners and General', '团队累计 · 3 个扫描员工作区和通用工作区') :
+    t('Legacy workspace · Read only', '旧工作区 · 只读');
+  $('emailLabel').textContent = owner ? t('Emails processed','已处理邮件') : t('Unique emails','去重邮件');
+  $('lastLabel').textContent = owner ? t('Last team update','上次团队更新') : t('Last sync','上次同步');
+  if (owner) renderTeam();
   renderStatus();
   $('empty').hidden = Boolean(snapshot.counts);
   $('totals').hidden = !snapshot.counts;
@@ -127,6 +264,13 @@ function lock(message) {
   session = null;
   snapshot = null;
   previous?.close();
+  $('confirmAccess').close();
+  busy = false;
+  feedback = accessChange = null;
+  $('seatRows').replaceChildren();
+  $('legacy').open = false;
+  $('legacy').querySelector('dl').replaceChildren();
+  for (const id of ['enabledCount','accessFeedback','legacyTime','scope','confirmTitle','confirmCopy']) $(id).textContent = '';
   $('workspace').hidden = true;
   $('lock').hidden = true;
   $('gate').hidden = false;
@@ -148,7 +292,9 @@ function receive(next) {
     lock(['Access denied. Choose the current .supervisor file.', '访问被拒绝。请使用当前有效的 .supervisor 文件。']);
     return;
   }
-  if (next.status === 'waiting') {
+  if (next.seats) {
+    snapshot = next;
+  } else if (next.status === 'waiting') {
     snapshot = {status:'waiting', counts:null, updatedAt:null, checkedAt:next.checkedAt};
   } else if (next.status === 'refreshing' || next.status === 'offline') {
     snapshot = {...snapshot, status:next.status};
@@ -177,10 +323,12 @@ $('credential').onchange = async event => {
   language();
   snapshot = {status:'refreshing', counts:null, checkedAt:null, updatedAt:null};
   try {
-    if (!file.name.toLowerCase().endsWith('.supervisor')) throw Error();
-    const connection = await openSupervisor(file, next => {
-      if (attempt === generation) receive(next);
-    });
+    if (!file.name.toLowerCase().endsWith('.supervisor') || file.size > 512) throw Error();
+    const bytes = await file.arrayBuffer();
+    if (attempt !== generation) return;
+    const owner = JSON.parse(new TextDecoder().decode(bytes)).format === 'Auto Download Owner 1';
+    const update = next => { if (attempt === generation) receive(next); };
+    const connection = owner ? await openOwner(bytes, update) : await openSupervisor(file, update);
     if (attempt !== generation) { connection.close(); return; }
     session = connection;
     lastActivity = Date.now();
@@ -210,10 +358,20 @@ $('refresh').onclick = async () => {
   }
 };
 
-$('export').onclick = () => {
-  if (!session || !snapshot.counts || snapshot.status === 'offline' || isStale()) return;
-  const data = [
-    'Auto Download v0.14.1,Supervisor',
+$('export').onclick = async () => {
+  if (!session || busy || !snapshot.counts || snapshot.status === 'offline' || isStale()) return;
+  if (snapshot.seats) {
+    const current = session;
+    busy = true;
+    renderStatus();
+    const fresh = await current.refresh();
+    if (session !== current) return;
+    busy = false;
+    renderStatus();
+    if (!fresh) return;
+  }
+  const data = snapshot.seats ? teamCsv(snapshot) : [
+    'Auto Download v0.15.0,Supervisor',
     'Last sync UTC,' + new Date(snapshot.updatedAt).toISOString(),
     'Last successful check UTC,' + new Date(snapshot.checkedAt).toISOString(),
     'Metric,Count',
