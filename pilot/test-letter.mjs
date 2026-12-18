@@ -60,3 +60,19 @@ test('Trim only presentation noise and keep the original charge and direct links
   assert.equal(displayLine('Portal <https://building.example.invalid>'),'Portal <https://building.example.invalid>')
   assert.equal(displayLine('https://files.example.invalid/attachment?id=108'),'https://files.example.invalid/attachment?id=108')
 })
+
+test('The photo bookmark points to the first photo and only the email gets a letter footer',async t=>{
+  const pdf=await PDFDocument.create()
+  for(let i=0;i<4;i++)pdf.addPage([612,792])
+  await appendLetters(pdf,letter('Site visit','Complete.'),'express','INVOICE',null,null,2)
+  const task=getDocument({data:await pdf.save(),verbosity:0})
+  t.after(()=>task.destroy())
+  const doc=await task.promise
+  const outline=await doc.getOutline()
+  assert.deepEqual(await Promise.all(outline.map(async s=>[s.title,await doc.getPageIndex(s.dest[0])])),
+    [['Invoice',0],['Supporting photos',2],['Source email',4]])
+  const text=async n=>(await (await doc.getPage(n)).getTextContent()).items.map(x=>x.str).join('')
+  assert.equal(await text(3),'')
+  assert.equal(await text(4),'')
+  assert.match(await text(5),/Complete\..*5\s*\/\s*5/)
+})

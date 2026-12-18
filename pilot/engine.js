@@ -40,7 +40,9 @@ export async function makeEngine(runtime, resources, sources, screen){
       return recognize(canvas);
     }:undefined;
     // Express still reads native text for bank and payroll warnings.
-    const packet=await inspect(parts,false,readScan,Boolean(express && mail.thread));
+    const photos=express && !mail.thread && !mail.kind &&
+      parts.some(a=>a.type==='image'&&!a.inline) && parts.filter(a=>a.type==='pdf').length===1;
+    const packet=await inspect(parts,false,readScan,Boolean(express && mail.thread),photos);
     try{
       const plan=await request('plan',JSON.stringify([mail,packet.pages,express]));
       const record={subject:mail.headers.Subject, ...plan};

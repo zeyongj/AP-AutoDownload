@@ -205,6 +205,20 @@ async function assemble(ids, lookup, mail, mode, label, artwork) {
     check(ids.length === lookup.size, 'INCOMPLETE')
     if (mode === 'express') check(ids.every((id, i) => id === i + 1), 'INCOMPLETE')
   }
+  // A photo package can only contain one complete invoice followed by every
+  // photo in source order. Never emit a partial or interleaved evidence set.
+  let photoStart
+  if (splitInvoice && [...lookup.values()].some(p => p.source.image)) {
+    const docs = [], photos = [], sources = new Set()
+    for (const [id, { source }] of lookup) {
+      if (source.image) photos.push(id)
+      else { docs.push(id); sources.add(source) }
+    }
+    const sequence = docs.concat(photos)
+    check(mode === 'express' && !mail.thread && sources.size === 1 && ids.length === sequence.length &&
+      ids.every((id, i) => id === sequence[i]), 'INCOMPLETE')
+    photoStart = docs.length
+  }
   const pdf = await PDFDocument.create()
   pdf.setCreator('Auto Download')
   pdf.setTitle(mode === 'express' ? 'EXPRESS MODE' : 'Auto Download')
@@ -238,7 +252,7 @@ async function assemble(ids, lookup, mail, mode, label, artwork) {
     })
   }
   check(pdf.getPageCount() > 0, 'INCOMPLETE')
-  await appendLetters(pdf, mail, mode, label, artwork, bitmap)
+  await appendLetters(pdf, mail, mode, label, artwork, bitmap, photoStart)
   const bytes = await pdf.save()
   check(bytes.length <= MAX_BYTES)
   return { bytes, pages: pdf.getPageCount() }
@@ -273,9 +287,9 @@ function allWhite(canvas) {
   return true
 }
 
-export async function inspect(attachments, express = false, recognize = null, thread = false) {
+export async function inspect(attachments, express = false, recognize = null, thread = false, photoPacket = false) {
   const pages = [], lookup = new Map(), tasks = []
-  const artwork = thread ? { thread: [], body: [] } : undefined
+  const artwork = thread || photoPacket ? { thread: [], body: [] } : undefined
   let worker, closed = false, inputSize = 0, textSize = 0, scans = 0
   async function close() {
     if (closed) return
@@ -362,7 +376,7 @@ export async function inspect(attachments, express = false, recognize = null, th
         const id = pages.length + 1
         const ocr = text.replace(/[^\p{L}\p{N}]/gu, '').length < 26 || (text.match(/\ufffd/g) || []).length > 8
         const record = { id, part, file, page, text, ocr, sha, image: !!source.image }
-        if (thread && source.pdf && page > 1 && !express && !text) {
+        if (((thread && page > 1) || photoPacket) && source.pdf && !express && !text) {
           await drawSource(source, page, canvas => {
             if (allWhite(canvas)) record.blank = true
           })

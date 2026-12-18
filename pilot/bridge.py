@@ -215,7 +215,7 @@ def _parse(raw):
         cid = str(part.get('Content-ID', '')).strip()
         if cid.startswith('<') and cid.endswith('>'):
             cid = cid[1:-1]
-        if ('thread' in mail and inline and mime.startswith('image/') and cid in refs
+        if (inline and mime.startswith('image/') and cid in refs
                 and re.fullmatch(r'[^\s<>\[\]]{1,255}', cid)):
             if (scope, cid) in embedded:
                 flags.add('invalid')
@@ -343,6 +343,16 @@ _MIXED_TITLE = re.compile(
     r'\b(?:invoices|statements?|credit|receipts?|quotes?|quotations?|estimates?|pro[ -]?forma|'
     r'orders?|payment|reminder|inquiry|enquiry|void|cancell?ed|remittance|overdue)\b|'
     r'对账单|贷项|红字|收据|报价|工单|付款|催款|多张|作废|形式发票', re.I)
+_ATTACHED_INVOICE = re.compile(
+    r'\b(?:attached (?:is |find )?(?:our |the |an )?(?:final |service )?invoice|'
+    r'invoice (?:and (?:photos|pictures) )?(?:(?:is|are) )?attached)\b|'
+    r'发票见附件|附件(?:为|是)?发票|请查收附件中的?发票', re.I)
+_PHOTO = re.compile(r'\b(?:photos?|photographs?|pictures?|images?|pics?)\b|照片|相片|图片', re.I)
+_CAMERA_NAME = re.compile(r'^(?:img|dscn?|pxl|photo|pic)[ _-]?\d+\b', re.I)
+_OTHER_DOCUMENT = re.compile(r'\b(?:inv\d*|invoice\d*|scan\d*|bill|document|cheque|form)\b|扫描|票据|表格', re.I)
+_DISPUTED = re.compile(
+    r'\b(?:missing|disregard|ignore|incorrect|wrong|not|no)\b.{0,35}\b(?:invoice|attached)\b|'
+    r'\binvoice\b.{0,35}\b(?:not|missing|incorrect|wrong)\b|没有发票|未附|勿付', re.I)
 
 
 def _express_copy(ids, pages, inv=None):
@@ -353,43 +363,96 @@ def _express_copy(ids, pages, inv=None):
     return dict(item, mode='express', partiesKnown=bool(inv and inv['buyer'] and inv['vendor']))
 
 
-def _scan_invoice(mail, page):
-    """Allow one image-only PDF with an explicit, unambiguous invoice title."""
+def _invoice_refs(*titles):
+    # Read each label independently: "Invoice" + "scan-123.pdf" is not a
+    # reference. An explicit number is only for naming and revision checks.
+    return {n.casefold(): n for title in titles for token in _SUBJECT_NUMBER.findall(title)
+            for n in (token.rstrip('.'),)
+            if re.search(r'\d', n) and not re.fullmatch(NUM_DATE + r'|\d+\.\d{2}', n)}
+
+
+def _scan_invoice(mail, page, *, photos=(), current=''):
+    """Allow one scan under an invoice title or explicit photo-package wording."""
     subject = clean(mail['headers']['Subject'])
     filename = clean(re.sub(r'\.pdf$', '', page['file'], flags=re.I).replace('_', ' '))
     titles = (subject, filename)
-    if not any(map(_SCAN_TITLE.search, titles)) or any(map(_MIXED_TITLE.search, titles)):
+    if any(map(_MIXED_TITLE.search, titles)):
         return None
-    # Read each label independently: "Invoice" + "scan-123.pdf" is not a
-    # reference. An explicit number is only for naming and revision checks.
-    refs = {n.casefold(): n for title in titles for n in _SUBJECT_NUMBER.findall(title)
-            if re.search(r'\d', n) and not re.fullmatch(NUM_DATE + r'|\d+\.\d{2}', n)}
-    if len(refs) > 1:
+    if not any(map(_SCAN_TITLE.search, titles)) and not _ATTACHED_INVOICE.search(current):
+        return None
+    refs = _invoice_refs(*titles)
+    if len(refs.keys() | _invoice_refs(current).keys()) > 1:
         return None
     inv = dict(number=next(iter(refs.values()), ''), buyer='', vendor='')
-    return _express_copy([page['id']], [page], inv)
+    ordered = [page, *photos]
+    return _express_copy([p['id'] for p in ordered], sorted(ordered, key=lambda p: p['id']), inv)
 
 
 def _express_invoices(labels, report, pages, subject, *, trailing=()):
     """Skip completeness of invoice fields, never completeness of evidence."""
     refs = {n.casefold() for n in _SUBJECT_NUMBER.findall(clean(subject)) if re.search(r'\d', n)}
+    # Supporting photos may have preceded the invoice in the source message.
+    # Page lookup and fingerprints always use the original 1-based IDs.
+    sources = sorted([*pages, *trailing], key=lambda p: p['id'])
     packages, used = [], set()
     for inv in report['invoices']:
         if not inv['pages'] or set(inv['warnings']) - _OPTIONAL_FIELDS:
             return _result(labels, 'invoice')
         if len(report['invoices']) == 1 and not inv['number']:
-            number = _review_number(subject, '', pages[inv['pages'][0]-1]['text'])
+            number = _review_number(subject, '', sources[inv['pages'][0]-1]['text'])
             inv = dict(inv, number=number)
         elif len(report['invoices']) > 1 and not inv['number']:
             return _result(labels, 'invoice')
         ordered = inv['pages'] + inv['support']
         used.update(ordered)
-        packages.append(_express_copy(ordered + [p['id'] for p in trailing], [*pages, *trailing], inv))
+        packages.append(_express_copy(ordered + [p['id'] for p in trailing], sources, inv))
     if refs - {item['number'].casefold() for item in packages}:
         return _result(labels, 'invoice')
     if any(p['id'] not in used and report['kinds'][p['id']] != STMT for p in pages):
         return _result(labels, 'ambiguous')
     return _result(labels, plans=packages)
+
+
+def _photo_invoice(mail, pages):
+    """Use the sole PDF as the invoice only with independent photo evidence."""
+    headers, body = mail['headers'], mail['body']
+    subject = clean(headers['Subject'])
+    current = HISTORY.split(clean(body), 1)[0]
+    parts = {a['part']: a for a in mail['attachments']}
+    pdf = [p for p in pages if parts[p['part']]['type'] == 'pdf']
+    photos = [p for p in pages if parts[p['part']]['type'] == 'image']
+    report = analyze(subject, body, pdf, headers['From'])
+    labels = report['labels']
+    if (not photos or len({p['part'] for p in pdf}) != 1 or set(labels) - {INV, UNKNOWN}
+            or any(p.get('blank') or p.get('ocrUsed') or p.get('ocrSkipped') for p in pages)
+            or any(p.get('image') for p in pdf)):
+        return _result(labels, 'scan')
+
+    filename = clean(re.sub(r'\.pdf$', '', pdf[0]['file'], flags=re.I).replace('_', ' '))
+    context = '\n'.join((subject, filename, current))
+    if _MIXED_TITLE.search(context) or _DISPUTED.search(context):
+        return _result(labels, 'ambiguous')
+    photo_mention = _PHOTO.search(subject + '\n' + current)
+    for photo in photos:
+        name = clean(photo['file'].replace('_', ' '))
+        if (not photo.get('image') or photo['page'] != 1 or clean(photo['text'])
+                or parts[photo['part']]['inline'] or _MIXED_TITLE.search(name)
+                or _SCAN_TITLE.search(name) or _OTHER_DOCUMENT.search(name)
+                or not (photo_mention or _PHOTO.search(name) or _CAMERA_NAME.search(name))):
+            return _result(labels, 'ambiguous')
+
+    if len(pdf) == 1 and not clean(pdf[0]['text']) and not report['invoices']:
+        item = _scan_invoice(mail, pdf[0], photos=photos, current=current)
+        return _result([INV], plans=[item]) if item else _result(labels, 'scan')
+    if report['warnings'] or len(report['invoices']) != 1:
+        return _result(labels, 'ambiguous')
+    inv = report['invoices'][0]
+    if inv['pages'] != [p['id'] for p in pdf]:
+        return _result(labels, 'ambiguous')
+    result = _express_invoices([INV], report, pdf, subject, trailing=photos)
+    if result['plans'] and _invoice_refs(filename, current).keys() - {result['plans'][0]['number'].casefold()}:
+        return _result(labels, 'ambiguous')
+    return result
 
 
 def _thread_invoice(mail, pages, express):
@@ -476,14 +539,14 @@ def plan(mail, pages, express=False):
         return _result([claim['kind']], plans=[
             _package('reviewed', claim['kind'], ordered, pages, claim)], checks=checks)
 
+    if express is True:
+        pdf_parts = {a['part'] for a in mail['attachments'] if a['type'] == 'pdf'}
+        if any(p['part'] not in pdf_parts or p.get('image') for p in pages):
+            return _photo_invoice(mail, pages)
     report = analyze(headers['Subject'], body, pages, headers['From'])
     labels.extend(report['labels'])
     if 'VOICE' in labels and UNKNOWN in labels:
         labels.remove(UNKNOWN)
-    if express is True:
-        pdf_parts = {a['part'] for a in mail['attachments'] if a['type'] == 'pdf'}
-        if any(p['part'] not in pdf_parts or p.get('image') for p in pages):
-            return _result(labels, 'scan' if scanned else 'ambiguous')
     if scanned:
         # Only a single, clearly identified PDF page may use the scan fallback.
         # Never use OCR suggestions or a subject alone to split a document.
