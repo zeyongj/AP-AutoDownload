@@ -60,13 +60,13 @@ function acquire(name){
   });
 }
 
-export async function start({sourceKey,key,id,loader,screen,text:t}){
+export async function start({sourceKey,key,id,loader,screen,text:t,access}){
   await acquire('scanner-'+id);
   const vault=await openVault(key,id);
   const rows=vault.rows;
   let busy=false,express=false,useOCR=false,filter='all',limit=25,query='',status='',warning=false;
   let removeDrop;
-  const desk=reviewDesk({vault,loader,text:t,messages,lock:setBusy,done:(row,result)=>{
+  const desk=reviewDesk({vault,loader,access,text:t,messages,lock:setBusy,done:(row,result)=>{
     if(result==='ready'){
       filter='all';query='';limit=Math.max(25,rows.findIndex(m=>m.id===row.id)+1);
       $('filter').value=filter;$('search').value=query;
@@ -79,7 +79,8 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
   const live=sharingAvailable();
   const preference='ad-live-v1-'+id;
   let sharing=false, syncState='off', changedAt=null;
-  if(live)try{sharing=localStorage.getItem(preference)==='yes'}catch{}
+  if(access)sharing=true;
+  else if(live)try{sharing=localStorage.getItem(preference)==='yes'}catch{}
   function paintSharing(){
     if(!live||!$('sharing'))return;
     $('share').checked=sharing;
@@ -99,6 +100,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
     $('retry').hidden=!['offline','denied','conflict'].includes(syncState);
   }
   const publisher=createPublisher(sourceKey,(state,at)=>{
+    if(access&&state==='denied')return access.deny();
     syncState=state;changedAt=at;paintSharing();
   });
   function setSharing(value){
@@ -226,6 +228,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
           if(busy)return;
           setBusy(true);
           try{
+            if(access&&!await access.check())return;
             const content=await vault.readFile(file);
             saveAs(new Blob([content],{type:'application/pdf'}),file.name);
             await vault.noteDownload(m,file);
@@ -246,6 +249,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
               if(busy||!input.files.length)return;
               setBusy(true);
               try{
+                if(access&&!await access.check())return;
                 const source=input.files[0];
                 const copy=eligibleEmail(source)&&await compactCopy(source,m,file,vault,await loader.prepare(false));
                 if(!copy)return say(t('Use the exact original email. A different file or a new hold prevents this download.',
@@ -286,6 +290,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
     setBusy(true);say('');
     $('progress').value=0;
     try{
+      if(access&&!await access.check())return;
       // Resolve both components before reading any email file or writing to the ledger.
       // A network error must never count as a failed email or a duplicate.
       let run;
@@ -303,6 +308,8 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
         $('progress').value=i/batch.length;
         say(t('Processing email ','正在处理邮件 ')+(i+1)+' / '+batch.length);
         if(!eligible(file)){count.skipped++;continue}
+        // Verify again after lazy downloads and during a long batch.
+        if(access&&!await access.check())return;
         const result=await ingest(file,quick,vault,run,useOCR&&!quick,page=>{
           say(t('Reading scan · Email ','正在识别 · 邮件 ')+(i+1)+' / '+batch.length+t(' · Scan ',' · 扫描页 ')+page);
         },desk.remember,expectedRow);
@@ -335,14 +342,15 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
   }
   function paint(){
     $('workspace').innerHTML=`
-      <div class="row top"><div><h1>${t('Scanner dashboard','扫描员仪表盘')}</h1>
+      <div class="row top"><div><h1>${access?(access.id===4?'General':'Scanner '+access.id)+' · ':''}${t('Scanner dashboard','扫描员仪表盘')}</h1>
       <p>${t('Management pilot · Totals for this browser profile','管理层评估 · 当前浏览器配置的累计数据')}</p></div>
       <button id="export">${icon('download')}${t('Export summary CSV','导出汇总 CSV')}</button></div>
       <div class="metrics" id="metrics"></div>
       <div class="dragCue" aria-hidden="true">${icon('upload')}${t('Drop emails to import','松开以导入邮件')}</div>
       ${live?`<section id="sharing" class="card">
-        <div><label for="share">${t('Share totals','共享统计')}</label>
-        <p>${t('Send 12 cumulative counts to the supervisor, including earlier activity. No messages, names, payroll flags, files or amounts. Turning off sharing keeps the last snapshot.','向主管同步 12 项累计计数，包含以往记录。邮件、姓名、薪资标记、文件与金额不发送。关闭后保留上次快照。')}</p></div>
+        <div>${access?`<strong>${t('Automatic reporting','自动同步统计')}</strong>
+        <p>${t('12 counts are shared with your supervisor. Emails, names and PDFs stay on this device. Keep using this browser profile.','自动向主管同步 12 项计数。邮件、姓名及 PDF 留在本机。请固定使用此浏览器配置。')}</p>`:`<label for="share">${t('Share totals','共享统计')}</label>
+        <p>${t('Send 12 cumulative counts to the supervisor, including earlier activity. No messages, names, payroll flags, files or amounts. Turning off sharing keeps the last snapshot.','向主管同步 12 项累计计数，包含以往记录。邮件、姓名、薪资标记、文件与金额不发送。关闭后保留上次快照。')}</p>`}</div>
         <div class="shareAction"><span id="shareStatus" role="status"></span>
           <button id="retry">${t('Retry','重试')}</button>
           <input id="share" type="checkbox" role="switch"></div>
@@ -391,7 +399,9 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
         (useOCR&&!express?t(' OCR text stays here.',' 识别文字仅留在本机。'):'');
     }
     if(live){
-      $('share').onchange=e=>setSharing(e.target.checked);
+      $('share').hidden=!!access;
+      $('share').disabled=!!access;
+      if(!access)$('share').onchange=e=>setSharing(e.target.checked);
       $('retry').onclick=()=>publisher.retryNow();
       paintSharing();
     }
@@ -410,8 +420,10 @@ export async function start({sourceKey,key,id,loader,screen,text:t}){
     $('filter').onchange=e=>{filter=e.target.value;limit=25;drawRows()};
     $('search').oninput=e=>{query=e.target.value;limit=25;drawRows()};
     $('more').onclick=()=>{limit+=25;drawRows()};
-    $('export').onclick=()=>saveAs(new Blob([csv(rows)],{type:'text/csv;charset=utf-8'}),'Scanner-summary-'+new Date().toISOString().slice(0,10)+'.csv');
+    $('export').onclick=async()=>{if(access&&!await access.check())return;saveAs(new Blob([csv(rows)],{type:'text/csv;charset=utf-8'}),'Scanner-summary-'+new Date().toISOString().slice(0,10)+'.csv')};
+    $('forget').hidden=!!access;
     $('forget').onclick=async()=>{
+      if(access)return;
       if(confirm(t('Permanently delete this browser’s pilot history, counts and archived PDFs? Downloaded files and previously shared totals are unaffected.','确定永久清除本浏览器内的试用历史、计数及 PDF 归档？已下载文件和已共享的统计不受影响。'))){
         setBusy(true);
         try{setSharing(false);await vault.clear();location.reload()}catch{setBusy(false);say(t('Could not clear browser storage.','未能清除浏览器存储。'),true)}

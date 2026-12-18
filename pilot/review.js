@@ -9,7 +9,7 @@ export function missingLabels(fields,t){
   return fields.map(k=>names[k]).join(t(', ','、'));
 }
 
-export function reviewDesk({vault,loader,text:t,messages,lock,done}){
+export function reviewDesk({vault,loader,access,text:t,messages,lock,done}){
   const sources=new Map();
   let active;
   function remember(id,file){
@@ -143,7 +143,10 @@ export function reviewDesk({vault,loader,text:t,messages,lock,done}){
           status(t('Finishing…','正在完成…'));
           resolve(ok);
         };
-        create.onclick=()=>finish?.(true);
+        create.onclick=async()=>{
+          if(access&&!await access.check())return;
+          finish?.(true);
+        };
       });
       if(order.length)await showPage(0);
       else{el('paper').parentElement.hidden=true;el('letterCopy').open=true}
@@ -160,6 +163,7 @@ export function reviewDesk({vault,loader,text:t,messages,lock,done}){
       el('dismiss').disabled=true;
       status(t('Opening the original on this device…','正在本机打开原件…'));
       try{
+        if(access&&!await access.check())return;
         const run=await loader.prepare(!!row.ocrAttempt);
         const result=await revisit(file,row,vault,run,async context=>{
           remember(row.id,file);

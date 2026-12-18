@@ -67,12 +67,12 @@ const notices=['Pyodide 0.29.3 · Mozilla Public License 2.0 · https://github.c
   ...noticeFiles.map(p=>p+'\n'+read('node_modules/'+p))].join('\n\n');
 async function page(hosted){
   const app=seal('app',await compile('app.js',{__TOTALS_ENDPOINT__:JSON.stringify(hosted?endpoint:'')})).toString('base64');
-  const boot=await compile('unlock.js',{__ASSETS__:JSON.stringify(hosted?manifest:null)},'iife');
+  const boot=await compile('unlock.js',{__ASSETS__:JSON.stringify(hosted?manifest:null),__TOTALS_ENDPOINT__:JSON.stringify(hosted?endpoint:'')},'iife');
   if(/<\/script/i.test(boot))throw Error('Unsafe inline script');
   const hash=createHash('sha256').update(boot).digest('base64');
   const embedded=hosted?'':Object.entries(components).map(([name,data])=>
     '<script type="application/octet-stream" id="'+name+'Data">'+data.toString('base64')+'</script>').join('');
-  let html=read('index.html').replace('__NOTICES__',()=>notices.replaceAll('&','&amp;').replaceAll('<','&lt;'))
+  let html=read('index.html').replace('__NOTICES__',()=>gzipSync(notices,{level:9}).toString('base64'))
     .replace('__CSS__',()=>read('style.css')).replace('__HASH__',hash)
     .replace('__BOOT__',()=>boot).replace('__BUNDLE__',app).replace('__EMBEDDED__',()=>embedded);
   if(hosted){
