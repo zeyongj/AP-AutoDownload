@@ -4,13 +4,33 @@
 
 [Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Supervisor](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [中文说明](#zh) · [Fictional demo](https://zeyongj.github.io/AP-AutoDownload/demo/) · [Private team setup](../docs/TEAM.md)
 
-## Getting started on two computers
+## Assign the four managed seats
 
-- **Scanner.** In one regular Chrome or Edge profile, open the Scanner link with the original private `.scanner` file. Enable **Share totals** in the evaluation profile only. The switch starts off. This profile remembers the choice when local storage is available. The first submission includes previous activity in this ledger. Keep practice runs in a separate profile with sharing off.
-- **Supervisor.** Open the Supervisor link on your own computer with the separate `.supervisor` file. The visible dashboard checks every ten seconds and offers **Refresh** and **Export summary CSV**. Lock the page before leaving. Anyone holding a copy of a file can use its role.
-- Both pages open in English and support Chinese. No desktop installation or Microsoft 365 sign-in is needed. Keep the access files separate, unchanged and outside shared folders. They are portable and do not verify employee identity.
-- **Last sync** is the server time of the last changed report. **Last successful check** is the last time this dashboard reached the reporting service. Neither proves the operator is online. Background tabs, network loss, browser suspension and processing time can delay updates. Both workspaces lock after 20 idle minutes. Unlock again to resume.
-- **Connection loss.** Archived files remain available in the unlocked workspace. New imports need the processing components to be ready. An unlocked scanner with sharing enabled retries the latest counts when connectivity returns. Reopening the same profile with sharing still on uses the saved ledger. The supervisor can see a warning and the last available values during a connection problem. An empty dashboard waits for the first nonempty report.
+Use the hosted Scanner and Supervisor links above. Each page opens in English and can switch to Chinese. No application installation or mailbox connection is needed. An enabled file can be used by anyone with an exact copy. Deliver files separately through approved private channels, never in Git, a shared folder or a ticket. Keep the assignment record private.
+
+| Who | File | Open |
+| --- | --- | --- |
+| First operator | `Scanner-1.scanner` | Scanner |
+| Second operator | `Scanner-2.scanner` | Scanner |
+| Third operator | `Scanner-3.scanner` | Scanner |
+| Owner processing mail | `General.scanner` | Scanner |
+| Owner managing the team | `Owner.supervisor` | Supervisor |
+
+1. **Choose one working profile per seat.** Use a regular Chrome or Edge profile on an approved device. Unlock with the assigned file and check the seat label before importing. Managed seats require a connection and **Automatic reporting**. Each sends only the 12 workload counts described below. Use the fictional demo for practice.
+2. **Compare work.** On your own computer, choose `Owner.supervisor`. In **Work by scanner**, select a seat to view all 12 counters. The team total includes General and previous work from revoked seats. The separate legacy figure is excluded. Export the latest CSV for a cumulative comparison. Assign each email to one person. A message processed on two seats counts twice.
+3. **Read the timestamps.** The visible dashboard checks every ten seconds. The last report change and the last successful check can differ. Neither confirms presence or hours worked. Background tabs, suspended devices, connection loss and processing time can delay updates. Lock before leaving. The workspaces lock after 20 idle minutes.
+4. **Keep document access local.** The owner can see the reports and manage seats. Open Scanner with `General.scanner` for your own mail. This creates a separate archive. Owner access does not open anyone's mail or PDFs, release holds or change counts.
+
+### Revoke or restore one seat
+
+- Check the seat against your assignment record. Choose **Revoke**, verify the seat in the confirmation and select **Revoke access**. Check that its status changed. Other seats continue working. If a second owner made a change, refresh the current status before acting again.
+- The service rejects further unlocks and reports for that seat immediately. The standard Scanner rechecks every 30 seconds, on return to the page and before imports and downloads. A suspended tab can take longer to respond. If verification fails, the workspace locks. Reconnect and unlock again.
+- **Restore** and **Restore access** let every copy of that same file work again. To deal with a lost or exposed file, leave it revoked and ask IT to replace it. Existing counts remain. Revocation cannot erase local data, recall downloads or invalidate a copy of the software someone has already obtained.
+- A managed access file cannot open the standalone offline Scanner. Keep older Scanner files and copies separate from staff using managed seats.
+
+### Existing single-browser pilot
+
+Use the original private `.scanner` and its original browser profile to open the existing archive. **Share totals** is optional for this original Scanner only. It starts off, remembers your choice if local storage is available and includes earlier ledger activity when enabled. The original `.supervisor` can read and export only the legacy totals. Neither original file gains management rights. The legacy offline edition has no reporting or remote revocation.
 
 <a id="outlook"></a>
 ## Drop messages from Outlook
@@ -30,7 +50,7 @@
 <a id="express"></a>
 ## Download invoice PDFs without review
 
-1. Open the hosted or standalone Scanner with your original `.scanner` file. Keep using the same browser profile and workspace as before. Turn on **Express merge** before importing.
+1. Open Scanner with your assigned `.scanner` file. Only legacy credentials support the standalone edition. Keep using the same browser profile and workspace as before. Turn on **Express merge** before importing.
 2. Drop the original emails onto the workspace. If an invoice is pending with no PDF, drop the exact original again, even if you tried Express in an older version. Alternatively, choose **Express PDF** on the eligible row and supply the original if prompted. A successful invoice retry updates that row and removes it from the review count. If a PDF already exists, use that copy.
 3. In **Email history**, click **Download PDF**. For multiple invoices, choose each numbered download. No review or confirmation box is required. Each identifiable invoice gets a separate PDF containing the invoice, its linked supporting pages and the email, in that order.
 
@@ -59,18 +79,18 @@ New Express copies display **EXPRESS MODE** and use `EXPRESS_MODE_*.pdf` filenam
 4. Read the email and inspect every attachment page. Only a single clearly identified, readable invoice with a positive total and confirmed invoice reference can proceed here when the only issue is missing metadata. Check each value against the source. If anything is unclear, stop and escalate.
 5. Confirm the fields, click **Create PDF**, then **Download PDF**. The original history entry is updated in place. The PDF is a filing copy. Creating it does not approve an amount or authorize payment.
 
-If standard creation is blocked, keep the evidence and follow your organization's review process. Scans, conflicting details, multiple invoices requiring manual grouping, unidentified pages, revised invoices, claim exceptions, bank warnings and payroll holds require separate handling. Use the approved local app for detailed review where appropriate. The external Supervisor sees totals only and cannot release a hold.
+If standard creation is blocked, keep the evidence and follow your organization's review process. Scans, conflicting details, multiple invoices requiring manual grouping, unidentified pages, revised invoices, claim exceptions, bank warnings and payroll holds require separate handling. Use the approved local app for detailed review where appropriate. The external dashboard has no document access or hold release control.
 
 ## Opening Scanner on a slow connection
 
 - **Unlock right away.** Choose your `.scanner` file while the processing engine downloads. Once unlocked, you can search the current profile’s history, retrieve an archived PDF or export a CSV without waiting for the engine.
 - **First import.** Selecting an eligible email starts loading the PDF tools before the browser reads the message. If the download stops and you see **Nothing imported**, reconnect, choose **Retry** by the progress indicator, then select the emails again. An interrupted component download leaves email counts unchanged. The browser checks component integrity and can reuse encrypted copies across visits. An update, storage limits or browser settings can require a new download.
-- **Keep your history.** Clearing site data can also remove the encrypted ledger and archived PDFs. Use the retry control if a component fails to load. The separate offline HTML file has all components built in. It does not share totals and may use a different browser storage area. Stay on the original HTTPS link and profile for the evaluation.
+- **Keep your history.** Clearing site data can also remove the encrypted ledger and archived PDFs. Use the retry control if a component fails to load. For legacy credentials only, the separate offline HTML file has all components built in. It does not share totals and may use a different browser storage area. Stay on the original HTTPS link and profile for the evaluation.
 
 <a id="ocr"></a>
 ## Read scanned evidence locally
 
-1. Use a **separate practice profile** with sharing off. With the Python dependencies installed, run `python tools/build_ocr_sample.py OCR-Test.eml` to create a fictional scan. Importing a test in the evaluation profile would affect its totals.
+1. Use a separate test deployment or a legacy practice profile with sharing off. With the Python dependencies installed, run `python tools/build_ocr_sample.py OCR-Test.eml` to create a fictional scan. Importing a test in the evaluation profile would affect its totals.
 2. Turn off **Express merge** and enable **On-device OCR** before choosing emails. Recognition starts off after each reload. The first eligible batch with OCR enabled fetches an encrypted module of about 6.14 MB before reading the emails. It contains Tesseract and English and Simplified Chinese data. No image, text or email goes to an OCR service.
 3. The browser checks up to eight weak-text pages in each email. It uses the results for classification and warning checks. Open **OCR text** in history. A local excerpt of up to 2,400 characters per page is searchable in the encrypted archive. OCR text, scores and names never enter the report or the CSV. Clearing local pilot data also clears these excerpts.
 4. Compare names, numbers and totals against the original. A page average can hide a wrong digit. Mixed scripts, handwriting, skew, stamps, faint scans and image-only instructions can cause missed warnings. Blank or skipped scans remain unresolved. Standard mode sends scans to review even at high confidence. Express skips OCR and receipt controls and only creates eligible unverified copies.
@@ -78,16 +98,16 @@ If standard creation is blocked, keep the evidence and follow your organization'
 
 ## Scanner operating guide
 
-1. Have the pilot owner deliver one private `.scanner` file directly to the designated scanner through an approved channel. Keep this file private and unchanged. Never put it in Git, a public link, a screenshot or a ticket. Anyone with a copy can unlock the same build. It does not establish a person's identity or enforce a single device.
-2. Use an approved device and one regular Chrome or Edge profile. Open the exact HTTPS pilot URL above and choose the file. Keep only one pilot tab open. The browser unlocks the workspace and processes mail locally. Test with fictional records in a separate browser profile before starting the measured evaluation.
+1. Have the pilot owner deliver one private `.scanner` file directly to the designated scanner through an approved channel. Keep this file private and unchanged. Never put it in Git, a public link, a screenshot or a ticket. Anyone with a copy can use that credential while enabled. It does not establish a person's identity or enforce a single device.
+2. Use an approved device and one regular Chrome or Edge profile. Open the exact HTTPS pilot URL above and choose the file. Keep only one pilot tab open. The browser unlocks the workspace and processes mail locally. Use a separate test deployment for file-based practice. Managed files report automatically even in a new profile.
 3. Drop authorized emails or use **Choose emails**. Up to 50 files per batch, 32 MiB each and 80 attachment pages per message. The browser reads text PDFs and supported single-frame images. It never connects to a mailbox. For [Outlook messages](#outlook), keep an export of each original file. Encrypted PDFs and unsupported image formats need separate handling.
 4. Standard processing splits clearly identified invoices and checks eligible claims. For a quick copy, [use Express for invoices](#express) or turn it on for **Petty Cash**, **Employee Reimbursement** and **Cheque Request**. Requests need at least one readable PDF. Express combines their attachment pages in message order and appends the email headers and visible body text.
 5. Use **Download PDF** to save a local copy. Keep the original email and attachments for signatures, source text and audit. If the app detects a payroll hold, changed payment instructions or an incomplete attachment, ask the supervisor to check the original in a separate approved workspace. No supervisor controls are available here.
-6. **Export summary CSV** before ending the evaluation. Lock when leaving. After 20 idle minutes the page reloads and requires the access file again. Clearing pilot data removes the pilot ledger and archived PDFs in this profile. It leaves the original messages and previously downloaded files in place.
+6. **Export summary CSV** before ending the evaluation. Lock when leaving. After 20 idle minutes the page reloads and requires the access file again. Clearing browser site data removes the pilot ledger and archived PDFs in this profile. It leaves the original messages and previously downloaded files in place.
 
 ## Management measures
 
-Each export is a cumulative snapshot for one browser profile. The scanner’s local CSV also includes category totals and payroll holds. Use the Supervisor CSV to share just the 12 operational counters. Share the latest snapshot only. Do not add overlapping snapshots together. It includes a UTC timestamp and fixed metrics, without names, file paths, subjects, invoice numbers or amounts.
+The Scanner CSV includes local category totals and payroll holds. For workload reporting, use the Owner CSV with seat labels, access status, timing and 12 operational counters. Report only the latest snapshot. Do not add overlapping snapshots, or add the team total to the individual rows. Access files identify seats and cannot establish who used them.
 
 | Measure | Interpretation |
 | --- | --- |
@@ -104,31 +124,58 @@ Each export is a cumulative snapshot for one browser profile. The scanner’s lo
 
 The Scanner downloads encrypted program components from fixed paths on the same site. These requests carry no email data. The browser checks each component against its SHA-256 digest before using it, including when reading a cached copy.
 
-The reporting service receives a strict allowlist of aggregate integers and records the time of the most recent change. It accepts no other reporting data. The Scanner never sends an email, subject, name, address, document, amount, invoice number, mail digest, file path, payroll flag or category. The access file itself stays on the computer. Requests use a separate derived bearer value for each role. Hosting providers can see ordinary HTTPS request metadata, including network address and timing. Totals for a small group can still be sensitive. Limit access accordingly.
+The service accepts only the 12 defined integers in a workload report. It records the time of the most recent change per seat. A separate Owner action sends the seat number, requested access state and current access version. Requests use derived bearer values. A managed Scanner also requests its own encrypted access grant. Access files stay on the device. No email text, names, addresses, attachments, PDFs, invoice numbers, amounts, mail digests, file paths, payroll flags or categories enter the report. Providers can see ordinary network metadata, including addresses and timing. Limit access to small-group reports.
 
-The application keeps one active cumulative snapshot. Identical retries do not add counts. A drop in cumulative activity is rejected. If the scanner displays a conflict, return to the original profile and retry. Only one profile should publish. The service cannot combine work from several profiles or identify which person used a file. Do not use a second profile to reset a reporting period.
+Identical retries do not add counts. A drop in cumulative activity is rejected. If the Scanner displays a conflict, use the original profile. Two profiles reporting for the same seat cannot be combined. Before changing computers, export the latest report and arrange a controlled transition with the service owner.
 
-Turning off sharing stops future updates. It does not erase the last shared snapshot. Clearing site data can erase the local archive but leaves the server snapshot and previously downloaded files in place. Keep original messages and downloads under your organization’s retention policy. Before changing computers, export the latest report and arrange a controlled new reporting period with the service owner.
+Disabling access, stopping legacy sharing or clearing site data leaves the latest server snapshot in place. Clearing site data may erase the local encrypted archive. Retain original messages and saved downloads under the organization's retention policy.
 
 ## IT handoff
 
 The browser assets are built from this directory and [supervisor/](../supervisor). Review the [reporting service, installation and rotation procedure](../relay/README.md). Run a separate review build with a new fictional credential, never a production access file. For HTTPS deployment, include `pilot/dist/index.html` and the matching `pilot/dist/assets/` directory. Keep the standalone `pilot/dist/offline.html` separate. The sample demo contains only fictional mail. For shared PDFs, human approvals and corporate login use a separate [private team deployment](../docs/TEAM.md).
 
 <a id="zh"></a>
-## 两台电脑的使用方法
+## 分配四个受管席位
 
-**可选本机 OCR。** 关闭极速模式，开启 **On-device OCR** 后再选择邮件。每次重新打开页面时默认关闭。首次启用并导入时，会在读取邮件前下载约 6.14 MB 的加密识别组件，英文及简体中文均在扫描员浏览器中识别。每封最多识别 8 个文字不足的页面。文字可辅助分类与风险提示，常规模式下扫描页仍需复核。
+使用[扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/)和[主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/)。无需安装程序或连接邮箱。页面默认英文，可切换中文。任何持有有效凭证副本的人都能使用该权限。通过获批的私密渠道分别交付原件，勿放入仓库、共享文件夹或工单。人员与席位对应表另行妥善保管。
 
-在历史中展开 **OCR 文字**，每页可搜索最多 2,400 字的本机加密摘录。识别文字和分数不写入统计或 CSV。须对照原件核实姓名、单号、金额和合计，特别注意混排、手写和模糊图片。旧版未出件的扫描异常可用同一原件重新导入以补做 OCR，仍只计一封。极速模式不做 OCR。已有薪资暂缓和收款警告继续有效。
+| 使用者 | 文件 | 打开位置 |
+| --- | --- | --- |
+| 第一名扫描员 | `Scanner-1.scanner` | Scanner |
+| 第二名扫描员 | `Scanner-2.scanner` | Scanner |
+| 第三名扫描员 | `Scanner-3.scanner` | Scanner |
+| 管理者自己处理邮件 | `General.scanner` | Scanner |
+| 管理者查看工作量及管理权限 | `Owner.supervisor` | Supervisor |
 
-请在关闭共享的独立练习配置中试用。安装 Python 依赖后可在项目根目录运行 `python tools/build_ocr_sample.py OCR-Test.eml` 生成虚构扫描件。
+1. 每席固定一个获批设备上的 Chrome 或 Edge 普通浏览器配置。用对应文件解锁，导入前检查席位名称。受管席位需联网，会自动上报 12 个计数。练习请用虚构演示，换浏览器配置不会关闭自动上报。
+2. 用 `Owner.supervisor` 打开仪表盘。在 **Work by scanner** 点席位名称可查看全部 12 项计数。团队合计含 General 及已撤销席位的历史工作量，旧版汇总单列。只用最新累计 CSV，勿再累加分项或前期快照。各席位独立查重，同一原件在两席处理会计两次。请每封只分配一次。
+3. 仪表盘在前台每 10 秒检查一次。上次数据变化与上次成功检查时间可能不同。后台页面、电脑休眠或网络中断会延迟更新。这些时间不能证明员工在岗或实际工时。离开前请锁定，页面空闲 20 分钟后会自动锁定。
+4. 管理者自己导入邮件时，在 Scanner 用 `General.scanner` 打开独立档案。主管仪表盘无法读取原件、解除暂缓或改变计数。
 
-1. 指定扫描员使用 Chrome 或 Edge 普通窗口打开[扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/)，选择原有的 `.scanner` 文件。请只在一个正式用户配置中打开 **Share totals（共享统计）**。默认关闭，浏览器可保存这个选择。首次共享会包含该台账的历史活动。练习请使用独立配置并关闭共享。
-2. 主管在自己电脑上打开[主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/)，选择独立的 `.supervisor` 文件。无需安装程序或连接邮箱。两个页面默认英文，可切换中文。访问文件可以复制，请分别私下交付、妥善保管，不要用编辑器改写。
-3. 页面在前台时每 10 秒检查一次。**Last sync** 表示统计最后一次变化的时间。**Last successful check** 表示主管页面最后一次成功连接服务的时间。两者均不能证明扫描员在线。可手动刷新或导出最新汇总 CSV，不要累加多期快照。空闲 20 分钟后页面会锁定。
-4. 扫描员[从 Outlook 或电脑拖入邮件](#zh-outlook)，每批最多 50 封，每封 32 MiB，附件合计最多 80 页。常规模式检查收据。可用[极速合并](#zh-express)处理普通发票及三类申请。零用金、员工报销和支票申请须含至少一份可读 PDF，附件按原顺序合并，最后附邮件正文。申请原有复核保留。请保留原件，妥善保管下载的 PDF。外网主管只能读汇总，不能打开凭证或解除暂缓。
-5. 同步内容为 12 项整数计数。邮件、主题、人员资料、附件、金额、发票编号、文档摘要、薪资标记及分类均不传送。扫描员本地 CSV 含额外的分类及薪资暂缓计数，对外汇报请用主管端 CSV。服务记录最后一次统计变化时间，托管平台可见网络地址、请求时间等常规连接信息。小样本统计也须保密。
-6. 断网时可在解锁的工作区查看归档。新导入需要处理组件就绪。共享已开启时，连接恢复或重新解锁后会补传最新汇总。若出现累计数回退提示，请回到原浏览器配置。关闭共享或清理本机数据不会删除已共享的快照。清理网站数据可能永久丢失本地加密档案。更换电脑或开始新一轮统计前，请联系负责人留存原汇总并安排切换。
+### 单独撤销或恢复访问
+
+- 对照分配表核对席位，点 **Revoke**，在确认框核实席位后点 **Revoke access**。检查目标席位状态。其他席位继续工作。若有并发更改，请刷新后再判断。
+- 服务立即拒绝该席位后续解锁和上报请求。正常运行的 Scanner 每 30 秒、返回页面时及导入和下载前复查权限。浏览器挂起时可能延后。验证失败会锁定，请联网后重新解锁。
+- 点 **Restore** 并确认 **Restore access** 后，原凭证及其副本都将重新有效。若文件丢失或泄露，请保持撤销并联系 IT 更换。原统计保留。撤销无法远程清除本机资料、收回已下载的文件或使他人已取得的程序副本失效。
+- 受管文件不能打开单文件离线版。请勿向受管席位的使用者分发旧凭证。
+
+### 原单人试用版
+
+旧版用原 `.scanner` 文件在原浏览器配置打开已有档案。仅原有扫描员可选择是否启用 **Share totals**。默认关闭，浏览器可记住开关，首次共享包含历史活动。原 `.supervisor` 只能查看和导出旧版汇总。两份旧凭证均无团队管理权限。旧版离线副本不共享统计，也无法远程撤销。
+
+### 数据范围与留存
+
+各席位上报 12 个整数，涵盖去重邮件、处理结果、未结复核、重复跳过、PDF、页数、极速副本和下载请求。管理者变更权限时仅提交席位号、访问状态及权限版本。受管席位用派生令牌请求自己的加密授权。凭证原件、邮件、姓名、附件、PDF、金额、发票编号、文档摘要、薪资标记及分类留在本机。扫描员本地 CSV 含额外的分类及薪资暂缓计数，对外汇报请用主管端 CSV。服务记录最后一次统计变化时间，托管平台可见网络地址、请求时间等常规连接信息。小样本统计也须保密。
+
+重复上报不会累加，累计数回退会被拒绝。若有冲突，请回到原浏览器配置。撤销、关闭旧版共享或清理本机数据均不会删除已共享的快照。清理网站数据可能永久丢失本机加密档案。更换电脑或开始新一轮统计前，请联系负责人留存原汇总并安排切换。
+
+### 本机 OCR 和工作流程
+
+关闭极速模式，开启 **On-device OCR** 后再选择邮件。首次使用约需下载 6.14 MB 的加密组件，每封最多识别 8 页英文或简体中文扫描页。展开历史里的 **OCR 文字**，可逐页核对最多 2,400 字的本机加密摘录。识别文字和分数不会写入统计或 CSV。扫描件在常规模式下仍需复核。旧版未出件的扫描异常可用同一原件再导入以补做 OCR，仍只计一封。极速模式不做 OCR。已有薪资暂缓和收款警告继续有效。
+
+如需练习 OCR，请使用隔离测试部署，或关闭共享的旧版练习配置。在已安装 Python 依赖的项目中运行 `python tools/build_ocr_sample.py OCR-Test.eml` 可生成虚构扫描件。
+
+扫描员[从 Outlook 或电脑拖入邮件](#zh-outlook)，每批最多 50 封，每封 32 MiB，附件合计最多 80 页。常规模式检查收据。可用[极速合并](#zh-express)处理普通发票及三类申请。零用金、员工报销和支票申请须含至少一份可读 PDF，附件按原顺序合并，最后附邮件正文。申请原有复核保留。请保留原件，妥善保管下载的 PDF。
 
 <a id="zh-outlook"></a>
 ### 从 Outlook 拖入邮件
@@ -148,7 +195,7 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 <a id="zh-express"></a>
 ### 无需复核，直接下载发票 PDF
 
-1. 使用原来的浏览器配置和 `.scanner` 文件打开外网 Scanner 网页版或单文件离线版。请继续使用原工作区，先开启 **Express merge（极速合并）**。
+1. 使用固定浏览器配置和对应 `.scanner` 文件打开 Scanner。单文件离线版仅支持旧凭证。请继续使用原工作区，先开启 **Express merge（极速合并）**。
 2. 拖入原始邮件文件。若发票已在待复核列表且尚无 PDF，即使旧版已试过极速合并，仍可重新拖入完全相同的原邮件。也可点对应记录旁的 **Express PDF（极速出件）**，按提示选择原件。成功后更新原记录，待复核数相应减少。已有 PDF 时直接下载原副本。
 3. 在 **Email history（邮件记录）** 点 **Download PDF（下载 PDF）**，无需进入复核或勾选确认。若有多张发票，请按编号分别下载。每张可明确区分的发票各生成一份 PDF，依次包含发票、已匹配的附页和邮件正文。
 
@@ -177,13 +224,13 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 4. 阅读邮件，逐页查看附件。只有一张可明确识别且清晰可读的发票、总额为正、发票编号已核实且仅缺少部分字段时，才能在此复核归档。请逐项对照原件，如有疑问应暂停并上报。
 5. 确认全部字段后，依次点 **Create PDF（生成 PDF）** 和 **Download PDF（下载 PDF）**。原历史记录会就地更新。归档副本不代表金额获批或付款授权。
 
-常规模式下若仍不能生成 PDF，请保留凭据并按公司流程处理。扫描件、内容冲突、需要人工拆分的多张发票、归属不明的页面、修订件、申请异常、收款警告与薪资暂缓均需另行复核。必要时可使用获准的本机版查看详情。外网主管只能查看汇总，无法解除暂缓。
+常规模式下若仍不能生成 PDF，请保留凭据并按公司流程处理。扫描件、内容冲突、需要人工拆分的多张发票、归属不明的页面、修订件、申请异常、收款警告与薪资暂缓均需另行复核。必要时可使用获准的本机版查看详情。外网主管仪表盘无法打开凭据或解除暂缓。
 
 ### 网速较慢时怎样操作
 
 - 进入页面即可选择原 `.scanner` 文件。解锁后，处理引擎仍在后台下载时也能查阅历史、下载已归档的 PDF 或导出 CSV。
 - 首次导入符合要求的邮件时，浏览器先加载 PDF 组件，再读取邮件内容。若下载中断并提示“本批尚未导入”，请恢复网络，点进度条旁的 **Retry（重试）**，待工具就绪后重新选择邮件。组件下载中断不会增加邮件计数。请勿通过清除网站数据排障，以免丢失本机档案。
 - 加密程序组件来自本站固定路径，请求不含邮件内容。浏览器使用前会核验 SHA-256 摘要，包括缓存的副本。版本更新、存储空间或浏览器设置都可能导致重新下载。
-- 单文件离线版内含全部组件，不共享统计，存储区域可能与网页不同。正式评估请继续使用原网址和同一个浏览器配置。
+- 仅适用于旧凭证的单文件离线版内含全部组件，不共享统计，存储区域可能与网页不同。正式评估请继续使用原网址和同一个浏览器配置。
 
 [IT 部署说明](../relay/README.md) · [内网团队服务](../docs/TEAM.md#zh)

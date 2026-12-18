@@ -48,14 +48,11 @@ Use **Download unverified PDF** to examine the copy. Express skips OCR and all t
 
 > An Express PDF provides no assurance that receipts are complete or amounts are correct. Never use it as payment approval.
 
-## Share totals with a supervisor
+## Operate the external pilot
 
-Use a regular Chrome or Edge profile. Each access file grants its own role to anyone holding a copy. Deliver them separately.
-
-1. Open **https://zeyongj.github.io/AP-AutoDownload/pilot/** and choose your **.scanner** file right away. Browse history during the download. The first import loads PDF tools. If interrupted, reconnect and retry. Practise in a separate profile with sharing off.
-2. Enable **Share totals** to send 12 counts, including earlier activity. Email, documents, names and amounts stay local. OCR is optional. Refer holds separately.
-3. Open **https://zeyongj.github.io/AP-AutoDownload/supervisor/** with the **.supervisor** file. The visible dashboard checks every 10 seconds. Export the latest summary CSV.
-4. Lock before leaving. Turning off sharing keeps the last snapshot. Clearing site data can erase local records.
+1. In Chrome or Edge, open **https://zeyongj.github.io/AP-AutoDownload/pilot/** with your assigned **.scanner** file. Stick to one regular profile. The first import loads the PDF tools. Keep your originals.
+2. Managed seats need an internet connection. They automatically share 12 counts. Mail, documents, names and amounts stay local. Lock before leaving. Clearing site data can erase your archive.
+3. At **https://zeyongj.github.io/AP-AutoDownload/supervisor/** choose **Owner.supervisor** to compare activity and manage access. Use **General.scanner** in Scanner for your own imports. See the seat guide before the final page.
 
 ---
 
@@ -147,6 +144,32 @@ With IT approval, choose an interval of 5, 10, 15, 30 or 60 minutes. Confirm con
 **History** shows recent local activity. Record unresolved items before exiting. Click **Exit** and confirm. Closing just the tab can leave the program running. On normal exit, the app removes temporary mail copies and retains PDFs, settings and the local ledger.
 
 The email queue belongs to the current session. The payroll review list stays in the local ledger. To see original pages again, import the same .eml and choose **Re-analyze** if needed. Keep original emails under your organization's retention policy. Send installation or access problems to IT without sharing the session link or financial documents.
+
+---
+
+## Assign the four online seats
+
+Assign one Chrome or Edge profile per seat. Keep a private record of assignments. Deliver each file separately and unchanged. Anyone with a copy can use its role.
+
+| Access file | Where to use it | What it does |
+| --- | --- | --- |
+| Scanner-1.scanner, Scanner-2.scanner, Scanner-3.scanner | Scanner | Assign one file per operator. Each seat has its own local history and reports its own totals. |
+| General.scanner | Scanner | Reserve for the owner's own imports and downloads. These appear under General. |
+| Owner.supervisor | Supervisor | Compare the four seats, export a CSV and manage access. This file cannot import mail or open the operators' PDFs. |
+
+## Read workload accurately
+
+- **Reporting.** Each seat reports automatically. Select a seat to see all 12. The visible dashboard checks every ten seconds. A change time cannot prove attendance.
+- **Totals.** General and past work from revoked seats count toward the team total. Legacy work stays separate. Use the latest cumulative CSV only.
+- **Example.** The same email on two seats counts twice. Assign each submission once and compare seat totals with actual assignments.
+
+## Stop access to one seat
+
+1. Open Supervisor with **Owner.supervisor**. In **Work by scanner**, check the seat, choose **Revoke** and confirm **Revoke access**. Check the new status.
+2. The service rejects new unlocks and reports for that seat immediately. The standard page checks every 30 seconds and before imports and downloads. If verification fails, reconnect before continuing. Other seats keep working.
+3. Select **Restore** and confirm **Restore access** to reuse the same file. If it was lost, leave access revoked and ask IT to replace it. Counts and downloaded copies remain.
+
+> Legacy sharing stays optional. The old supervisor sees legacy counts only. This dashboard cannot revoke legacy offline copies.
 
 ---
 

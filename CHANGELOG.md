@@ -2,6 +2,14 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.15.0] - 2026-12-18
+
+### Managed Scanner seats and individual access / 扫描员分席位统计与独立权限
+
+- [#42](https://github.com/zeyongj/AP-AutoDownload/issues/42) Assign a separate access file to each of three scanners and reserve General for your own imports. Each online seat automatically reports 12 counts. Use `Owner.supervisor` to compare the four seats and export a summary. The original report stays separate. 三名扫描员各有独立凭证，管理者自己导入时使用 General。各受管席位自动上报 12 项计数。用 `Owner.supervisor` 比较四席工作量并导出汇总，旧版数据单列。
+- [#43](https://github.com/zeyongj/AP-AutoDownload/issues/43) Revoke or restore one seat without clearing its counts or interrupting the other three. Managed seats require online checks. Legacy offline copies and existing downloads remain outside remote control. 单独撤销或恢复一个席位，保留原有统计，其他三席照常工作。受管席位需联网验证。已下载文件和旧版离线副本无法远程撤回。
+- Existing Scanner and Supervisor files retain their original roles. Keep one regular browser profile per managed seat. Duplicate checks stay local to each archive. 原有扫描员和主管文件权限不变。每个受管席位固定一个普通浏览器配置，查重限于各自的本机档案。
+
 ## [0.14.1] - 2026-12-17
 
 ### Invoices with photos and Outlook file transfers / 发票与照片合并及 Outlook 文件导入
