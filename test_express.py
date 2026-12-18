@@ -55,12 +55,12 @@ class ExpressTests(unittest.TestCase):
             item, = report['filesMade']
             self.assertEqual(item['express'], kind)
             name, data = self.trial.verified_output(item['id'])
-            self.assertTrue(name.startswith('EXPRESS_UNVERIFIED_'))
+            self.assertTrue(name.startswith('EXPRESS_MODE_'))
             pages = PdfReader(io.BytesIO(data)).pages
             self.assertEqual(len(pages), len(report['pages']) + 1)
             self.assertIn('SOURCE EMAIL', pages[-1].extract_text())
             for page in pages:
-                self.assertIn('EXPRESS - UNVERIFIED', page.extract_text())
+                self.assertIn('EXPRESS MODE', page.extract_text())
                 self.assertIn('NOT APPROVED FOR PAYMENT', page.extract_text())
             again = self.trial.import_mail(raw, express=True)
             self.assertEqual(again['filesMade'], [item])

@@ -100,10 +100,10 @@ Supervisors can filter **Audit log** by operator ID, reference, action or result
 
 ## Download invoices in the external Scanner
 
-1. **Skip review.** In the hosted or standalone Scanner, turn on **Express merge**, drop the original .eml and choose **Download PDF** in **Email history**. Each invoice gets a PDF with its linked support and email. **EXPRESS · UNVERIFIED** copies do not authorize payment.
-2. **Attached email.** For one invoice PDF and one attached email, drop only the covering email. The PDF includes the invoice, attached conversation and covering email in that order. Extra files in the attached message or multiple attached emails need review.
-3. **Retry.** Keep your profile, workspace and .scanner file. With Express on, drop the same original again or choose **Express PDF** if shown. Success updates the same row.
-4. **Standard review.** Import with Express off. Click **Review** and supply the original if prompted. For one eligible invoice missing only metadata, verify the fields, tick the box and choose **Create PDF**, then **Download PDF**.
-5. Express skips OCR and field, receipt and amount checks. It can miss image content. Damaged or missing pages, unclear grouping, conflicting revisions, payroll holds and detected bank changes still block output.
+1. **From Outlook.** Drop the message into Scanner. If only a link arrives, save and drop the .eml or .msg file. Unicode MSG needs plain text or HTML and attachments stored inside. For RTF-only mail, export a readable EML. Desktop and team file imports still require EML.
+2. **Express merge.** Enable before import. Choose **Download PDF** in **Email history**. One PDF per invoice includes linked support, any attached conversation and the covering email. Extra nested files or multiple attached emails need review.
+3. **Layout.** Use bookmarks and search email text. Eligible static invoice pages retain text. Other pages render as images. Scanner hides redundant tracking links. Page counts vary.
+4. **History.** Retry a hold with the same original or use **Express PDF** if shown. For older Express files, choose **Compact PDF** and reselect the original. Only the download count increases. The archive stays unchanged.
+5. **Standard review.** Leave Express off. Open **Review**, check all pages and fields and confirm before choosing **Create PDF** if available. Escalate unresolved holds.
 
-> Drop up to 50 .eml files of 32 MiB each. Export Outlook shortcuts or .msg as .eml first. In standard mode, **On-device OCR** adds about 6.1 MB on first use. It reads up to eight English or Simplified Chinese scans per email. Scans still need review. Excerpts stay local and out of reports.
+> **EXPRESS MODE** copies use EXPRESS_MODE_*.pdf filenames and skip OCR, receipt, field and amount checks. They do not approve payment. Payroll holds, payment changes and damaged files can block output. Up to 50 emails, 32 MiB each. Optional local OCR covers eight English or Simplified Chinese scans per email.

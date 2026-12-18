@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {stats,csv,ingest,canExpressInvoice} from './ledger.js';
+import {compactCopy,stats,csv,ingest,canExpressInvoice} from './ledger.js';
 import {selectTotals} from './live.js';
 
 function setup(){
@@ -91,7 +91,7 @@ test('Express retries an older invoice in place, even after a request-only Expre
     for(const key of ['id','at','hash','skips'])assert.equal(saved[key],row[key]);
     assert.equal(canExpressInvoice(saved),false);
     assert.equal(f.mode,'express');
-    assert.match(f.name,/^EXPRESS_UNVERIFIED_INVOICE_SAMPLE-17_[0-9a-f]{10}_1\.pdf$/);
+    assert.match(f.name,/^EXPRESS_MODE_INVOICE_SAMPLE-17_[0-9a-f]{10}_1\.pdf$/);
     assert.ok(!saved.priorReview&&!saved.reason&&!saved.missing&&!saved.reviewedAt);
     f.downloads=2;
     assert.equal(await ingest(mail(10),true,db,assert.fail),'duplicate');
@@ -179,7 +179,7 @@ test('Invoice evidence is shared across modes. Changes with uncertain parties ca
 test('An Express scan without a reference uses only the hash and ordinal for the filename',async()=>{
   const db=setup();db.save=db.save.bind(db);
   assert.equal(await ingest(mail(4),true,db,fake('A','a',{number:''})),'ready');
-  assert.match(db.rows[0].files[0].name,/^EXPRESS_UNVERIFIED_INVOICE_[0-9a-f]{10}_1\.pdf$/);
+  assert.match(db.rows[0].files[0].name,/^EXPRESS_MODE_INVOICE_[0-9a-f]{10}_1\.pdf$/);
 });
 
 test('A legacy unclassified scan gets one explicit file reimport, without suggesting it is an invoice',async()=>{
@@ -223,4 +223,26 @@ test('A thread can use the one-row shortcut, and unresolved files remain held',a
   assert.equal(await ingest(mail(2),true,db,previous),'review');
   assert.equal(await ingest(mail(2),true,db,assert.fail),'duplicate');
   assert.equal(stats(db.rows).needs_review,1);
+});
+
+test('Compact downloads only reprint the selected verified original and leave the archive alone',async()=>{
+  const db=setup();db.save=db.save.bind(db);
+  await ingest(mail(1),true,db,fake('invoice','same'));
+  const row=db.rows[0],f=row.files[0];
+  assert.equal(await compactCopy(mail(1),row,f,db,assert.fail),null);
+  delete f.compact;
+  f.name=f.name.replace('EXPRESS_MODE_', 'EXPRESS_UNVERIFIED_');
+  const before=structuredClone(db.rows);
+  assert.equal(await compactCopy(mail(2),row,f,db,assert.fail),null);
+  assert.equal(await compactCopy(mail(1),row,f,db,pending('payroll')),null);
+  assert.equal(await compactCopy(mail(1),row,f,db,fake('invoice','different')),null);
+  const copy=await compactCopy(mail(1),row,f,db,fake('invoice','same',{bytes:'updated'}));
+  assert.equal(copy.bytes,'updated');
+  assert.match(copy.name,/^EXPRESS_MODE_/);
+  assert.deepEqual(db.rows,before);
+  const changed=async(...args)=>{
+    await db.save({...row,priorReview:true});
+    return fake('invoice','same')(...args);
+  };
+  assert.equal(await compactCopy(mail(1),row,f,db,changed),null);
 });

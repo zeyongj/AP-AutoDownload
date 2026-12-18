@@ -434,7 +434,7 @@ def email_pdf(report, body_only=False, text_override=None):
             c.setFont('Helvetica-Bold',11)
             if report.get('expressKind'):
                 c.setFillColorRGB(.53,.26,.04)
-                c.drawString(42,751,'SOURCE EMAIL  /  EXPRESS - UNVERIFIED  /  NOT APPROVED FOR PAYMENT')
+                c.drawString(42,751,'SOURCE EMAIL  /  EXPRESS MODE  /  NOT APPROVED FOR PAYMENT')
             else:
                 c.drawString(42,751,'SOURCE EMAIL  /  Auto Download  /  LOCAL TRIAL')
             c.drawRightString(568,751,str(number))
@@ -481,7 +481,7 @@ def make_package(report, cache, invoice_ids, supporting, body_invoice=''):
         if sha((cache/str(part)).read_bytes()) != expected_hash:
             raise ValueError('附件缓存已改变，请重新载入原信。')
     writer=PdfWriter()
-    title = 'Auto Download | EXPRESS - UNVERIFIED' if report.get('expressKind') else 'Auto Download | Local trial'
+    title = 'Auto Download | EXPRESS MODE' if report.get('expressKind') else 'Auto Download | Local trial'
     writer.add_metadata({'/Creator': 'Auto Download', '/Title': title})
     def append(data):
         reader=PdfReader(io.BytesIO(data))
@@ -507,7 +507,7 @@ def make_package(report, cache, invoice_ids, supporting, body_invoice=''):
         if footer:
             cv.setFillColorRGB(.53,.26,.04)
             cv.setFont('Helvetica-Bold',min(9,w/28))
-            cv.drawCentredString(w/2,7,'EXPRESS - UNVERIFIED / NOT APPROVED FOR PAYMENT')
+            cv.drawCentredString(w/2,7,'EXPRESS MODE / NOT APPROVED FOR PAYMENT')
         cv.showPage()
         cv.save()
         expected+=append(buf.getvalue())

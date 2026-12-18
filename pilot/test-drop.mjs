@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {installDrop} from './drop.js';
+import {installDrop,eligibleEmail,mailAccept} from './drop.js';
 
 function fixture({zh=false}={}){
   const target=()=>Object.assign(new EventTarget(),{classList:{
@@ -25,7 +25,7 @@ function fixture({zh=false}={}){
     assert.equal(doc.body.classList.values.has('draggingMail'),expected);
     assert.equal(zone.classList.values.has('over'),expected);
   }
-  return {doc,send,hover,batches,notes,remove,busy:()=>{enabled=false}};
+  return {doc,send,hover,batches,notes,remove,busy:()=>{enabled=false},target:v=>{enabled=v}};
 }
 
 const eml=name=>new File(['Synthetic'],name+'.eml');
@@ -52,12 +52,12 @@ test('A page drop collects the batch synchronously once, including matching name
   assert.deepEqual(notes,[]);
 });
 
-test('Item fallback ignores URL strings and reports unreadable or non-EML items',()=>{
+test('Item fallback ignores URL strings and reports unreadable or unsupported items',()=>{
   const {send,batches,notes}=fixture();
   const a=eml('first'),b=eml('last');
   const link={kind:'string',getAsString(){assert.fail('do not read links')}};
   const bad={kind:'file',getAsFile(){throw Error('unavailable')}};
-  send('drop',{files:[],items:[link,item(a),bad,item(null),item(new File(['x'],'mail.msg')),item(b)]});
+  send('drop',{files:[],items:[link,item(a),bad,item(null),item(new File(['x'],'mail.txt')),item(b)]});
   assert.deepEqual(batches[0][0],[a,b]);
   assert.match(batches[0][1],/Skipped 3/);
   assert.match(batches[0][1],/Outlook/);
@@ -73,15 +73,15 @@ test('Folder entries cannot masquerade as mail files and are never traversed',()
   assert.match(notes[0][0],/\.eml/);
 });
 
-test('Links, empty Outlook drags and .msg files explain how to export without navigating',()=>{
+test('Links, empty Outlook drags and shortcuts explain how to save without navigating',()=>{
   const {send,batches,notes}=fixture({zh:true});
-  for(const data of [{types:['text/uri-list']},{files:[]},{files:[new File(['x'],'one.msg')]}]){
+  for(const data of [{types:['text/uri-list']},{files:[]},{files:[new File(['x'],'one.url')]}]){
     assert(send('drop',data).defaultPrevented);
   }
   assert.equal(batches.length,0);
   assert.equal(notes.length,3);
   for(const [message,bad] of notes){
-    assert.match(message,/导出为 \.eml/);
+    assert.match(message,/另存为 \.eml 或 \.msg/);
     assert(bad);
   }
 });
@@ -112,4 +112,127 @@ test('Cancel, busy state and teardown clear the cue without starting another bat
   assert(!send('drop',{files}).defaultPrevented);
   assert.equal(notes.length,1);
   assert.equal(batches.length,0);
+});
+
+const source='From: sender@example.invalid\r\nSubject: Example\r\n\r\nHello.';
+const rfcType='message/rfc822';
+const raw=getAsString=>({kind:'string',type:rfcType,getAsString});
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('The picker and drop support message files and extensionless typed Outlook files',async()=>{
+  const {send,batches,notes}=fixture();
+  for(const expected of ['.msg','.eml','message/rfc822','application/vnd.ms-outlook'])
+    assert(mailAccept.split(',').includes(expected));
+  const outlook=new File([new Uint8Array([0xd0,0xcf,0x11,0xe0])],'invoice.MSG');
+  const typed=new File([source],'Email',{type:rfcType});
+  const unknown=new File([source],'Unknown');
+  const typedItem={...item(unknown),type:'application/vnd.ms-outlook'};
+  const shortcut=new File([source],'item.url',{type:rfcType});
+  assert(eligibleEmail(outlook));
+  assert(eligibleEmail(typed));
+  assert(!eligibleEmail(shortcut));
+  assert(!eligibleEmail(unknown));
+  send('drop',{files:[outlook,typed,unknown,shortcut],items:[item(outlook),item(typed),typedItem,item(shortcut)]});
+  const [[files,warning]]=batches;
+  assert.equal(files.length,3);
+  assert.equal(files[0],outlook);
+  assert.equal(files[1],typed);
+  assert.equal(files[2].type,typedItem.type);
+  assert.equal(await files[2].text(),source);
+  assert.match(warning,/Skipped 1/);
+  assert.deepEqual(notes,[]);
+});
+
+test('A real file wins over an alternate RFC 822 payload and placeholder files',()=>{
+  const {send,batches,notes}=fixture();
+  const file=new File(['payload'],'invoice.msg'),empty=new File([],'invoice.msg');
+  let reads=0;
+  send('drop',{files:[empty],types:['Files',rfcType],items:[item(file),raw(()=>reads++)],getData(){reads++}});
+  assert.deepEqual(batches,[[[file],'']]);
+  assert.equal(reads,0);
+  assert.deepEqual(notes,[]);
+});
+
+test('An RFC 822 source imports verbatim. Link, HTML and plain-text drag data are never read',async()=>{
+  const {send,batches,notes,hover}=fixture();
+  const types=['text/uri-list','text/html','text/plain','Message/RFC822'];
+  send('dragover',{types});hover(true);
+  const reads=[];
+  const shortcut=new File(['https://example.invalid/mail/123'],'open.url');
+  const event=send('drop',{types,files:[shortcut],getData(type){reads.push(type);return source}});
+  assert(event.defaultPrevented);
+  hover(false);
+  assert.deepEqual(reads,['Message/RFC822']);
+  assert.equal(batches[0][0][0].type,rfcType);
+  assert.equal(await batches[0][0][0].text(),source);
+  send('drop',{types:types.slice(0,3),getData(type){reads.push(type);return source}});
+  assert.equal(reads.length,1);
+  assert.match(notes[0][0],/Outlook/);
+  assert.equal(batches.length,1);
+});
+
+test('Malformed raw drags and empty or oversize mail do not enter the ledger',async()=>{
+  const {send,batches,notes}=fixture();
+  for(const data of ['<html>\n'+source,'<html>only</html>','From: missing body','\0'+source,source+'\ufffd']){
+    send('drop',{types:[rfcType],getData:()=>data});
+  }
+  send('drop',{files:[{name:'oversize.msg',size:32*1024*1024+1},new File([],'empty.msg')]});
+  send('drop',{items:Array(51).fill(raw(()=>assert.fail()))});
+  assert.equal(notes.length,7);
+  assert.match(notes[5][0],/32 MiB/);
+  assert.match(notes[6][0],/50/);
+  assert.deepEqual(batches,[]);
+});
+
+test('Delayed RFC 822 payloads preserve source order and cannot race a second drop',async()=>{
+  const {send,batches,notes}=fixture();
+  const callbacks=[];
+  send('drop',{items:[raw(callback=>callbacks.push(callback)),raw(callback=>callbacks.push(callback))]});
+  assert.equal(callbacks.length,2);
+  send('drop',{files:[eml('racing')]});
+  assert.match(notes[0][0],/current task/);
+  callbacks[1](source+'2');callbacks[0](source+'1');
+  await tick();
+  assert.deepEqual(await Promise.all(batches[0][0].map(f=>f.text())),[source+'1',source+'2']);
+  assert.equal(batches.length,1);
+});
+
+test('A virtual file arrives via an asynchronous file entry. Cancelling a review invalidates the drop',async()=>{
+  const {send,batches,target,remove}=fixture();
+  let callback;
+  const file=eml('virtual');
+  const drop=()=>send('drop',{items:[{kind:'file',getAsFile:()=>null,
+    webkitGetAsEntry:()=>({isFile:true,file:done=>{callback=done}})}]});
+  drop();callback(file);await tick();
+  assert.deepEqual(batches,[[[file],'']]);
+  target({});drop();target({});callback(file);await tick();
+  target({});drop();target(true);callback(file);await tick();
+  drop();remove();callback(file);await tick();
+  assert.equal(batches.length,1);
+});
+
+test('Unreadable virtual files fail locally. A new drop still works',async()=>{
+  const {send,batches,notes}=fixture();
+  send('drop',{items:[{kind:'file',getAsFile:()=>null,
+    webkitGetAsEntry:()=>({isFile:true,file:(_,fail)=>fail()})}]});
+  await tick();
+  assert.equal(notes.length,1);
+  assert.match(notes[0][0],/Outlook/);
+  const file=eml('next');
+  send('drop',{files:[file]});
+  assert.deepEqual(batches,[[[file],'']]);
+});
+
+test('A deferred file retains the Outlook MIME type after the drag store is cleared',async()=>{
+  const {send,batches}=fixture();
+  let done;
+  const entry={isFile:true,file:cb=>{done=cb}};
+  const virtual={kind:'file',type:'application/vnd.ms-outlook',webkitGetAsEntry:()=>entry};
+  send('drop',{items:[virtual]});
+  virtual.type='';
+  done(new File([Uint8Array.of(0xd0,0xcf)],'Untitled'));
+  await tick();
+  const [file]=batches[0][0];
+  assert.equal(file.type,'application/vnd.ms-outlook');
+  assert.deepEqual(new Uint8Array(await file.arrayBuffer()),Uint8Array.of(0xd0,0xcf));
 });

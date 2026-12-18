@@ -37,7 +37,7 @@ class _Visible(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.parts = []
-        self.cids = set()
+        self.cids = {}
         self.hidden = 0
 
     def handle_starttag(self, tag, attrs):
@@ -52,7 +52,7 @@ class _Visible(HTMLParser):
                 image = dict(attrs)
                 src = (image.get('src') or '').strip()
                 if src[:4].lower() == 'cid:':
-                    self.cids.add(src[4:])
+                    self.cids[src[4:]] = _plain(image.get('alt'))[:160]
                 if tag == 'img':
                     self.parts.append(' [' + (image.get('alt') or 'image') + '] ')
 
@@ -78,7 +78,7 @@ def _body(msg, flags):
     plain = msg.get_body(preferencelist=('plain',))
     html = msg.get_body(preferencelist=('html',))
     body = _plain(plain.get_content()) if plain is not None else ''
-    cids = set(re.findall(r'\[cid:([^\s<>\[\]]{1,255})\]', body, re.I))
+    cids = dict.fromkeys(re.findall(r'\[cid:([^\s<>\[\]]{1,255})\]', body, re.I))
     if html is not None:
         rich = html.get_content()
         if len(rich) > 2_000_000:
@@ -132,9 +132,19 @@ def _letter(msg, flags):
 def _parse(raw):
     if not raw or len(raw) > MAX_MAIL:
         raise ValueError('invalid')
-    msg = BytesParser(policy=policy.default).parsebytes(bytes(raw))
+    is_msg = raw[:8] == b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'
+    if is_msg:
+        if __package__:
+            from .outlook_msg import parse_msg
+        else:  # Pyodide loads the modules in a flat virtual directory.
+            from outlook_msg import parse_msg
+        msg = parse_msg(raw)
+    else:
+        msg = BytesParser(policy=policy.default).parsebytes(bytes(raw))
     flags = set()
     mail, bodies, refs = _letter(msg, flags)
+    if is_msg and not mail['body']:
+        flags.add('invalid')
     parts = [(part, 'body', refs) for part in islice(_parts(msg, bodies, flags), MAX_PARTS + 1)]
     if len(parts) > MAX_PARTS:
         raise ValueError('invalid')
@@ -210,7 +220,7 @@ def _parse(raw):
             if (scope, cid) in embedded:
                 flags.add('invalid')
             embedded.add((scope, cid))
-            item.update(embedded=scope, cid=cid)
+            item.update(embedded=scope, cid=cid, alt=refs[cid] or '')
         elif scope == 'thread':
             flags.add('unsupported')
             continue

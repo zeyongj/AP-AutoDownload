@@ -1,4 +1,7 @@
-// All sources are bytes from the selected message. Only flattened pixels enter the new PDF.
+// Static invoice pages preserve native text. Other documents are flattened
+// through the local renderer before they enter the new PDF.
+import { appendLetters } from './letter.js'
+import { appendSourcePage } from './source-pages.js'
 import { getDocument, GlobalWorkerOptions, PDFWorker } from 'pdfjs-dist/build/pdf.mjs'
 import { PDFDocument, rgb } from 'pdf-lib'
 import jbig2 from 'pdfjs-dist/wasm/jbig2.wasm'
@@ -190,95 +193,6 @@ async function extract(page) {
   return text.trim()
 }
 
-function *wrap(ctx, paragraph, width) {
-  if (!paragraph) { yield ''; return }
-  const chars = Array.from(paragraph)
-  for (let at = 0; at < chars.length;) {
-    // Cap the look-ahead even on a very long unbroken URL.
-    let lo = 1, hi = Math.min(256, chars.length - at)
-    while (lo < hi) {
-      const count = Math.ceil((lo + hi) / 2)
-      if (ctx.measureText(chars.slice(at, at + count).join('')).width <= width) lo = count
-      else hi = count - 1
-    }
-    if (at + lo < chars.length) {
-      for (let i = lo; i > lo / 2; --i) {
-        if (chars[at + i - 1] === ' ') { lo = i; break }
-      }
-    }
-    yield chars.slice(at, at + lo).join('')
-    at += lo
-  }
-}
-
-async function drawEmail(mail, mode, append, artwork, title = 'SOURCE EMAIL') {
-  const fields = ['From', 'To', 'Cc', 'Date', 'Subject', 'Message-ID']
-  const lines = fields.filter(k => mail.headers[k]).map(k => k + ': ' + mail.headers[k])
-  if (lines.length) lines.push('')
-  check(lines.join('').length <= 21000 && mail.body.length <= 180000)
-  const source = lines.join('\n') + '\n' + (mail.body || '[No message body]')
-  const express = mode === 'express'
-  const font = 'Arial, "PingFang SC", "Microsoft YaHei", sans-serif'
-  let sheet = 0, ctx, y
-  function startPage() {
-    check(++sheet <= MAX_PAGES)
-    ctx = surface(1530, 1980)
-    ctx.scale(2.5, 2.5)
-    ctx.fillStyle = express ? '#9c3805' : '#115f5d'
-    ctx.font = 'bold 11px ' + font
-    ctx.fillText(title + '   /   Auto Download' + (express ? '   /   EXPRESS · UNVERIFIED' : ''), 42, 41)
-    ctx.textAlign = 'right'
-    ctx.fillText(String(sheet), 570, 41)
-    ctx.textAlign = 'left'
-    ctx.fillRect(42, 53, 528, 1)
-    ctx.fillStyle = '#152c43'
-    ctx.font = '10.5px ' + font
-    y = 76
-  }
-  // Position a referenced banner at its own [cid:...] paragraph. HTML-only
-  // references have no text position, so retain them at the end of this email.
-  const unplaced = new Set(artwork)
-  async function drawInline(item) {
-    const im = await bitmap(item.blob)
-    try {
-      const scale = Math.min(0.75, 526 / im.width, 126 / im.height)
-      const height = im.height * scale
-      if (y + height + 13 > 750) { await append(ctx.canvas); startPage() }
-      ctx.save()
-      ctx.font = 'bold 9px ' + font
-      ctx.fillStyle = '#53697c'
-      ctx.fillText('INLINE IMAGE ' + item.number, 42, y)
-      ctx.drawImage(im, 42, y + 7, im.width * scale, height)
-      ctx.restore()
-      y += height + 26
-      unplaced.delete(item)
-    } finally { im.close() }
-  }
-  startPage()
-  let previousBlank = false
-  for (let paragraph of source.replaceAll('\t', '    ').split(/\r\n?|\n|\u2028|\u2029/)) {
-    if (artwork) {
-      if (!paragraph.trim()) {
-        if (!previousBlank) y += 7
-        previousBlank = true
-        continue
-      }
-      previousBlank = false
-      const cid = /^\[cid:([^\]]+)\]$/i.exec(paragraph.trim())
-      const item = cid && artwork.find(a => a.cid === cid[1])
-      if (item && unplaced.has(item)) { await drawInline(item); continue }
-      if (item) paragraph = '[See inline image ' + item.number + ']'
-    }
-    for (const line of wrap(ctx, paragraph, 526)) {
-      if (y > 750) { await append(ctx.canvas); startPage() }
-      ctx.fillText(line, 42, y)
-      y += 15
-    }
-  }
-  for (const item of unplaced) await drawInline(item)
-  await append(ctx.canvas)
-}
-
 async function assemble(ids, lookup, mail, mode, label, artwork) {
   check(['express', 'invoice', 'reviewed'].includes(mode), 'INCOMPLETE')
   check(Array.isArray(ids) && ids.length && new Set(ids).size === ids.length &&
@@ -293,7 +207,7 @@ async function assemble(ids, lookup, mail, mode, label, artwork) {
   }
   const pdf = await PDFDocument.create()
   pdf.setCreator('Auto Download')
-  pdf.setTitle(mode === 'express' ? 'EXPRESS · UNVERIFIED' : 'Auto Download')
+  pdf.setTitle(mode === 'express' ? 'EXPRESS MODE' : 'Auto Download')
   let total = 0
   async function append(canvas) {
     const { width, height } = canvas
@@ -306,7 +220,7 @@ async function assemble(ids, lookup, mail, mode, label, artwork) {
       const footer = mode === 'express' ? 20 : 0
       const page = pdf.addPage([width * scale, height * scale + footer])
       page.drawImage(image, { width: width * scale, height: height * scale, x: 0, y: footer })
-      if (footer) page.drawText('EXPRESS - UNVERIFIED', {
+      if (footer) page.drawText('EXPRESS MODE', {
         x: 5, y: 7, size: Math.min(9, width * scale / 16), color: rgb(0.6, 0.2, 0.03)
       })
     } finally {
@@ -316,13 +230,15 @@ async function assemble(ids, lookup, mail, mode, label, artwork) {
   for (const id of ids) {
     const { source, index, blank } = lookup.get(id)
     if (mail.thread && blank) continue
-    await drawSource(source, index, append)
+    // Render first even on a native-text path so a decode failure still
+    // prevents filing. The original message stays off the network.
+    await drawSource(source, index, async canvas => {
+      if (source.pdf && await appendSourcePage(pdf, source, index, mode === 'express')) return
+      await append(canvas)
+    })
   }
-  if (mail.thread) {
-    check(pdf.getPageCount() > 0, 'INCOMPLETE')
-    await drawEmail(mail.thread, mode, append, artwork.thread, 'ATTACHED EMAIL')
-  }
-  await drawEmail(mail, mode, append, artwork?.body)
+  check(pdf.getPageCount() > 0, 'INCOMPLETE')
+  await appendLetters(pdf, mail, mode, label, artwork, bitmap)
   const bytes = await pdf.save()
   check(bytes.length <= MAX_BYTES)
   return { bytes, pages: pdf.getPageCount() }
@@ -394,7 +310,7 @@ export async function inspect(attachments, express = false, recognize = null, th
   try {
     check(Array.isArray(attachments) && attachments.length <= 60)
     const seen = new Set()
-    for (const { bytes, type, part, file, sha, inline, embedded, cid } of attachments) {
+    for (const { bytes, type, part, file, sha, inline, embedded, cid, alt } of attachments) {
       check(!seen.has(part) && Number.isInteger(part) && part > 0, 'INCOMPLETE')
       seen.add(part)
       check(bytes instanceof Uint8Array && bytes.length > 0, 'INCOMPLETE')
@@ -402,6 +318,7 @@ export async function inspect(attachments, express = false, recognize = null, th
       const source = {}
       if (type === 'pdf') {
         failure = 'PDF'
+        source.bytes = bytes
         if (!worker) {
           check(window.pdfWorkerURL?.startsWith('blob:'), failure)
           GlobalWorkerOptions.workerSrc = window.pdfWorkerURL
@@ -429,7 +346,7 @@ export async function inspect(attachments, express = false, recognize = null, th
         if (artwork && inline && cid && (embedded === 'body' || embedded === 'thread')
             && width <= 1024 && height <= 256 && width >= 2 * height) {
           const group = artwork[embedded]
-          group.push({ cid, blob: source.image, number: group.length + 1 })
+          group.push({ cid, alt, blob: source.image, number: group.length + 1 })
           continue
         }
         if (inline && Math.max(width, height) <= 460 && Math.min(width, height) <= 145) continue

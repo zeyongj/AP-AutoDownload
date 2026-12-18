@@ -12,28 +12,42 @@
 - **Last sync** is the server time of the last changed report. **Last successful check** is the last time this dashboard reached the reporting service. Neither proves the operator is online. Background tabs, network loss, browser suspension and processing time can delay updates. Both workspaces lock after 20 idle minutes. Unlock again to resume.
 - **Connection loss.** Archived files remain available in the unlocked workspace. New imports need the processing components to be ready. An unlocked scanner with sharing enabled retries the latest counts when connectivity returns. Reopening the same profile with sharing still on uses the saved ledger. The supervisor can see a warning and the last available values during a connection problem. An empty dashboard waits for the first nonempty report.
 
+<a id="outlook"></a>
+## Drop messages from Outlook
+
+1. Unlock Scanner and drag a message from Outlook onto the workspace. Direct drop works when the browser receives the email file or the complete RFC 822 message. If it only receives a link, save the message as `.eml` or `.msg` and drop that file or select **Choose emails**. Scanner never follows a shortcut or fetches content from a mailbox.
+2. Use up to 50 messages per batch and 32 MiB per message. Supported Unicode MSG files need a plain text or HTML body and attachments stored in the file. For RTF-only mail, export an EML with readable text. Obtain complete attachments if the email links to cloud files. Renaming the file cannot convert it.
+3. Keep the exact original for review or a later download. These Outlook options apply to the hosted and standalone Scanner. The desktop app and private team site still import EML files.
+
+<a id="compact"></a>
+## Compact PDFs
+
+- Use the PDF bookmarks to find the invoice and emails. Email text is searchable. Scanner reduces excess spacing and hides redundant tracking links. The layout adapts to the content, so the same format can produce seven pages for one email and a different number for another.
+- Supported static invoice pages keep their text and vector graphics. Scanner renders other pages as images. Keep the original files for digital signatures and any interactive content.
+- For an eligible older Express record, choose **Compact PDF** and reselect the exact original file. The browser downloads a new copy. Only the download counter increases. The archived PDF, existing downloads, email count and recorded page count stay unchanged.
+
 <a id="express"></a>
 ## Download invoice PDFs without review
 
 1. Open the hosted or standalone Scanner with your original `.scanner` file. Keep using the same browser profile and workspace as before. Turn on **Express merge** before importing.
-2. Drop the original `.eml` files onto the workspace. If an invoice is pending with no PDF, drop the exact original again, even if you tried Express in an older version. Alternatively, choose **Express PDF** on the eligible row and supply the original if prompted. A successful invoice retry updates that row and removes it from the review count. If a PDF already exists, use that copy.
+2. Drop the original emails onto the workspace. If an invoice is pending with no PDF, drop the exact original again, even if you tried Express in an older version. Alternatively, choose **Express PDF** on the eligible row and supply the original if prompted. A successful invoice retry updates that row and removes it from the review count. If a PDF already exists, use that copy.
 3. In **Email history**, click **Download PDF**. For multiple invoices, choose each numbered download. No review or confirmation box is required. Each identifiable invoice gets a separate PDF containing the invoice, its linked supporting pages and the email, in that order.
 
 <a id="thread"></a>
-**One invoice PDF and one attached email.** Keep both inside the original .eml and drop it once. Express puts the invoice first, the attached conversation second and the covering email last. If standard import or an older version held the message, turn on **Express merge** and drop the same original again. You can also use **Express PDF** if shown.
+**One invoice PDF and one attached email.** Keep both inside the original email and drop it once. Express puts the invoice first, the attached conversation second and the covering email last. If standard import or an older version held the message, turn on **Express merge** and drop the same original again. You can also use **Express PDF** if shown.
 
-The attached email must be a readable `message/rfc822` part with a plain text or HTML body. Small inline signature images are supported within size limits. Additional documents inside that email, multiple attached emails and unclear groupings still need review. Only this workflow drops trailing invoice pages, and only when they have no text and render entirely white.
+Scanner accepts one attached `message/rfc822` email in EML or one embedded message in a supported MSG. The attached email needs plain text or HTML. Small inline signature images are supported within size limits. Additional documents inside that email, multiple attached emails and unclear groupings still need review. Only this workflow drops trailing invoice pages, and only when they have no text and render entirely white.
 
 A single image-only PDF page can qualify when its subject or file name clearly identifies an invoice. Scanner cannot split multiple scanned pages in Express mode.
 
-Express marks copies **EXPRESS · UNVERIFIED**. It skips OCR, field completion, receipt matching and amount checks. It cannot reliably detect names or payment instructions in images. Damaged or missing pages, unclear grouping, conflicting revisions, payroll holds and detected bank changes still block output. Keep the originals. Copies do not authorize posting or payment.
+New Express copies display **EXPRESS MODE** and use `EXPRESS_MODE_*.pdf` filenames. They remain unverified. Express skips OCR, field completion, receipt matching and amount checks. It cannot reliably detect names or payment instructions in images. Damaged or missing pages, unclear grouping, conflicting revisions, payroll holds and detected bank changes still block output. Keep the originals. Copies do not authorize posting or payment.
 
 <a id="review"></a>
 ## Standard import and review
 
-1. Leave **Express merge** off. Drag up to 50 exported `.eml` files anywhere in the workspace, up to 32 MiB each, or click **Choose emails**. If Outlook provides a shortcut or a `.msg` file, export the message as `.eml` and drag that file from Finder or File Explorer. Renaming a file does not convert it.
+1. Leave **Express merge** off. [Drop emails from Outlook or your computer](#outlook), or click **Choose emails**.
 2. Check **Email history** for the message. The banner shows the latest batch. The dashboard counts the whole profile. Two separate imports can therefore show one item in the banner and two in history.
-3. Click **Review** on the message. Scanner keeps a limited number of recent file references in memory. After reloading or for an older record, choose or drop **one original EML** when prompted. Scanner checks the SHA-256 hash on this device. A forwarded or re-exported copy may fail this check. Keep the original file and the browser history.
+3. Click **Review** on the message. Scanner keeps a limited number of recent file references in memory. After reloading or for an older record, choose or drop **one original EML or MSG file** when prompted. Scanner checks the SHA-256 hash on this device. A forwarded or re-exported copy may fail this check. Keep the original file and the browser history.
 4. Read the email and inspect every attachment page. Only a single clearly identified, readable invoice with a positive total and confirmed invoice reference can proceed here when the only issue is missing metadata. Check each value against the source. If anything is unclear, stop and escalate.
 5. Confirm the fields, click **Create PDF**, then **Download PDF**. The original history entry is updated in place. The PDF is a filing copy. Creating it does not approve an amount or authorize payment.
 
@@ -42,7 +56,7 @@ If standard creation is blocked, keep the evidence and follow your organization'
 ## Opening Scanner on a slow connection
 
 - **Unlock right away.** Choose your `.scanner` file while the processing engine downloads. Once unlocked, you can search the current profile’s history, retrieve an archived PDF or export a CSV without waiting for the engine.
-- **First import.** Selecting an eligible EML starts loading the PDF tools before the browser reads the message. If the download stops and you see **Nothing imported**, reconnect, choose **Retry** by the progress indicator, then select the emails again. An interrupted component download leaves email counts unchanged. The browser checks component integrity and can reuse encrypted copies across visits. An update, storage limits or browser settings can require a new download.
+- **First import.** Selecting an eligible email starts loading the PDF tools before the browser reads the message. If the download stops and you see **Nothing imported**, reconnect, choose **Retry** by the progress indicator, then select the emails again. An interrupted component download leaves email counts unchanged. The browser checks component integrity and can reuse encrypted copies across visits. An update, storage limits or browser settings can require a new download.
 - **Keep your history.** Clearing site data can also remove the encrypted ledger and archived PDFs. Use the retry control if a component fails to load. The separate offline HTML file has all components built in. It does not share totals and may use a different browser storage area. Stay on the original HTTPS link and profile for the evaluation.
 
 <a id="ocr"></a>
@@ -58,10 +72,10 @@ If standard creation is blocked, keep the evidence and follow your organization'
 
 1. Have the pilot owner deliver one private `.scanner` file directly to the designated scanner through an approved channel. Keep this file private and unchanged. Never put it in Git, a public link, a screenshot or a ticket. Anyone with a copy can unlock the same build. It does not establish a person's identity or enforce a single device.
 2. Use an approved device and one regular Chrome or Edge profile. Open the exact HTTPS pilot URL above and choose the file. Keep only one pilot tab open. The browser unlocks the workspace and processes mail locally. Test with fictional records in a separate browser profile before starting the measured evaluation.
-3. Drop authorized exported `.eml` files or use **Choose emails**. Up to 50 files per batch, 32 MiB each and 80 attachment pages per message. The browser reads text PDFs and supported single-frame images. It never connects to a mailbox. Save Outlook messages as EML first. MSG files, encrypted PDFs, nested mail and some image formats need separate handling.
+3. Drop authorized emails or use **Choose emails**. Up to 50 files per batch, 32 MiB each and 80 attachment pages per message. The browser reads text PDFs and supported single-frame images. It never connects to a mailbox. For [Outlook messages](#outlook), keep an export of each original file. Encrypted PDFs and unsupported image formats need separate handling.
 4. Standard processing splits clearly identified invoices and checks eligible claims. For a quick copy, [use Express for invoices](#express) or turn it on for **Petty Cash**, **Employee Reimbursement** and **Cheque Request**. Requests need at least one readable PDF. Express combines their attachment pages in message order and appends the email headers and visible body text.
-5. Use **Download PDF** to save a local copy. Files are flattened to pixels, including the email text. Keep the original EML and attachments for signatures, source text and audit. If the app detects a payroll hold, changed payment instructions or an incomplete attachment, ask the supervisor to check the original in a separate approved workspace. No supervisor controls are available here.
-6. **Export summary CSV** before ending the evaluation. Lock when leaving. After 20 idle minutes the page reloads and requires the access file again. Clearing pilot data removes the pilot ledger and archived PDFs in this profile. It leaves the original EML and previously downloaded files in place.
+5. Use **Download PDF** to save a local copy. Keep the original email and attachments for signatures, source text and audit. If the app detects a payroll hold, changed payment instructions or an incomplete attachment, ask the supervisor to check the original in a separate approved workspace. No supervisor controls are available here.
+6. **Export summary CSV** before ending the evaluation. Lock when leaving. After 20 idle minutes the page reloads and requires the access file again. Clearing pilot data removes the pilot ledger and archived PDFs in this profile. It leaves the original messages and previously downloaded files in place.
 
 ## Management measures
 
@@ -69,13 +83,13 @@ Each export is a cumulative snapshot for one browser profile. The scanner’s lo
 
 | Measure | Interpretation |
 | --- | --- |
-| Unique emails | Distinct EML byte sequences admitted to processing, including failures. Empty, oversized and non-EML inputs are skipped before admission. |
+| Unique emails | Distinct message byte sequences admitted to processing, including failures. Empty, oversized or unrecognized file types are skipped. Exporting the same email as EML and MSG can produce two records. |
 | With PDF / classified / linked / review / error | The current processing outcome for each unique email. Each email has one outcome. |
-| Repeated imports | Counts skipped duplicates. A matching retry updates one history entry. Resends with different EML bytes can link to existing evidence. |
+| Repeated imports | Counts skipped duplicates. A matching retry updates one history entry. Resends with different message bytes can link to existing evidence. |
 | PDF and page counts | New packages and output pages, including the email. One email may yield several PDFs. |
 | Express | A subset of PDF count. Successful Express invoice retries leave the review queue. Earlier reviews for expense requests stay open. |
 | Needs attention | Current reviews, retained prior reviews and processing errors. A fresh Express copy skips receipt checks and remains unverified, even when no review was opened. |
-| Downloads | Requests initiated, including repeated downloads. The browser cannot confirm that the operator kept or opened the file. |
+| Downloads | Requests initiated, including repeated downloads and **Compact PDF** copies. The browser cannot confirm that the operator kept or opened the file. |
 | Categories and payroll holds | Only in the Scanner’s local CSV. Excluded from the Supervisor API and CSV. |
 
 ## What crosses the network
@@ -86,7 +100,7 @@ The reporting service receives a strict allowlist of aggregate integers and reco
 
 The application keeps one active cumulative snapshot. Identical retries do not add counts. A drop in cumulative activity is rejected. If the scanner displays a conflict, return to the original profile and retry. Only one profile should publish. The service cannot combine work from several profiles or identify which person used a file. Do not use a second profile to reset a reporting period.
 
-Turning off sharing stops future updates. It does not erase the last shared snapshot. Clearing site data can erase the local archive but leaves the server snapshot and previously downloaded files in place. Keep original EMLs and downloads under your organization’s retention policy. Before changing computers, export the latest report and arrange a controlled new reporting period with the service owner.
+Turning off sharing stops future updates. It does not erase the last shared snapshot. Clearing site data can erase the local archive but leaves the server snapshot and previously downloaded files in place. Keep original messages and downloads under your organization’s retention policy. Before changing computers, export the latest report and arrange a controlled new reporting period with the service owner.
 
 ## IT handoff
 
@@ -104,32 +118,46 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 1. 指定扫描员使用 Chrome 或 Edge 普通窗口打开[扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/)，选择原有的 `.scanner` 文件。请只在一个正式用户配置中打开 **Share totals（共享统计）**。默认关闭，浏览器可保存这个选择。首次共享会包含该台账的历史活动。练习请使用独立配置并关闭共享。
 2. 主管在自己电脑上打开[主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/)，选择独立的 `.supervisor` 文件。无需安装程序或连接邮箱。两个页面默认英文，可切换中文。访问文件可以复制，请分别私下交付、妥善保管，不要用编辑器改写。
 3. 页面在前台时每 10 秒检查一次。**Last sync** 表示统计最后一次变化的时间。**Last successful check** 表示主管页面最后一次成功连接服务的时间。两者均不能证明扫描员在线。可手动刷新或导出最新汇总 CSV，不要累加多期快照。空闲 20 分钟后页面会锁定。
-4. 扫描员拖入导出的 EML，每批最多 50 封，每封 32 MiB，附件合计最多 80 页。常规模式检查收据。可用[极速合并](#zh-express)处理普通发票及三类申请。零用金、员工报销和支票申请须含至少一份可读 PDF，附件按原顺序合并，最后附邮件正文。申请原有复核保留。请保留原件，妥善保管下载的 PDF。外网主管只能读汇总，不能打开凭证或解除暂缓。
+4. 扫描员[从 Outlook 或电脑拖入邮件](#zh-outlook)，每批最多 50 封，每封 32 MiB，附件合计最多 80 页。常规模式检查收据。可用[极速合并](#zh-express)处理普通发票及三类申请。零用金、员工报销和支票申请须含至少一份可读 PDF，附件按原顺序合并，最后附邮件正文。申请原有复核保留。请保留原件，妥善保管下载的 PDF。外网主管只能读汇总，不能打开凭证或解除暂缓。
 5. 同步内容为 12 项整数计数。邮件、主题、人员资料、附件、金额、发票编号、文档摘要、薪资标记及分类均不传送。扫描员本地 CSV 含额外的分类及薪资暂缓计数，对外汇报请用主管端 CSV。服务记录最后一次统计变化时间，托管平台可见网络地址、请求时间等常规连接信息。小样本统计也须保密。
 6. 断网时可在解锁的工作区查看归档。新导入需要处理组件就绪。共享已开启时，连接恢复或重新解锁后会补传最新汇总。若出现累计数回退提示，请回到原浏览器配置。关闭共享或清理本机数据不会删除已共享的快照。清理网站数据可能永久丢失本地加密档案。更换电脑或开始新一轮统计前，请联系负责人留存原汇总并安排切换。
+
+<a id="zh-outlook"></a>
+### 从 Outlook 拖入邮件
+
+1. 解锁 Scanner，把 Outlook 邮件拖到工作区任意位置。浏览器收到邮件文件或完整 RFC 822 原文时可直接处理。若只收到链接，请将邮件另存为 `.eml` 或 `.msg` 再拖入，或点 **Choose emails**。Scanner 不跟随快捷方式，也不会连接邮箱取信。
+2. 每批最多 50 封，每封最多 32 MiB。支持的 Unicode MSG 须含纯文本或 HTML 正文，附件须保存在文件内。若只有 RTF 正文，请导出带可读正文的 EML。若只有云端链接，请取得完整附件。更改扩展名无法转换格式。
+3. 请保留当初导入的原始文件。同一封邮件导出为 EML 和 MSG 后，文件内容不同，可能计为两封。以上功能适用于外网及单文件 Scanner。本机和内网团队版仍只导入 EML。
+
+<a id="zh-compact"></a>
+### 紧凑排版
+
+- 可用 PDF 书签定位发票和邮件，正文可搜索。Scanner 压缩多余空行并隐藏重复的跟踪链接。七页是排版示例，实际页数取决于内容。
+- 符合条件的静态发票页保留文字和矢量图形，其他页面转为图像。请保留原件，以便核对数字签名和交互内容。
+- 在符合条件的旧极速记录点 **Compact PDF（紧凑版 PDF）**，重新选择当初导入的同一文件，即可下载紧凑版。只增加下载计数。原归档 PDF、已下载文件、邮件数和原页数保持不变。
 
 <a id="zh-express"></a>
 ### 无需复核，直接下载发票 PDF
 
 1. 使用原来的浏览器配置和 `.scanner` 文件打开外网 Scanner 网页版或单文件离线版。请继续使用原工作区，先开启 **Express merge（极速合并）**。
-2. 拖入原始 `.eml` 文件。若发票已在待复核列表且尚无 PDF，即使旧版已试过极速合并，仍可重新拖入完全相同的原邮件。也可点对应记录旁的 **Express PDF（极速出件）**，按提示选择原件。成功后更新原记录，待复核数相应减少。已有 PDF 时直接下载原副本。
+2. 拖入原始邮件文件。若发票已在待复核列表且尚无 PDF，即使旧版已试过极速合并，仍可重新拖入完全相同的原邮件。也可点对应记录旁的 **Express PDF（极速出件）**，按提示选择原件。成功后更新原记录，待复核数相应减少。已有 PDF 时直接下载原副本。
 3. 在 **Email history（邮件记录）** 点 **Download PDF（下载 PDF）**，无需进入复核或勾选确认。若有多张发票，请按编号分别下载。每张可明确区分的发票各生成一份 PDF，依次包含发票、已匹配的附页和邮件正文。
 
 <a id="zh-thread"></a>
-**一份发票 PDF 和一封邮件作为附件。** 保留两个附件，直接拖入外层原始 .eml 一次。成品依次包含发票、随附邮件中的对话和外层邮件正文。若常规导入或旧版将该邮件暂缓，开启 **Express merge（极速合并）** 后重拖同一原件。若记录旁显示 **Express PDF（极速出件）**，也可直接点击。
+**一份发票 PDF 和一封邮件作为附件。** 保留两个附件，直接拖入外层原邮件一次。成品依次包含发票、随附邮件中的对话和外层邮件正文。若常规导入或旧版将该邮件暂缓，开启 **Express merge（极速合并）** 后重拖同一原件。若记录旁显示 **Express PDF（极速出件）**，也可直接点击。
 
-随附邮件须为可读取的 `message/rfc822`，正文可为纯文本或 HTML。支持尺寸符合限制的内嵌签名图片。随附邮件中另有文件、附有多封邮件或归属不明时仍需复核。只有此流程会略去发票末尾没有文字且渲染后全白的页面。
+支持一封 EML 内的 `message/rfc822` 邮件或符合条件的 MSG 内的一封嵌入邮件。随附邮件须有纯文本或 HTML 正文。支持尺寸符合限制的内嵌签名图片。随附邮件中另有文件、附有多封邮件或归属不明时仍需复核。只有此流程会略去发票末尾没有文字且渲染后全白的页面。
 
 纯图片 PDF 只有一页且主题或文件名明确标示为发票时，也可能直接出件。极速模式无法拆分多页扫描件。
 
-极速副本注明 **EXPRESS · UNVERIFIED（未核验）**，跳过 OCR、字段完整性检查、收据匹配及金额核算。图片中的姓名和付款指示可能漏检。页面损坏或缺失、归属不明、同号修订内容冲突、薪资暂缓或检测到收款资料变更时仍会暂停出件。请保留原件。副本不能用作入账或付款批准。
+新极速副本标示 **EXPRESS MODE**，文件名为 `EXPRESS_MODE_*.pdf`，仍属未核验副本。极速模式跳过 OCR、字段完整性检查、收据匹配及金额核算。图片中的姓名和付款指示可能漏检。页面损坏或缺失、归属不明、同号修订内容冲突、薪资暂缓或检测到收款资料变更时仍会暂停出件。请保留原件。副本不能用作入账或付款批准。
 
 <a id="zh-review"></a>
 ### 常规导入、复核与下载
 
-1. 保持 **Express merge** 关闭。可把导出的 `.eml` 拖到页面任意位置，每批最多 50 封，每封不超过 32 MiB。也可点 **Choose emails**。如果 Outlook 只提供快捷方式或 `.msg`，请先导出为 `.eml`，再从访达或文件资源管理器拖入。修改扩展名无法转换格式。
+1. 保持 **Express merge** 关闭。可[从 Outlook 或电脑拖入邮件](#zh-outlook)，也可点 **Choose emails** 选择文件。
 2. 在 **Email history（邮件历史）** 找到邮件。提示条只显示最近一批的结果，仪表盘统计当前浏览器配置中的全部记录。若分两次各导入一封，提示条可以显示 1 封，历史中则有 2 封。
-3. 点击该邮件旁的 **Review（复核）**。浏览器只在内存中临时保留最近少量待复核文件的引用。页面刷新后或打开旧记录时，如有提示，请只选择或拖入**对应的一封原始 EML**。浏览器在本机校验 SHA-256 摘要。转发或重新导出的副本可能与原件不一致。请保留原邮件文件和浏览器历史。
+3. 点击该邮件旁的 **Review（复核）**。浏览器只在内存中临时保留最近少量待复核文件的引用。页面刷新后或打开旧记录时，如有提示，请只选择或拖入**对应的一封原始 EML 或 MSG 文件**。浏览器在本机校验 SHA-256 摘要。转发或重新导出的副本可能与原件不一致。请保留原邮件文件和浏览器历史。
 4. 阅读邮件，逐页查看附件。只有一张可明确识别且清晰可读的发票、总额为正、发票编号已核实且仅缺少部分字段时，才能在此复核归档。请逐项对照原件，如有疑问应暂停并上报。
 5. 确认全部字段后，依次点 **Create PDF（生成 PDF）** 和 **Download PDF（下载 PDF）**。原历史记录会就地更新。归档副本不代表金额获批或付款授权。
 
@@ -138,7 +166,7 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 ### 网速较慢时怎样操作
 
 - 进入页面即可选择原 `.scanner` 文件。解锁后，处理引擎仍在后台下载时也能查阅历史、下载已归档的 PDF 或导出 CSV。
-- 首次导入符合要求的 EML 时，浏览器先加载 PDF 组件，再读取邮件内容。若下载中断并提示“本批尚未导入”，请恢复网络，点进度条旁的 **Retry（重试）**，待工具就绪后重新选择邮件。组件下载中断不会增加邮件计数。请勿通过清除网站数据排障，以免丢失本机档案。
+- 首次导入符合要求的邮件时，浏览器先加载 PDF 组件，再读取邮件内容。若下载中断并提示“本批尚未导入”，请恢复网络，点进度条旁的 **Retry（重试）**，待工具就绪后重新选择邮件。组件下载中断不会增加邮件计数。请勿通过清除网站数据排障，以免丢失本机档案。
 - 加密程序组件来自本站固定路径，请求不含邮件内容。浏览器使用前会核验 SHA-256 摘要，包括缓存的副本。版本更新、存储空间或浏览器设置都可能导致重新下载。
 - 单文件离线版内含全部组件，不共享统计，存储区域可能与网页不同。正式评估请继续使用原网址和同一个浏览器配置。
 

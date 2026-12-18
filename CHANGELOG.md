@@ -2,6 +2,14 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.14.0] - 2026-12-17
+
+### Compact PDFs and Outlook imports / 紧凑排版与 Outlook 导入
+
+- [#37](https://github.com/zeyongj/AP-AutoDownload/issues/37) Scanner adds searchable email text and bookmarks. It preserves text on supported static invoice pages and renders other pages as images. Use **Compact PDF** with the matching original to download a new layout for an older Express record. Only the download count increases. Scanner 支持搜索邮件正文和使用书签，符合条件的静态发票页保留文字，其他页面转为图像。旧极速记录可点 **Compact PDF**，选择同一原件下载新版式，仅增加下载计数。
+- [#36](https://github.com/zeyongj/AP-AutoDownload/issues/36) Drop mail from Outlook into Scanner when the browser receives an EML, supported Unicode MSG or full RFC 822 source. If Outlook supplies only a link, save and drop the file. 浏览器收到完整 EML、支持的 Unicode MSG 或 RFC 822 原文时，可从 Outlook 直接拖入 Scanner。若只有链接，请先保存邮件文件再拖入。
+- New Express copies display **EXPRESS MODE** and use the filename prefix `EXPRESS_MODE_`. Archives keep their original files. Desktop and private team imports still require EML. Express copies remain unverified and do not authorize payment. 新极速副本标示 **EXPRESS MODE**，文件名以 `EXPRESS_MODE_` 开头。已归档文件不变。本机及内网团队版继续导入 EML。极速副本未经核验，不代表付款获批。
+
 ## [0.13.1] - 2026-12-16
 
 ### Express invoices with attached email / 发票及随附邮件极速合并

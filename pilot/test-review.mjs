@@ -234,3 +234,13 @@ test('A row replaced while its preview is open cannot be overwritten',async()=>{
   assert.equal(db.rows[0],newer);
   assert.equal(db.pdfs.length,0);
 });
+
+test('Outlook MSG originals can reopen review by exact bytes and a new export cannot replace them',async()=>{
+  const db=vault(),file=mail(21,'invoice.msg');
+  assert.equal(await ingest(file,false,db,processMail()),'review');
+  const [row]=db.rows;
+  assert.equal(await revisit(mail(22,'invoice.msg'),row,db,assert.fail,assert.fail),'mismatch');
+  assert.equal(await revisit(mail(21,'renamed.MSG'),row,db,processMail(),confirm),'ready');
+  assert.equal(stats(db.rows).unique_emails,1);
+  assert.equal(db.pdfs.length,1);
+});
