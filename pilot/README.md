@@ -15,9 +15,10 @@
 <a id="outlook"></a>
 ## Drop messages from Outlook
 
-1. Unlock Scanner and drag a message from Outlook onto the workspace. Direct drop works when the browser receives the email file or the complete RFC 822 message. If it only receives a link, save the message as `.eml` or `.msg` and drop that file or select **Choose emails**. Scanner never follows a shortcut or fetches content from a mailbox.
-2. Use up to 50 messages per batch and 32 MiB per message. Supported Unicode MSG files need a plain text or HTML body and attachments stored in the file. For RTF-only mail, export an EML with readable text. Obtain complete attachments if the email links to cloud files. Renaming the file cannot convert it.
-3. Keep the exact original for review or a later download. These Outlook options apply to the hosted and standalone Scanner. The desktop app and private team site still import EML files.
+1. Unlock Scanner and drag a message from Outlook onto the workspace. The browser must provide the email file or the complete RFC 822 message. Scanner can also read some files that arrive late or lack an extension.
+2. If you get a link or no file, save the original message as `.eml` or `.msg`. Drop the saved file or select **Choose emails**. To paste, copy the file in File Explorer or Finder, click outside text fields in Scanner and press **Ctrl+V** or **Command+V**. The browser must supply the file. Copied text and links do not work. Scanner never follows a shortcut or fetches mail.
+3. Use up to 50 messages per batch and 32 MiB per message. Supported Unicode MSG files need a plain text or HTML body and attachments stored in the file. For RTF-only mail, export an EML with readable text. Obtain complete attachments if the email links to cloud files. Renaming the file cannot convert it.
+4. Keep the exact original for review or a later download. These Outlook options apply to the hosted and standalone Scanner. The desktop app and private team site still import EML files.
 
 <a id="compact"></a>
 ## Compact PDFs
@@ -32,6 +33,13 @@
 1. Open the hosted or standalone Scanner with your original `.scanner` file. Keep using the same browser profile and workspace as before. Turn on **Express merge** before importing.
 2. Drop the original emails onto the workspace. If an invoice is pending with no PDF, drop the exact original again, even if you tried Express in an older version. Alternatively, choose **Express PDF** on the eligible row and supply the original if prompted. A successful invoice retry updates that row and removes it from the review count. If a PDF already exists, use that copy.
 3. In **Email history**, click **Download PDF**. For multiple invoices, choose each numbered download. No review or confirmation box is required. Each identifiable invoice gets a separate PDF containing the invoice, its linked supporting pages and the email, in that order.
+
+<a id="photos"></a>
+**One invoice PDF with photos.** Drop the original email once with **Express merge** on. Scanner places the invoice first even if a photo was attached first. Each supporting photo gets one page, in attachment order. The email comes last. Use the **Invoice**, **Supporting photos** and **Source email** bookmarks to check each section. Small supported signature graphics stay with the email.
+
+- Include one clearly identifiable invoice PDF and separate supporting photos such as JPEG or PNG files. Scanner looks for camera filenames or a reference to photos in the filename, subject or current message.
+- For a one-page scan, the subject, PDF filename or current message must clearly identify the invoice. Express skips OCR. Check the scan and photos against the originals.
+- Multiple PDFs with photos, possible extra documents and unclear groupings still need review. Standard mode keeps scans in review. For an eligible scan held in an earlier version, retry once with the same original using **Express PDF** or **Express merge**.
 
 <a id="thread"></a>
 **One invoice PDF and one attached email.** Keep both inside the original email and drop it once. Express puts the invoice first, the attached conversation second and the covering email last. If standard import or an older version held the message, turn on **Express merge** and drop the same original again. You can also use **Express PDF** if shown.
@@ -125,9 +133,10 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 <a id="zh-outlook"></a>
 ### 从 Outlook 拖入邮件
 
-1. 解锁 Scanner，把 Outlook 邮件拖到工作区任意位置。浏览器收到邮件文件或完整 RFC 822 原文时可直接处理。若只收到链接，请将邮件另存为 `.eml` 或 `.msg` 再拖入，或点 **Choose emails**。Scanner 不跟随快捷方式，也不会连接邮箱取信。
-2. 每批最多 50 封，每封最多 32 MiB。支持的 Unicode MSG 须含纯文本或 HTML 正文，附件须保存在文件内。若只有 RTF 正文，请导出带可读正文的 EML。若只有云端链接，请取得完整附件。更改扩展名无法转换格式。
-3. 请保留当初导入的原始文件。同一封邮件导出为 EML 和 MSG 后，文件内容不同，可能计为两封。以上功能适用于外网及单文件 Scanner。本机和内网团队版仍只导入 EML。
+1. 解锁 Scanner，把 Outlook 邮件拖到工作区任意位置。浏览器须提供邮件文件或完整 RFC 822 原文。部分延迟到达或缺少扩展名的邮件文件也可导入。
+2. 若只收到链接或没收到文件，将原邮件另存为 `.eml` 或 `.msg`，再拖入或点 **Choose emails**。也可在文件资源管理器或 Finder 中复制该文件，在 Scanner 输入框以外的位置点击，再按 **Ctrl+V** 或 **Command+V**。浏览器须提供文件本身，复制文字或链接无效。Scanner 不跟随快捷方式，也不会连接邮箱取信。
+3. 每批最多 50 封，每封最多 32 MiB。支持的 Unicode MSG 须含纯文本或 HTML 正文，附件须保存在文件内。若只有 RTF 正文，请导出带可读正文的 EML。若只有云端链接，请取得完整附件。更改扩展名无法转换格式。
+4. 请保留当初导入的原始文件。同一封邮件导出为 EML 和 MSG 后，文件内容不同，可能计为两封。以上功能适用于外网及单文件 Scanner。本机和内网团队版仍只导入 EML。
 
 <a id="zh-compact"></a>
 ### 紧凑排版
@@ -142,6 +151,13 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 1. 使用原来的浏览器配置和 `.scanner` 文件打开外网 Scanner 网页版或单文件离线版。请继续使用原工作区，先开启 **Express merge（极速合并）**。
 2. 拖入原始邮件文件。若发票已在待复核列表且尚无 PDF，即使旧版已试过极速合并，仍可重新拖入完全相同的原邮件。也可点对应记录旁的 **Express PDF（极速出件）**，按提示选择原件。成功后更新原记录，待复核数相应减少。已有 PDF 时直接下载原副本。
 3. 在 **Email history（邮件记录）** 点 **Download PDF（下载 PDF）**，无需进入复核或勾选确认。若有多张发票，请按编号分别下载。每张可明确区分的发票各生成一份 PDF，依次包含发票、已匹配的附页和邮件正文。
+
+<a id="zh-photos"></a>
+**一份发票 PDF 和多张照片。** 开启 **Express merge（极速合并）**，拖入原邮件一次。即使照片排在附件列表最前面，成品也会先放发票，再按原附件顺序每页放一张照片，最后附邮件正文。可用 **Invoice**、**Supporting photos** 和 **Source email** 三个书签逐项核对。符合条件的内嵌签名小图保留在邮件中。
+
+- 邮件应含一份可明确识别的发票 PDF 和独立的照片附件，例如 JPEG 或 PNG。Scanner 会检查文件名是否符合相机命名习惯，或文件名、主题、本次来信是否提到照片。
+- 对于单页扫描件，邮件主题、PDF 文件名或本次来信须明确指出所附文件是发票。极速合并跳过 OCR，请对照原件检查扫描件和照片。
+- 照片配有多份 PDF、疑似另有单据或归属不明时仍需复核。常规模式下扫描件仍会进入复核。旧版暂缓的扫描件若符合条件，可用同一原件通过 **Express PDF（极速出件）** 或 **Express merge（极速合并）** 重试一次。
 
 <a id="zh-thread"></a>
 **一份发票 PDF 和一封邮件作为附件。** 保留两个附件，直接拖入外层原邮件一次。成品依次包含发票、随附邮件中的对话和外层邮件正文。若常规导入或旧版将该邮件暂缓，开启 **Express merge（极速合并）** 后重拖同一原件。若记录旁显示 **Express PDF（极速出件）**，也可直接点击。

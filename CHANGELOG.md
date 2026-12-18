@@ -2,6 +2,13 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.14.1] - 2026-12-17
+
+### Invoices with photos and Outlook file transfers / 发票与照片合并及 Outlook 文件导入
+
+- [#39](https://github.com/zeyongj/AP-AutoDownload/issues/39) In Scanner, **Express merge** places one eligible invoice PDF first, then one photo per page in attachment order, then the email. Retry an eligible older scan with **Express PDF** or import the same original again with Express on. A successful retry updates the original row. Scanner **极速合并**支持先放一份符合条件的发票 PDF，再按附件顺序每页放一张照片，最后附邮件正文。旧版暂缓的扫描件若符合条件，可点**极速出件**，或开启极速合并后重新导入同一原件。成功后沿用原记录。
+- [#40](https://github.com/zeyongj/AP-AutoDownload/issues/40) Scanner handles more Outlook drops, including files that arrive late or lack an extension. You can also paste email files. If the browser only receives a link, save the original as EML or MSG first. Scanner 支持更多 Outlook 拖拽方式，包括延迟到达和缺少扩展名的邮件文件。也可粘贴邮件文件。若浏览器只收到链接，请先将原邮件另存为 EML 或 MSG。
+
 ## [0.14.0] - 2026-12-17
 
 ### Compact PDFs and Outlook imports / 紧凑排版与 Outlook 导入
