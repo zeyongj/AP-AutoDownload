@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kGVO+mzMkgKLw6sCgJUpCT/6MnpKmYe30fXCt+Kcntg='; connect-src https://auto-download-counts.zeyongj.chatgpt.site/api/totals; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ftLt4HdKcab7jpK3sX/2mWJgQIrc7K8wUQlbj1IDomU='; connect-src https://auto-download-counts.zeyongj.chatgpt.site/api/totals; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -192,13 +192,99 @@ footer svg{color:var(--ok);width:17px;height:17px}
   .brand{font-size:16px}
   .brand svg{height:26px;width:26px;padding:4px}
 }
+
+.team,#legacy{margin-top:18px}
+.teamHead,.dialogActions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#enabledCount{font-size:14px;color:#375575;font-weight:600}
+#teamHelp,#legacyTime,#accessFeedback{font-size:14px}
+#team table{border-collapse:collapse;width:100%;margin-top:18px;font-size:14px;line-height:1.4;text-align:left}
+#team th,#team td{padding:9px 10px}
+#team thead{background:#f2f6fc;color:#385472}
+#team thead th{font-weight:600;padding-block:11px}
+#team thead th:first-child{border-radius:8px 0 0 8px;padding-left:14px}
+#team thead th:last-child{border-radius:0 8px 8px 0}
+#team tr[data-seat]+tr+tr{border-top:1px solid #e7edf6}
+#team tbody th{padding-left:4px}
+#team td:nth-child(n+2):nth-child(-n+5),#team th:nth-child(n+2):nth-child(-n+5),#team tr[data-seat] :is(th,td):last-child,#team thead th:last-child{text-align:right}
+#team th:nth-child(6),#team td:nth-child(6){padding-left:4%}
+#team td:nth-child(2){width:14%;min-width:100px}
+.seatName{min-height:40px;padding:7px 8px;gap:6px;white-space:nowrap;color:var(--blue);background:none;border-color:transparent}
+.seatName svg{width:16px;height:16px}
+.seatName[aria-expanded="true"] svg{transform:rotate(90deg)}
+.seatName[aria-expanded="true"]{background:var(--soft)}
+.seatName:disabled{color:var(--ink);opacity:1}
+.seatName:disabled svg{visibility:hidden}
+.volume{display:flex;align-items:center;flex-wrap:wrap-reverse;justify-content:end;gap:4px 10px}
+.volume progress{flex:1;min-width:36px;width:100%;max-width:92px;appearance:none;height:7px;border:none;overflow:hidden;border-radius:6px;color:#3575e5;background:#e8eef8}
+progress::-webkit-progress-bar{background:#e8eef8}
+progress::-webkit-progress-value{background:#3575e5;border-radius:6px}
+progress::-moz-progress-bar{background:#3575e5;border-radius:6px}
+#team .value{font-size:15px;font-weight:600}
+#team .attention{color:var(--amber)}
+#team time{color:var(--muted);font-weight:500}
+.access{display:inline-block;padding:4px 9px;border-radius:6px;font-size:14px;font-weight:600;color:var(--ok);background:#e2f5ef}
+[data-enabled="false"] .access{color:#9d3228;background:#ffede8}
+.seatAction{font-size:14px;min-height:38px;padding:7px 13px}
+[data-enabled="true"] .seatAction:hover:enabled{color:#a02922;background:#fff3f2;border-color:#eba6a1}
+[data-enabled="false"] .seatAction{color:var(--blue);border-color:#aec5eb}
+#team .detailRow td{padding:0 0 12px}
+.detailGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:36px;padding:10px 18px;background:#f5f8fd;border-radius:10px}
+.detailGrid>div{min-height:40px}
+.detailGrid>div:nth-child(-n+3){border-top:none}
+#accessFeedback:empty{display:none}
+#accessFeedback{margin-top:12px;padding:10px 12px;border-radius:8px;color:#224575;background:#edf4ff}
+#legacy{padding:18px 24px}
+#legacy summary{font-weight:650;cursor:pointer}
+#legacy summary span+span{font-size:14px;font-weight:400;color:var(--muted);margin-left:10px}
+#legacy .detailGrid{margin-top:14px}
+#legacy .detailGrid:empty{display:none}
+dialog{max-width:min(460px,90vw);border:0;padding:28px;color:var(--ink);border-radius:18px;box-shadow:0 12px 40px #14264333}
+dialog::backdrop{background:#091f3d80}
+#confirmCopy{line-height:1.55;margin:12px 0 24px;font-size:16px}
+.dialogActions{justify-content:end}
+.danger{background:#b5322a;border-color:#b5322a;color:white}
+.danger:hover:enabled{background:#97231c;border-color:#97231c}
+@media (max-width:1120px) {
+  .team{padding:20px}
+  #team th,#team td{padding:9px 6px}
+  #team th:nth-child(6),#team td:nth-child(6){padding-left:2%}
+  .detailGrid{column-gap:22px}
+}
+@media (max-width:980px) {
+  #team table,#team tbody,#team tr,#team td,#team th{display:block}
+  #team tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  #team thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #team tr[data-seat]{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:12px}
+  #team tr[data-seat] :is(th,td):nth-child(n){padding:0;min-width:0;width:auto;text-align:left}
+  #team tr[data-seat] td:nth-child(n+2):nth-child(-n+6):before{display:block;content:attr(data-heading);font-size:14px;color:var(--muted)}
+  #team tr[data-seat] td:nth-child(7){grid-area:1/2;text-align:right}
+  #team tr[data-seat] td:nth-child(8){grid-area:4/2;text-align:right}
+  #team tr[data-seat] td:nth-child(6){grid-area:4/1}
+  .seatName{padding-inline:1px 5px;gap:2px}
+  .volume{justify-content:start;gap:6px}
+  .volume progress{order:1}
+  #team .value{font-size:16px}
+  .detailRow{grid-column:1/-1}
+  #team tbody:has(.detailRow:not([hidden])){grid-template-columns:1fr}
+  .detailGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .detailGrid>div:nth-child(3){border-top:1px solid #ebf0f7}
+}
+@media (max-width:690px) {
+  #team tbody,.detailGrid{grid-template-columns:1fr}
+  .detailGrid>div:nth-child(2){border-top:1px solid #ebf0f7}
+  .team{padding:16px}
+  #team tr[data-seat]{padding:10px;gap:10px}
+  #legacy{padding:14px 16px}
+  #legacy summary span+span{display:block;margin:4px 0 0}
+  #team .volume progress{min-width:24px}
+}
 </style>
 </head>
 <body>
 <header>
   <div class="bar">
     <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M4 14v4q0 2 2 2h12q2 0 2-2v-4"/></svg>Auto Download</div>
-    <span class="version">Supervisor &nbsp;·&nbsp; v0.14.1</span>
+    <span class="version">Supervisor &nbsp;·&nbsp; v0.15.0</span>
     <div class="spacer"></div>
     <button id="lang">中文</button>
     <button id="lock" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span data-zh="锁定">Lock</span></button>
@@ -209,7 +295,7 @@ footer svg{color:var(--ok);width:17px;height:17px}
     <div class="intro">
       <p class="kicker" data-zh="应付账款  /  主管视图">Accounts payable &nbsp;/&nbsp; Supervisor</p>
       <h1 data-zh="主管仪表盘">Supervisor dashboard</h1>
-      <p data-zh="查看扫描员导入的邮件数量、生成的 PDF 数量和待处理事项。页面会自动更新。">Track the scanner’s email volume, PDF output and open reviews as the totals change.</p>
+      <p data-zh="查看扫描员的邮件、PDF 和待处理事项统计。通过管理凭证还可逐个撤销或恢复访问权限。">Track emails, PDFs and open reviews. With an owner file you can also manage each scanner’s access.</p>
       <ul>
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5M12 7v5l3 2"/></svg><span data-zh="每 10 秒自动检查一次最新统计。">Checks for new totals every 10 seconds.</span></li>
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 6 5 9 8 11 3-2 8-5 8-11V5ZM8.5 12l2.5 2.5L16 9"/></svg><span data-zh="邮件、附件和个人资料保留在扫描员电脑上。">Emails, attachments and personal details stay with the scanner.</span></li>
@@ -217,8 +303,8 @@ footer svg{color:var(--ok);width:17px;height:17px}
     </div>
     <div class="panel login">
       <div class="key" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v1"/></svg></div>
-      <h2 data-zh="打开只读仪表盘">Open your read-only dashboard</h2>
-      <p data-zh="选择单独签发的 .supervisor 文件。请将此文件保密。">Select the private .supervisor file issued to you. Keep this file confidential.</p>
+      <h2 data-zh="打开仪表盘">Open your dashboard</h2>
+      <p data-zh="选择专属 .supervisor 文件。原有凭证仍可只读查看旧工作区。请勿分享凭证。">Choose your private .supervisor file. Original files retain read-only access to the legacy workspace.</p>
       <input type="file" id="credential" accept=".supervisor" hidden>
       <button id="unlock" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v1M3 18l2-7h17l-2 7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><span data-zh="选择 .supervisor 文件">Choose .supervisor file</span></button>
       <div id="loginStatus" role="status"></div>
@@ -230,7 +316,7 @@ footer svg{color:var(--ok);width:17px;height:17px}
     <div class="top">
       <div>
         <h1 tabindex="-1" id="dashboardTitle" data-zh="主管仪表盘">Supervisor dashboard</h1>
-        <p data-zh="单个扫描员工作区的累计统计 · 只读">Cumulative totals for one scanner workspace · Read only</p>
+        <p id="scope"></p>
       </div>
       <div class="actions">
         <button id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 9a8 8 0 0 0-14-3L3 9m0-6v6h6m-5 6a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/></svg><span data-zh="刷新">Refresh</span></button>
@@ -239,7 +325,7 @@ footer svg{color:var(--ok);width:17px;height:17px}
     </div>
     <div class="sync">
       <div id="syncStatus" role="status"><span class="dot"></span><span id="statusLabel"></span></div>
-      <div><span data-zh="上次同步">Last sync</span><time id="updatedAt"></time></div>
+      <div><span id="lastLabel"></span><time id="updatedAt"></time></div>
       <div><span data-zh="上次成功检查">Last successful check</span><time id="checkedAt"></time></div>
     </div>
     <p id="notice" role="status" hidden></p>
@@ -251,7 +337,7 @@ footer svg{color:var(--ok);width:17px;height:17px}
     <div id="totals" hidden>
       <div id="metrics">
         <div class="panel metric">
-          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span data-zh="去重邮件">Unique emails</span></h2>
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span id="emailLabel"></span></h2>
           <strong data-metric="unique_emails"></strong>
           <small><span data-zh="重复跳过">Duplicates skipped</span> · <b data-metric="duplicates_skipped"></b></small>
         </div>
@@ -276,6 +362,42 @@ footer svg{color:var(--ok);width:17px;height:17px}
           <small data-zh="包含重复请求">Includes repeat requests</small>
         </div>
       </div>
+      <section class="panel team" id="team" aria-labelledby="teamTitle" hidden>
+        <div class="teamHead">
+          <h2 id="teamTitle" data-zh="各扫描员工作量">Work by scanner</h2>
+          <span id="enabledCount"></span>
+        </div>
+        <p id="teamHelp" data-zh="点击工作区名称可查看全部指标。每个工作区单独去重，撤销访问后仍保留历史统计。">Select a workspace for all metrics. Each workspace counts unique emails separately. Revoked workspaces keep their totals.</p>
+        <table aria-labelledby="teamTitle" aria-describedby="teamHelp">
+          <thead><tr>
+            <th scope="col" data-zh="工作区">Workspace</th>
+            <th scope="col" data-zh="邮件">Emails</th>
+            <th scope="col" data-zh="生成 PDF">PDFs</th>
+            <th scope="col" data-zh="待处理">Needs attention</th>
+            <th scope="col" data-zh="下载请求">Downloads</th>
+            <th scope="col" data-zh="上次更新">Last update</th>
+            <th scope="col" data-zh="访问权限">Access</th>
+            <th scope="col" data-zh="操作">Action</th>
+          </tr></thead>
+          <tbody id="seatRows"></tbody>
+        </table>
+        <p id="accessFeedback" role="status"></p>
+      </section>
+      <template id="seatTemplate">
+        <tr>
+          <th scope="row">
+            <button class="seatName" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span></span></button>
+          </th>
+          <td><div class="volume"><span class="value"></span><progress aria-hidden="true"></progress></div></td>
+          <td><span class="value"></span></td>
+          <td><span class="value"></span></td>
+          <td><span class="value"></span></td>
+          <td><time></time></td>
+          <td><span class="access"></span></td>
+          <td><button class="seatAction"></button></td>
+        </tr>
+        <tr class="detailRow" hidden><td colspan="8"><dl class="detailGrid"></dl></td></tr>
+      </template>
       <div class="breakdown">
         <section class="panel">
           <h2 data-zh="邮件处理结果">Email outcomes</h2>
@@ -305,18 +427,31 @@ footer svg{color:var(--ok);width:17px;height:17px}
           <p class="note" data-zh="极速发票计入未核验副本。报销类申请原有复核项仍保留。生成副本不代表批准付款。">Express invoices count as unverified copies. Earlier claim reviews stay open. No copy authorizes payment.</p>
         </section>
       </div>
+      <details class="panel" id="legacy" hidden>
+        <summary><span data-zh="旧工作区">Legacy workspace</span> <span data-zh="不计入团队统计">Excluded from team totals</span></summary>
+        <p id="legacyTime"></p>
+        <dl class="detailGrid"></dl>
+      </details>
       <p class="caption" data-zh="汇总 CSV 包含累计数据。请使用最新一份，避免重复累加。">Use the latest CSV for reporting. Adding snapshots together would count the same work twice.</p>
     </div>
   </section>
   <footer>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 6 5 9 8 11 3-2 8-5 8-11V5ZM8.5 12l2.5 2.5L16 9"/></svg>
-    <span data-zh="只读统计 · 不含邮件内容、个人资料或金额">Read-only totals · No email content, personal details or amounts</span>
+    <span data-zh="只同步统计数据 · 不含邮件内容、个人资料或金额">Totals only · No email content, personal details or amounts</span>
     <span class="timeout" data-zh="空闲 20 分钟后锁定">Locks after 20 minutes of inactivity</span>
   </footer>
 </main>
-<script>(()=>{var N="https://auto-download-counts.zeyongj.chatgpt.site/api/totals",U=()=>!!(N&&location.protocol==="https:"),x=e=>new TextEncoder().encode(e),y=Object.freeze(["unique_emails","emails_with_pdf","classified_only","needs_review","prior_review_open","processing_errors","linked_resends","duplicates_skipped","pdfs_created","pages","express_unverified","downloads_requested"]);function z(e){let t={};for(let o of y){let r=e[o];if(!Number.isSafeInteger(r)||r<0||r>2147483647)throw Error("Invalid counter");t[o]=r}return t}async function R(e,t){let o=await crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-256",salt:x("Auto Download pilot 1"),info:x("totals-"+t+"-v1")},e,256);return Array.from(new Uint8Array(o),r=>r.toString(16).padStart(2,"0")).join("")}async function P(e,t,o){let r={Authorization:"Bearer "+e};o&&(r["Content-Type"]="application/json");let c=await fetch(N,{method:o?"POST":"GET",body:o,headers:r,signal:t,mode:"cors",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",redirect:"error"});if(c.status!==200||!c.headers.get("content-type")?.includes("application/json"))throw Object.assign(Error("Sync failed"),{status:c.status});let i=await c.json();if(i.updatedAt!==null&&(!Number.isSafeInteger(i.updatedAt)||i.updatedAt<=0))throw Error("Invalid timestamp");return i}async function O(e,t){if(!U()||e.size>512)throw Error("Unavailable");let o=await e.arrayBuffer(),r=JSON.parse(new TextDecoder().decode(o));if(r.format!=="Auto Download Supervisor 1"||!/^[0-9a-f]{64}$/.test(r.secret))throw Error("Invalid file");let c=await crypto.subtle.importKey("raw",o,"HKDF",!1,["deriveBits"]),i=await R(c,"read"),u,a=!1,p;function b(){a=!0,clearInterval(p),u?.abort(),i="",window.removeEventListener("online",g),document.removeEventListener("visibilitychange",g)}function g(){document.hidden||C()}async function C(I=!1){if(a||u)return;u=new AbortController;let j=setTimeout(()=>u?.abort(),8500);I||t({status:"refreshing"});try{let f=await P(i,u.signal);if(a)return;let S=f.counts===null?null:z(f.counts);if(!!S!=!!f.updatedAt)throw Error("Inconsistent relay state");t({status:S?"current":"waiting",counts:S,checkedAt:Date.now(),updatedAt:f.updatedAt})}catch(f){if(a)return;if(I)throw b(),f;[401,403].includes(f.status)?(b(),t({status:"denied"})):t({status:"offline"})}finally{clearTimeout(j),u=null}}return await C(!0),p=setInterval(g,1e4),window.addEventListener("online",g),document.addEventListener("visibilitychange",g),{refresh:()=>C(),close:b}}var n=e=>document.getElementById(e),F=Array.from(document.querySelectorAll("[data-zh]"),e=>[e,e.textContent]),H=Array.from(document.querySelectorAll("[data-outcome]")),l=(e,t)=>w?t:e,M=20*6e4,w=!1,d,s,m,L,h=0;function v(){document.documentElement.lang=w?"zh-CN":"en",document.title=l("Auto Download \xB7 Supervisor","Auto Download \xB7 \u4E3B\u7BA1");for(let[e,t]of F)e.textContent=l(t,e.dataset.zh);n("lang").textContent=l("\u4E2D\u6587","English"),n("lang").setAttribute("aria-label",l("Switch to Chinese","\u5207\u6362\u81F3\u82F1\u6587")),n("loginStatus").textContent=m?l(...m):"",d&&T()}function K(e){let t={};for(let o of y){let r=e?.[o];if(!Number.isSafeInteger(r)||r<0||r>2147483647)return null;t[o]=r}return t}function W(e){let t={...e,needs_attention:e.needs_review+e.prior_review_open+e.processing_errors};for(let i of document.querySelectorAll("[data-metric]")){let u=t[i.dataset.metric];i.textContent=u.toLocaleString(document.documentElement.lang),i.classList.toggle("long",i.textContent.length>7)}let o=new Intl.NumberFormat(document.documentElement.lang,{style:"percent",maximumFractionDigits:1}),r=[],c=0;for(let i of H){let u=e.unique_emails?e[i.dataset.outcome]/e.unique_emails:0;if(i.querySelector(".share").textContent=e.unique_emails?o.format(u):"\u2014",!u)continue;let a=document.createElementNS("http://www.w3.org/2000/svg","circle"),p=u*100;a.dataset.outcome=i.dataset.outcome,a.setAttribute("cx",50),a.setAttribute("cy",50),a.setAttribute("r",42),a.setAttribute("pathLength",100),a.setAttribute("stroke-dasharray",p+" "+(100-p)),a.setAttribute("stroke-dashoffset",-c),r.push(a),c+=p}n("segments").replaceChildren(...r)}var _=e=>Number.isSafeInteger(e)&&e>0&&e<864e13;function A(e,t){let o=n(e);if(!_(t)){o.textContent="\u2014",o.removeAttribute("datetime");return}let r=new Date(t);o.dateTime=r.toISOString(),o.textContent=r.toLocaleString(l("en-CA","zh-CN"),{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:!1})}function E(){return s.checkedAt&&Date.now()-s.checkedAt>45e3}function q(){let{status:e,checkedAt:t,updatedAt:o,counts:r}=s,c=e==="offline"?"offline":E()?"stale":e,i={current:l("Auto-refresh \xB7 10s","\u6BCF 10 \u79D2\u5237\u65B0"),waiting:l("Waiting for totals","\u7B49\u5F85\u9996\u6B21\u540C\u6B65"),refreshing:l("Checking\u2026","\u68C0\u67E5\u4E2D\u2026"),offline:l("Connection lost","\u8FDE\u63A5\u4E2D\u65AD"),stale:l("Check overdue","\u68C0\u67E5\u5DF2\u8D85\u65F6")}[c];n("syncStatus").dataset.status=c,n("statusLabel").textContent=i,A("checkedAt",t),A("updatedAt",o);let u=n("notice"),a=c==="offline"||c==="stale";u.hidden=!r||!a,u.textContent=u.hidden?"":l("Showing the last available totals. Recent changes may be missing. Check your connection and refresh.","\u5F53\u524D\u663E\u793A\u4E0A\u6B21\u6210\u529F\u83B7\u53D6\u7684\u7EDF\u8BA1\uFF0C\u53EF\u80FD\u7F3A\u5C11\u6700\u65B0\u53D8\u52A8\u3002\u8BF7\u68C0\u67E5\u7F51\u7EDC\u5E76\u5237\u65B0\u3002"),n("refresh").disabled=e==="refreshing",n("export").disabled=!r||a,r||(n("emptyHeading").textContent=a?l("Totals unavailable","\u6682\u65F6\u65E0\u6CD5\u83B7\u53D6\u7EDF\u8BA1"):c==="refreshing"?l("Checking for updates\u2026","\u6B63\u5728\u68C0\u67E5\u66F4\u65B0\u2026"):l("Waiting for the first update","\u7B49\u5F85\u9996\u6B21\u540C\u6B65"),n("emptyCopy").textContent=a?l("Check your connection and select Refresh to try again.","\u8BF7\u68C0\u67E5\u7F51\u7EDC\uFF0C\u70B9\u51FB\u201C\u5237\u65B0\u201D\u91CD\u8BD5\u3002"):l("Totals will appear here when the scanner shares the first update.","\u626B\u63CF\u5458\u9996\u6B21\u540C\u6B65\u540E\uFF0C\u7EDF\u8BA1\u5C06\u663E\u793A\u5728\u6B64\u5904\u3002"))}function T(){q(),n("empty").hidden=!!s.counts,n("totals").hidden=!s.counts,s.counts&&W(s.counts)}function k(e){++h;let t=d;d=null,s=null,t?.close(),n("workspace").hidden=!0,n("lock").hidden=!0,n("gate").hidden=!1,n("unlock").disabled=!1,n("credential").value="",n("loginStatus").classList.remove("working"),n("segments").replaceChildren();for(let o of document.querySelectorAll("[data-metric], .share"))o.textContent="";A("checkedAt",null),A("updatedAt",null),m=e,w=!1,v(),n("unlock").focus()}function B(e){if(e.status==="denied"){k(["Access denied. Choose the current .supervisor file.","\u8BBF\u95EE\u88AB\u62D2\u7EDD\u3002\u8BF7\u4F7F\u7528\u5F53\u524D\u6709\u6548\u7684 .supervisor \u6587\u4EF6\u3002"]);return}if(e.status==="waiting")s={status:"waiting",counts:null,updatedAt:null,checkedAt:e.checkedAt};else if(e.status==="refreshing"||e.status==="offline")s={...s,status:e.status};else{let t=K(e.counts);e.status==="current"&&t&&_(e.updatedAt)&&_(e.checkedAt)?s={status:"current",counts:t,updatedAt:e.updatedAt,checkedAt:e.checkedAt}:s={...s,status:"offline"}}d&&T()}n("lang").onclick=()=>{w=!w,v()};n("lock").onclick=()=>k();n("unlock").onclick=()=>n("credential").click();n("credential").onchange=async e=>{let t=e.target.files[0];if(e.target.value="",!t||d||n("unlock").disabled)return;let o=++h;n("unlock").disabled=!0,n("loginStatus").classList.add("working"),m=["Checking access\u2026","\u6B63\u5728\u9A8C\u8BC1\u8BBF\u95EE\u6743\u9650\u2026"],v(),s={status:"refreshing",counts:null,checkedAt:null,updatedAt:null};try{if(!t.name.toLowerCase().endsWith(".supervisor"))throw Error();let r=await O(t,c=>{o===h&&B(c)});if(o!==h){r.close();return}d=r,L=Date.now(),m=null,n("gate").hidden=!0,n("workspace").hidden=!1,n("lock").hidden=!1,T(),n("dashboardTitle").focus()}catch{if(o!==h)return;m=["Unable to open the dashboard. Check the .supervisor file and your connection.","\u65E0\u6CD5\u6253\u5F00\u4EEA\u8868\u76D8\uFF0C\u8BF7\u68C0\u67E5 .supervisor \u6587\u4EF6\u53CA\u7F51\u7EDC\u8FDE\u63A5\u3002"],n("unlock").disabled=!1,n("loginStatus").classList.remove("working"),v()}};n("refresh").onclick=async()=>{if(!d)return;let e=h;try{await d.refresh()}catch{e===h&&B({status:"offline"})}};n("export").onclick=()=>{if(!d||!s.counts||s.status==="offline"||E())return;let e=["Auto Download v0.14.1,Supervisor","Last sync UTC,"+new Date(s.updatedAt).toISOString(),"Last successful check UTC,"+new Date(s.checkedAt).toISOString(),"Metric,Count",...y.map(r=>r+","+s.counts[r])],t=URL.createObjectURL(new Blob(["\uFEFF"+e.join(`\r
+<dialog id="confirmAccess" aria-labelledby="confirmTitle" aria-describedby="confirmCopy">
+  <h2 id="confirmTitle"></h2>
+  <p id="confirmCopy"></p>
+  <div class="dialogActions">
+    <button id="cancel" autofocus data-zh="取消">Cancel</button>
+    <button id="confirm"></button>
+  </div>
+</dialog>
+<script>(()=>{var Q="https://auto-download-counts.zeyongj.chatgpt.site/api/totals",le=()=>!!(Q&&location.protocol==="https:"),V=e=>new TextEncoder().encode(e),k=Object.freeze(["unique_emails","emails_with_pdf","classified_only","needs_review","prior_review_open","processing_errors","linked_resends","duplicates_skipped","pdfs_created","pages","express_unverified","downloads_requested"]);function K(e){let t={};for(let o of k){let s=e[o];if(!Number.isSafeInteger(s)||s<0||s>2147483647)throw Error("Invalid counter");t[o]=s}return t}async function ue(e,t){let o=await crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-256",salt:V("Auto Download pilot 1"),info:V("totals-"+t+"-v1")},e,256);return Array.from(new Uint8Array(o),s=>s.toString(16).padStart(2,"0")).join("")}async function de(e,t,o){let s={Authorization:"Bearer "+e};o&&(s["Content-Type"]="application/json");let a=await fetch(Q,{method:o?"POST":"GET",body:o,headers:s,signal:t,mode:"cors",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",redirect:"error"});if(a.status!==200||!a.headers.get("content-type")?.includes("application/json"))throw Object.assign(Error("Sync failed"),{status:a.status});let r=await a.json();if(r.updatedAt!==null&&(!Number.isSafeInteger(r.updatedAt)||r.updatedAt<=0))throw Error("Invalid timestamp");return r}async function X(e,t){if(!le()||e.size>512)throw Error("Unavailable");let o=await e.arrayBuffer(),s=JSON.parse(new TextDecoder().decode(o));if(s.format!=="Auto Download Supervisor 1"||!/^[0-9a-f]{64}$/.test(s.secret))throw Error("Invalid file");let a=await crypto.subtle.importKey("raw",o,"HKDF",!1,["deriveBits"]),r=await ue(a,"read"),l,i=!1,d;function f(){i=!0,clearInterval(d),l?.abort(),r="",window.removeEventListener("online",w),document.removeEventListener("visibilitychange",w)}function w(){document.hidden||A()}async function A(S=!1){if(i||l)return;l=new AbortController;let E=setTimeout(()=>l?.abort(),8500);S||t({status:"refreshing"});try{let h=await de(r,l.signal);if(i)return;let v=h.counts===null?null:K(h.counts);if(!!v!=!!h.updatedAt)throw Error("Inconsistent relay state");t({status:v?"current":"waiting",counts:v,checkedAt:Date.now(),updatedAt:h.updatedAt})}catch(h){if(i)return;if(S)throw f(),h;[401,403].includes(h.status)?(f(),t({status:"denied"})):t({status:"offline"})}finally{clearTimeout(E),l=null}}return await A(!0),d=setInterval(w,1e4),window.addEventListener("online",w),document.addEventListener("visibilitychange",w),{refresh:()=>A(),close:f}}var Y="https://auto-download-counts.zeyongj.chatgpt.site/api/totals",Z=e=>new TextEncoder().encode(e),C=e=>{if(!e)throw Error("Invalid dashboard data")},te=e=>Number.isInteger(e)&&e>=1&&e<=4,ne=e=>Number.isSafeInteger(e)&&e>=0;function ee({counts:e,updatedAt:t}){return e===null&&t===null?{counts:null,updatedAt:null}:(C(Number.isSafeInteger(t)&&t>0&&t<864e13),{counts:K(e),updatedAt:t})}function fe(e){C(Array.isArray(e.seats)&&e.seats.length===4);let t=e.seats.map(a=>{let{id:r,enabled:l,version:i}=a;return C(te(r)&&typeof l=="boolean"&&ne(i)),{id:r,enabled:l,version:i,...ee(a)}}).sort((a,r)=>a.id-r.id);C(t.every((a,r)=>a.id===r+1));let o=Object.fromEntries(k.map(a=>[a,t.reduce((r,l)=>r+(l.counts?.[a]??0),0)])),s=Math.max(...t.map(a=>a.updatedAt??0))||null;return{seats:t,counts:o,updatedAt:s,legacy:ee(e.legacy)}}var F=e=>e===4?"General":"Scanner "+e;function oe({seats:e,counts:t,updatedAt:o,checkedAt:s,legacy:a}){function r(l,i,d){return[l,i,d.updatedAt?new Date(d.updatedAt).toISOString():"",...k.map(f=>d.counts?.[f]??"")].join(",")}return["Auto Download v0.15.0,Supervisor","Last successful check UTC,"+new Date(s).toISOString(),["Workspace","Access","Last update UTC",...k].join(","),...e.map(l=>r(F(l.id),l.enabled?"Enabled":"Revoked",l)),r("Team total","",{counts:t,updatedAt:o}),r("Legacy (excluded)","",a)]}async function se(e,t){C(Y&&location.protocol==="https:"&&e.byteLength<=512);let o=JSON.parse(new TextDecoder().decode(e));C(o.format==="Auto Download Owner 1"&&/^[0-9a-f]{64}$/.test(o.secret));let s=await crypto.subtle.importKey("raw",e,"HKDF",!1,["deriveBits"]),a=await crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-256",salt:Z("Auto Download pilot 1"),info:Z("totals-owner-v1")},s,256),r=Array.from(new Uint8Array(a),p=>p.toString(16).padStart(2,"0")).join(""),l,i,d,f=!1,w=!1;function A(){f=!0,r="",l?.abort(),clearInterval(i),window.removeEventListener("online",b),document.removeEventListener("visibilitychange",b)}async function S(p){C(!f&&!l);let g=l=new AbortController,L=setTimeout(()=>g.abort(),8500);try{let O={Authorization:"Bearer "+r};p&&(O["Content-Type"]="application/json");let T=await fetch(Y,{method:p?"POST":"GET",headers:O,signal:g.signal,body:p?JSON.stringify(p):void 0,credentials:"omit",mode:"cors",cache:"no-store",referrerPolicy:"no-referrer",redirect:"error"});if(T.status!==200||!T.headers.get("content-type")?.includes("application/json"))throw Object.assign(Error("Request failed"),{status:T.status});return await T.json()}finally{clearTimeout(L),l=null}}function E(p){f||([401,403].includes(p.status)?(A(),t({status:"denied"})):t({status:"offline"}))}async function h(p){p||t({status:"refreshing"});try{let g=fe(await S());return f?!1:(t({...g,status:"current",checkedAt:Date.now()}),g)}catch(g){if(p)throw A(),g;return E(g),!1}}function v(){return f||w?Promise.resolve(!1):(d||(d=h(!1).finally(()=>{d=null})),d)}function b(){document.hidden||v()}async function ce({id:p,enabled:g,version:L}){C(!f&&!w&&te(p)&&typeof g=="boolean"&&ne(L)),w=!0;try{if(d&&!await d)return"unknown";let O=!1;try{let D=await S({id:p,enabled:g,version:L});C(D.id===p&&D.enabled===g&&D.version===L+1)}catch(D){if(D.status!==409)return E(D),"unknown";O=!0}if(f)return"unknown";let T=await h(!1);if(!T)return"unknown";let $=T.seats[p-1];return O||$.enabled!==g||$.version!==L+1?"conflict":"saved"}finally{w=!1}}return await h(!0),i=setInterval(b,1e4),window.addEventListener("online",b),document.addEventListener("visibilitychange",b),{refresh:v,close:A,changeSeat:ce}}var n=e=>document.getElementById(e),pe=Array.from(document.querySelectorAll("[data-zh]"),e=>[e,e.textContent]),he=Array.from(document.querySelectorAll("[data-outcome]")),c=(e,t)=>I?t:e,me=20*6e4,I=!1,m,u,N,J,_=0,z,x,y=!1,ae=e=>e.needs_review+e.prior_review_open+e.processing_errors,G=e=>e.toLocaleString(document.documentElement.lang),q=e=>c(F(e),e===4?"\u901A\u7528":"\u626B\u63CF\u5458 "+e);function R(){document.documentElement.lang=I?"zh-CN":"en",document.title=c("Auto Download \xB7 Supervisor","Auto Download \xB7 \u4E3B\u7BA1");for(let[e,t]of pe)e.textContent=c(t,e.dataset.zh);n("lang").textContent=c("\u4E2D\u6587","English"),n("lang").setAttribute("aria-label",c("Switch to Chinese","\u5207\u6362\u81F3\u82F1\u6587")),n("loginStatus").textContent=N?c(...N):"",m&&j()}function we(e){let t={};for(let o of k){let s=e?.[o];if(!Number.isSafeInteger(s)||s<0||s>2147483647)return null;t[o]=s}return t}function ge(e){let t={...e,needs_attention:ae(e)};for(let r of document.querySelectorAll("[data-metric]")){let l=t[r.dataset.metric];r.textContent=G(l),r.classList.toggle("long",r.textContent.length>7)}let o=new Intl.NumberFormat(document.documentElement.lang,{style:"percent",maximumFractionDigits:1}),s=[],a=0;for(let r of he){let l=e.unique_emails?e[r.dataset.outcome]/e.unique_emails:0;if(r.querySelector(".share").textContent=e.unique_emails?o.format(l):"\u2014",!l)continue;let i=document.createElementNS("http://www.w3.org/2000/svg","circle"),d=l*100;i.dataset.outcome=r.dataset.outcome,i.setAttribute("cx",50),i.setAttribute("cy",50),i.setAttribute("r",42),i.setAttribute("pathLength",100),i.setAttribute("stroke-dasharray",d+" "+(100-d)),i.setAttribute("stroke-dashoffset",-a),s.push(i),a+=d}n("segments").replaceChildren(...s)}var M=e=>Number.isSafeInteger(e)&&e>0&&e<864e13;function P(e,t){let o=typeof e=="string"?n(e):e;if(!M(t)){o.textContent="\u2014",o.removeAttribute("datetime");return}let s=new Date(t);o.dateTime=s.toISOString(),o.textContent=s.toLocaleString(c("en-CA","zh-CN"),{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:!1})}var ye={unique_emails:["Unique emails","\u53BB\u91CD\u90AE\u4EF6"],emails_with_pdf:["Emails with PDFs","\u5DF2\u751F\u6210 PDF \u7684\u90AE\u4EF6"],classified_only:["Classified only","\u4EC5\u5206\u7C7B"],needs_review:["Needs review","\u5F85\u590D\u6838"],prior_review_open:["Prior reviews still open","\u672A\u7ED3\u7684\u539F\u590D\u6838\u9879"],processing_errors:["Processing errors","\u5904\u7406\u9519\u8BEF"],linked_resends:["Linked resends","\u5DF2\u5173\u8054\u91CD\u53D1"],duplicates_skipped:["Duplicates skipped","\u91CD\u590D\u8DF3\u8FC7"],pdfs_created:["PDFs created","\u751F\u6210 PDF"],pages:["Total pages","\u603B\u9875\u6570"],express_unverified:["Express PDFs","\u6781\u901F PDF"],downloads_requested:["Download requests","\u4E0B\u8F7D\u8BF7\u6C42"]};function re(e,t){if(e.replaceChildren(),!!t)for(let o of k){let s=document.createElement("div"),a=document.createElement("dt"),r=document.createElement("dd");a.textContent=c(...ye[o]),r.textContent=G(t[o]),s.append(a,r),e.append(s)}}function ve(e){let t=n("seat"+e);if(t)return t;let o=n("seatTemplate").content.cloneNode(!0),s=o.firstElementChild,a=o.lastElementChild;s.id="seat"+e,s.dataset.seat=e,a.id="detail"+e;let r=s.querySelector(".seatName");return r.setAttribute("aria-controls",a.id),r.onclick=()=>{a.hidden=!a.hidden,r.setAttribute("aria-expanded",String(!a.hidden))},s.querySelector(".seatAction").onclick=()=>Ae(e),n("seatRows").append(o),s}function be(){let{seats:e,legacy:t,counts:o}=u,s=e.filter(r=>r.enabled).length;n("enabledCount").textContent=c(s+" of 4 enabled","\u5DF2\u542F\u7528 "+s+" / 4");let a=n("team").querySelectorAll("thead th");for(let{id:r,enabled:l,counts:i,updatedAt:d}of e){let f=ve(r);f.dataset.enabled=String(l);let w=f.querySelector(".seatName");w.querySelector("span").textContent=q(r),w.disabled=!i,Array.from(f.cells).forEach((v,b)=>{v.dataset.heading=a[b].textContent});let A=i&&[i.unique_emails,i.pdfs_created,ae(i),i.downloads_requested];f.querySelectorAll(".value").forEach((v,b)=>{v.textContent=i?G(A[b]):"\u2014",v.classList.toggle("attention",b===2&&!!A?.[b])});let S=f.querySelector("progress");S.max=o.unique_emails||1,S.value=i?.unique_emails||0;let E=f.querySelector("time");P(E,d),d||(E.textContent=c("No report yet","\u6682\u65E0\u8BB0\u5F55")),f.querySelector(".access").textContent=l?c("Enabled","\u5DF2\u542F\u7528"):c("Revoked","\u5DF2\u64A4\u9500");let h=f.querySelector(".seatAction");h.textContent=l?c("Revoke","\u64A4\u9500"):c("Restore","\u6062\u590D"),h.setAttribute("aria-label",h.textContent+" \xB7 "+q(r)),re(n("detail"+r).querySelector("dl"),i)}n("legacyTime").textContent=t.updatedAt?c("Last update \xB7 ","\u4E0A\u6B21\u66F4\u65B0 \xB7 ")+new Date(t.updatedAt).toLocaleString(document.documentElement.lang):c("No reports received.","\u5C1A\u672A\u6536\u5230\u7EDF\u8BA1\u3002"),re(n("legacy").querySelector("dl"),t.counts),n("accessFeedback").textContent=x?c(...x):""}function Ae(e){if(!m?.changeSeat||y||B()||u.status==="offline")return;let t=u.seats[e-1],o=t.enabled;z={id:e,enabled:!o,version:t.version},n("confirmTitle").textContent=o?c("Revoke access for "+q(e)+"?","\u64A4\u9500"+q(e)+"\u7684\u6743\u9650\uFF1F"):c("Restore access for "+q(e)+"?","\u6062\u590D"+q(e)+"\u7684\u6743\u9650\uFF1F"),n("confirmCopy").textContent=o?c("This blocks new sign-ins and reporting for this workspace. Open sessions lock at their next access check. Existing totals, downloaded files and other scanners stay unchanged.","\u8BE5\u5DE5\u4F5C\u533A\u5C06\u65E0\u6CD5\u767B\u5F55\u6216\u4E0A\u62A5\u7EDF\u8BA1\uFF0C\u5DF2\u6253\u5F00\u7684\u4F1A\u8BDD\u5C06\u5728\u4E0B\u4E00\u6B21\u6743\u9650\u68C0\u67E5\u65F6\u9501\u5B9A\u3002\u5DF2\u6709\u7EDF\u8BA1\u3001\u5DF2\u4E0B\u8F7D\u7684\u6587\u4EF6\u53CA\u5176\u4ED6\u626B\u63CF\u5458\u4E0D\u53D7\u5F71\u54CD\u3002"):c("Anyone with a copy of this workspace\u2019s access file will be able to use it again. Existing totals are kept. Other scanners stay unchanged.","\u6301\u6709\u8BE5\u5DE5\u4F5C\u533A\u8BBF\u95EE\u6587\u4EF6\u526F\u672C\u7684\u4EBA\u90FD\u80FD\u518D\u6B21\u4F7F\u7528\u3002\u4FDD\u7559\u73B0\u6709\u7EDF\u8BA1\uFF0C\u5176\u4ED6\u626B\u63CF\u5458\u4E0D\u53D7\u5F71\u54CD\u3002"),n("confirm").textContent=o?c("Revoke access","\u64A4\u9500\u6743\u9650"):c("Restore access","\u6062\u590D\u6743\u9650"),n("confirm").className=o?"danger":"primary",n("confirmAccess").showModal()}n("cancel").onclick=()=>n("confirmAccess").close();n("confirmAccess").onclose=()=>{z=null};n("confirm").onclick=async()=>{let e=z,t=m;if(n("confirmAccess").close(),!e||!t?.changeSeat||y||B()||u.status==="offline")return;y=!0,x=["Saving access change\u2026","\u6B63\u5728\u66F4\u65B0\u6743\u9650\u2026"],j();let o=await t.changeSeat(e).catch(()=>"unknown");m===t&&(y=!1,o==="saved"?x=[F(e.id)+(e.enabled?" access restored.":" access revoked."),(e.id===4?"\u901A\u7528":"\u626B\u63CF\u5458 "+e.id)+(e.enabled?"\u6743\u9650\u5DF2\u6062\u590D\u3002":"\u6743\u9650\u5DF2\u64A4\u9500\u3002")]:o==="conflict"?x=["Access changed elsewhere. Check the latest status before trying again.","\u6743\u9650\u5DF2\u5728\u5176\u4ED6\u5730\u65B9\u66F4\u6539\u3002\u8BF7\u5148\u6838\u5BF9\u6700\u65B0\u72B6\u6001\u3002"]:x=["Could not confirm the change. Refresh to check the current access status.","\u65E0\u6CD5\u786E\u8BA4\u64CD\u4F5C\u7ED3\u679C\u3002\u8BF7\u5237\u65B0\u67E5\u770B\u5F53\u524D\u6743\u9650\u3002"],j())};function B(){return u.checkedAt&&Date.now()-u.checkedAt>45e3}function U(){let{status:e,checkedAt:t,updatedAt:o,counts:s}=u,a=e==="offline"?"offline":B()?"stale":e,r={current:c("Auto-refresh \xB7 10s","\u6BCF 10 \u79D2\u5237\u65B0"),waiting:c("Waiting for totals","\u7B49\u5F85\u9996\u6B21\u540C\u6B65"),refreshing:c("Checking\u2026","\u68C0\u67E5\u4E2D\u2026"),offline:c("Connection lost","\u8FDE\u63A5\u4E2D\u65AD"),stale:c("Check overdue","\u68C0\u67E5\u5DF2\u8D85\u65F6")}[a];n("syncStatus").dataset.status=a,n("statusLabel").textContent=r,P("checkedAt",t),P("updatedAt",o);let l=n("notice"),i=a==="offline"||a==="stale";l.hidden=!s||!i,l.textContent=l.hidden?"":c("Showing the last available totals. Recent changes may be missing. Check your connection and refresh.","\u5F53\u524D\u663E\u793A\u4E0A\u6B21\u6210\u529F\u83B7\u53D6\u7684\u7EDF\u8BA1\uFF0C\u53EF\u80FD\u7F3A\u5C11\u6700\u65B0\u53D8\u52A8\u3002\u8BF7\u68C0\u67E5\u7F51\u7EDC\u5E76\u5237\u65B0\u3002"),n("refresh").disabled=y||e==="refreshing",n("export").disabled=y||!s||i;for(let d of n("seatRows").querySelectorAll(".seatAction"))d.disabled=y||i;n("confirm").disabled=y||i,s||(n("emptyHeading").textContent=i?c("Totals unavailable","\u6682\u65F6\u65E0\u6CD5\u83B7\u53D6\u7EDF\u8BA1"):a==="refreshing"?c("Checking for updates\u2026","\u6B63\u5728\u68C0\u67E5\u66F4\u65B0\u2026"):c("Waiting for the first update","\u7B49\u5F85\u9996\u6B21\u540C\u6B65"),n("emptyCopy").textContent=i?c("Check your connection and select Refresh to try again.","\u8BF7\u68C0\u67E5\u7F51\u7EDC\uFF0C\u70B9\u51FB\u201C\u5237\u65B0\u201D\u91CD\u8BD5\u3002"):c("Totals will appear here when the scanner shares the first update.","\u626B\u63CF\u5458\u9996\u6B21\u540C\u6B65\u540E\uFF0C\u7EDF\u8BA1\u5C06\u663E\u793A\u5728\u6B64\u5904\u3002"))}function j(){let e=!!u.seats;n("team").hidden=n("legacy").hidden=!e,n("scope").textContent=e?c("Team totals \xB7 3 scanners and General","\u56E2\u961F\u7D2F\u8BA1 \xB7 3 \u4E2A\u626B\u63CF\u5458\u5DE5\u4F5C\u533A\u548C\u901A\u7528\u5DE5\u4F5C\u533A"):c("Legacy workspace \xB7 Read only","\u65E7\u5DE5\u4F5C\u533A \xB7 \u53EA\u8BFB"),n("emailLabel").textContent=e?c("Emails processed","\u5DF2\u5904\u7406\u90AE\u4EF6"):c("Unique emails","\u53BB\u91CD\u90AE\u4EF6"),n("lastLabel").textContent=e?c("Last team update","\u4E0A\u6B21\u56E2\u961F\u66F4\u65B0"):c("Last sync","\u4E0A\u6B21\u540C\u6B65"),e&&be(),U(),n("empty").hidden=!!u.counts,n("totals").hidden=!u.counts,u.counts&&ge(u.counts)}function H(e){++_;let t=m;m=null,u=null,t?.close(),n("confirmAccess").close(),y=!1,x=z=null,n("seatRows").replaceChildren(),n("legacy").open=!1,n("legacy").querySelector("dl").replaceChildren();for(let o of["enabledCount","accessFeedback","legacyTime","scope","confirmTitle","confirmCopy"])n(o).textContent="";n("workspace").hidden=!0,n("lock").hidden=!0,n("gate").hidden=!1,n("unlock").disabled=!1,n("credential").value="",n("loginStatus").classList.remove("working"),n("segments").replaceChildren();for(let o of document.querySelectorAll("[data-metric], .share"))o.textContent="";P("checkedAt",null),P("updatedAt",null),N=e,I=!1,R(),n("unlock").focus()}function ie(e){if(e.status==="denied"){H(["Access denied. Choose the current .supervisor file.","\u8BBF\u95EE\u88AB\u62D2\u7EDD\u3002\u8BF7\u4F7F\u7528\u5F53\u524D\u6709\u6548\u7684 .supervisor \u6587\u4EF6\u3002"]);return}if(e.seats)u=e;else if(e.status==="waiting")u={status:"waiting",counts:null,updatedAt:null,checkedAt:e.checkedAt};else if(e.status==="refreshing"||e.status==="offline")u={...u,status:e.status};else{let t=we(e.counts);e.status==="current"&&t&&M(e.updatedAt)&&M(e.checkedAt)?u={status:"current",counts:t,updatedAt:e.updatedAt,checkedAt:e.checkedAt}:u={...u,status:"offline"}}m&&j()}n("lang").onclick=()=>{I=!I,R()};n("lock").onclick=()=>H();n("unlock").onclick=()=>n("credential").click();n("credential").onchange=async e=>{let t=e.target.files[0];if(e.target.value="",!t||m||n("unlock").disabled)return;let o=++_;n("unlock").disabled=!0,n("loginStatus").classList.add("working"),N=["Checking access\u2026","\u6B63\u5728\u9A8C\u8BC1\u8BBF\u95EE\u6743\u9650\u2026"],R(),u={status:"refreshing",counts:null,checkedAt:null,updatedAt:null};try{if(!t.name.toLowerCase().endsWith(".supervisor")||t.size>512)throw Error();let s=await t.arrayBuffer();if(o!==_)return;let a=JSON.parse(new TextDecoder().decode(s)).format==="Auto Download Owner 1",r=i=>{o===_&&ie(i)},l=a?await se(s,r):await X(t,r);if(o!==_){l.close();return}m=l,J=Date.now(),N=null,n("gate").hidden=!0,n("workspace").hidden=!1,n("lock").hidden=!1,j(),n("dashboardTitle").focus()}catch{if(o!==_)return;N=["Unable to open the dashboard. Check the .supervisor file and your connection.","\u65E0\u6CD5\u6253\u5F00\u4EEA\u8868\u76D8\uFF0C\u8BF7\u68C0\u67E5 .supervisor \u6587\u4EF6\u53CA\u7F51\u7EDC\u8FDE\u63A5\u3002"],n("unlock").disabled=!1,n("loginStatus").classList.remove("working"),R()}};n("refresh").onclick=async()=>{if(!m)return;let e=_;try{await m.refresh()}catch{e===_&&ie({status:"offline"})}};n("export").onclick=async()=>{if(!m||y||!u.counts||u.status==="offline"||B())return;if(u.seats){let s=m;y=!0,U();let a=await s.refresh();if(m!==s||(y=!1,U(),!a))return}let e=u.seats?oe(u):["Auto Download v0.15.0,Supervisor","Last sync UTC,"+new Date(u.updatedAt).toISOString(),"Last successful check UTC,"+new Date(u.checkedAt).toISOString(),"Metric,Count",...k.map(s=>s+","+u.counts[s])],t=URL.createObjectURL(new Blob(["\uFEFF"+e.join(`\r
 `)+`\r
-`],{type:"text/csv;charset=utf-8"})),o=document.createElement("a");o.href=t,o.download="Supervisor-summary-"+new Date().toISOString().slice(0,10)+".csv",document.body.append(o),o.click(),o.remove(),setTimeout(()=>URL.revokeObjectURL(t),3e4)};function D(){d&&(Date.now()-L>=M?k(["Locked after 20 minutes of inactivity.","\u7A7A\u95F2 20 \u5206\u949F\u540E\u5DF2\u9501\u5B9A\u3002"]):E()&&n("syncStatus").dataset.status!=="stale"&&q())}for(let e of["pointerdown","keydown","wheel"])document.addEventListener(e,()=>{D(),L=Date.now()},{passive:!0});for(let e of["dragover","drop"])window.addEventListener(e,t=>t.preventDefault());document.addEventListener("visibilitychange",D);window.addEventListener("pagehide",()=>k());setInterval(D,5e3);v();})();
+`],{type:"text/csv;charset=utf-8"})),o=document.createElement("a");o.href=t,o.download="Supervisor-summary-"+new Date().toISOString().slice(0,10)+".csv",document.body.append(o),o.click(),o.remove(),setTimeout(()=>URL.revokeObjectURL(t),3e4)};function W(){m&&(Date.now()-J>=me?H(["Locked after 20 minutes of inactivity.","\u7A7A\u95F2 20 \u5206\u949F\u540E\u5DF2\u9501\u5B9A\u3002"]):B()&&n("syncStatus").dataset.status!=="stale"&&U())}for(let e of["pointerdown","keydown","wheel"])document.addEventListener(e,()=>{W(),J=Date.now()},{passive:!0});for(let e of["dragover","drop"])window.addEventListener(e,t=>t.preventDefault());document.addEventListener("visibilitychange",W);window.addEventListener("pagehide",()=>H());setInterval(W,5e3);R();})();
 </script>
 </body>
 </html>
