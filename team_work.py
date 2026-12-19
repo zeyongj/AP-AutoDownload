@@ -8,7 +8,7 @@ import hashlib
 import json
 import re
 
-from review import Problem
+from team_scanners import ACTIONS, ADMIN, ScannerDirectory, TeamError
 from team import SUPERVISOR
 
 
@@ -18,16 +18,6 @@ _QUEUE = {'claim', 'release', 'assign', 'resolve', 'reopen'}
 _RESOLUTIONS = {'duplicate', 'not_required', 'handled_elsewhere', 'verified'}
 _RESULTS = {'ok', 'denied', 'conflict', 'failed'}
 _SHA = re.compile('[0-9a-f]{64}')
-
-
-class TeamError(Problem):
-    """Stable machine codes for localized UI messages, without raw request content."""
-
-    def __init__(self, reason):
-        self.reason = reason
-        self.status = 403 if reason == 'forbidden' else 400 if reason == 'invalid' else 409
-        self.result = {403: 'denied', 400: 'failed', 409: 'conflict'}[self.status]
-        super().__init__('TEAM_' + reason.upper())
 
 
 def _paging(arg, maximum):
@@ -40,7 +30,7 @@ def _paging(arg, maximum):
 
 
 class TeamWorkspace:
-    def __init__(self, trial):
+    def __init__(self, trial, team=None):
         self.trial = trial
         self.db = trial.db
         self.db.executescript("""
@@ -68,6 +58,7 @@ class TeamWorkspace:
             CREATE TRIGGER IF NOT EXISTS team_audit_no_delete BEFORE DELETE ON team_audit
               BEGIN SELECT RAISE(ABORT, 'Append only'); END;
         """)
+        self.directory = ScannerDirectory(self, team)
         # Seed earlier unresolved evidence and old manual holds without storing
         # subjects. Never replace an existing decision on a normal restart.
         with self.db:
@@ -109,8 +100,8 @@ class TeamWorkspace:
                            VALUES(?,?,?,?,?,?,?)""", (actor, role, action, result, reference, reason, target))
 
     def denied(self, actor, role, path):
-        action = path.removeprefix('/')
-        if action in _TRACK | {'audit'}:
+        action = ADMIN.get(path, path.removeprefix('/'))
+        if action in _TRACK | ACTIONS | {'audit'}:
             with self.db:
                 self._event(actor, role, action, 'denied', reason='forbidden')
 
@@ -286,13 +277,14 @@ class TeamWorkspace:
                          (status,owner,manual,resolution,mid,version))
             if cursor.rowcount != 1:
                 raise TeamError('stale')
+            self.directory.record(actor)
             self._event(actor,role,'queue-'+op,'ok',mid,resolution,target)
         self.trial._drafts.pop(mid,None)
         return self._item(self.db.execute(self._ITEMS+' WHERE q.mid=?',(mid,)).fetchone())
 
     def audit(self, arg, actor, role):
         offset, limit, search = _paging(arg, 200)
-        actions = sorted(_TRACK | {'queue-'+k for k in _QUEUE} | {'audit','audit-export','queue-action'})
+        actions = sorted(_TRACK | ACTIONS | {'queue-'+k for k in _QUEUE} | {'audit','audit-export','queue-action'})
         action, result = arg.get('action',''), arg.get('result','')
         before = arg.get('before')
         if (not isinstance(action,str) or action and action not in actions
@@ -341,6 +333,8 @@ class TeamWorkspace:
     def run(self, team, role, path, raw, headers, arg, handle):
         """Authorize a team edit before any side effect. Called under the shared writer lock."""
         actor = team.audit_id(team.user(headers))
+        if path in ADMIN:
+            return self.directory.run(team,actor,role,path,arg)
         if path=='/team-status':
             return self.status(actor)
         if path=='/audit':
@@ -377,6 +371,8 @@ class TeamWorkspace:
         if action not in _TRACK:
             return handle()
         mid=self._reference(action,arg,raw)
+        duplicate = action == 'import' and bool(self.db.execute(
+            'SELECT 1 FROM mail WHERE mail_id=?', (mid,)).fetchone())
         try:
             if action in _EDIT:
                 self._guard(mid,actor,arg)
@@ -411,5 +407,6 @@ class TeamWorkspace:
                     result=report
                 else:
                     result.update(report=report,teamVersion=report['teamVersion'])
+            self.directory.record(actor, duplicate=duplicate, downloaded=action=='download')
             self._event(actor,role,action,'ok',mid,reason)
         return result
