@@ -1,11 +1,12 @@
 // Managed credentials are independent of the original read-only Supervisor.
 // Only the reporting service decides which actions a credential may perform.
+import {prepareScanner} from '../pilot/managed.js';
 import {fields, selectTotals} from '../pilot/live.js';
 
 const endpoint = typeof __TOTALS_ENDPOINT__ === 'string' ? __TOTALS_ENDPOINT__ : '';
 const encode = value => new TextEncoder().encode(value);
 const check = pass => { if (!pass) throw Error('Invalid dashboard data'); };
-const seatId = id => Number.isInteger(id) && id >= 1 && id <= 4;
+const seatId = id => Number.isInteger(id) && id >= 1 && id <= 100;
 const validVersion = n => Number.isSafeInteger(n) && n >= 0;
 
 function summary({counts, updatedAt}) {
@@ -15,7 +16,7 @@ function summary({counts, updatedAt}) {
 }
 
 export function teamSnapshot(data) {
-  check(Array.isArray(data.seats) && data.seats.length === 4);
+  check(Array.isArray(data.seats) && data.seats.length >= 4 && data.seats.length <= 100);
   const seats = data.seats.map(row => {
     const {id, enabled, version} = row;
     check(seatId(id) && typeof enabled === 'boolean' && validVersion(version));
@@ -40,7 +41,7 @@ export function teamCsv({seats, counts, updatedAt, checkedAt, legacy}) {
       ...fields.map(f => row.counts?.[f] ?? '')].join(',');
   }
   return [
-    'Auto Download v0.15.0,Supervisor',
+    'Auto Download v0.16.0,Supervisor',
     'Last successful check UTC,' + new Date(checkedAt).toISOString(),
     ['Workspace','Access','Last update UTC',...fields].join(','),
     ...seats.map(row => line(seatName(row.id), row.enabled ? 'Enabled' : 'Revoked', row)),
@@ -57,6 +58,7 @@ export async function openOwner(bytes, onState) {
   const bits = await crypto.subtle.deriveBits({name:'HKDF', hash:'SHA-256',
     salt:encode('Auto Download pilot 1'), info:encode('totals-owner-v1')}, key, 256);
   let token = Array.from(new Uint8Array(bits), n => n.toString(16).padStart(2,'0')).join('');
+  let lastReport;
   let active, interval, pending, closed = false, saving = false;
 
   function close() {
@@ -103,6 +105,7 @@ export async function openOwner(bytes, onState) {
     try {
       const report = teamSnapshot(await request());
       if (closed) return false;
+      lastReport = report;
       onState({...report, status:'current', checkedAt:Date.now()});
       return report;
     } catch (error) {
@@ -121,7 +124,7 @@ export async function openOwner(bytes, onState) {
   // Freeze the version shown at confirmation time. Never replay a write after
   // a conflict or timeout. Fetch authoritative state before enabling controls.
   async function changeSeat({id, enabled, version}) {
-    check(!closed && !saving && seatId(id) && typeof enabled === 'boolean' && validVersion(version));
+    check(!closed && !saving && seatId(id) && id <= lastReport.seats.length && typeof enabled === 'boolean' && validVersion(version));
     saving = true;
     try {
       if (pending && !(await pending)) return 'unknown';
@@ -141,9 +144,46 @@ export async function openOwner(bytes, onState) {
     } finally { saving = false; }
   }
 
+  async function addSeat(id, bytes) {
+    if (closed || saving || !seatId(id) || id < 5) return {status:'invalid'};
+    saving = true;
+    try {
+      if (pending && !(await pending)) return {status:'unknown'};
+      if (id !== lastReport.seats.length + 1 || !lastReport.seats[3].enabled) return {status:'conflict'};
+      let prepared;
+      try {
+        prepared = await prepareScanner(bytes,id,endpoint);
+      } catch (error) {
+        return {status:error.code==='connection' ? 'unknown' : 'invalid'};
+      }
+      if (closed) return {status:'unknown'};
+      // Retrying the identical registration can only acknowledge the same
+      // unused seat. Never retry with another credential or a later ID.
+      for (let attempt=0;attempt<2;attempt++) {
+        try {
+          const result=await request(prepared.registration);
+          check(result.id===id && result.version===0 && result.enabled===true);
+          if (closed) return {status:'unknown'};
+          await load(false);
+          if (closed) return {status:'unknown'};
+          return {status:'saved',file:prepared.file};
+        } catch (error) {
+          if (error.status===409) {
+            await load(false);
+            return {status:'conflict'};
+          }
+          if (closed || attempt || [400,401,403].includes(error.status)) {
+            fail(error);
+            return {status:'unknown'};
+          }
+        }
+      }
+    } finally { saving=false; }
+  }
+
   await load(true);
   interval = setInterval(wake, 10_000);
   window.addEventListener('online', wake);
   document.addEventListener('visibilitychange', wake);
-  return {refresh, close, changeSeat};
+  return {refresh, close, changeSeat, addSeat};
 }

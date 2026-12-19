@@ -197,7 +197,8 @@ class TeamHTTPTests(unittest.TestCase):
             new=Trial(self.trial.out, self.trial.state)
             self.addCleanup(new.close)
             self.server.trial=self.trial=new
-            self.server.workspace=app.TeamWorkspace(new)
+            self.team=self.server.team=Team(new.state.parent/'team.json')
+            self.server.workspace=app.TeamWorkspace(new,self.team)
 
     def test_concurrent_claims_one_winner_and_release_assignment_guard(self):
         report=self.api('/import', payload=app.claim_examples()[3].read_bytes())
@@ -381,6 +382,140 @@ class TeamHTTPTests(unittest.TestCase):
             self.trial.db.execute('DELETE FROM team_audit')
         with self.trial.db, self.assertRaises(sqlite3.IntegrityError):
             self.trial.db.execute("UPDATE team_audit SET role='admin'")
+
+
+    def scanners(self):
+        return {r['id']:r for r in self.api('/scanners','lead')['scanners']}
+
+    def access(self, uid, enabled, version, status=200):
+        return self.api('/scanner-access','lead',
+                        dict(id=uid,enabled=enabled,version=version),status=status)
+
+    def test_scanner_provisioning_gateway_and_role_boundaries(self):
+        self.api('/', 'new-09', method='GET', status=403)
+        for path in ('/scanners','/scanner-add','/scanner-access'):
+            self.api(path,'clerk',{'id':'ghost','role':'supervisor'},status=403)
+        for bad in ({}, {'id':'foo','role':'supervisor'}, {'id':'=FAKE'}, {'id':'a\nb'},
+                    {'id':'é'}, {'id':[]}, {'id':'x'*129}, {'id':True}, {'id':'a@example.invalid'}):
+            self.api('/scanner-add','lead',bad,status=400)
+        for uid in ('lead', 'clerk', 'CLERK'):
+            self.api('/scanner-add','lead',{'id':uid},status=409)
+        self.access('lead',False,1,403)
+        self.access('unknown',True,1,409)
+        self.access('peer',False,True,400)
+        self.access('peer',0,1,400)
+        self.access('peer',False,2**63,400)
+        self.assertEqual(set(self.scanners()),{'clerk','peer'})
+        self.api('/scanner-add','lead',{'id':'new-09'})
+        self.assertEqual(self.scanners()['new-09']['source'],'added')
+        self.api('/scanner-add','lead',{'id':'new-09'},status=409)
+        self.api('/info','new-09',override={'X-AP-Gateway':None},status=403)
+        self.assertEqual(self.api('/info','new-09')['role'],'scanner')
+        self.api('/audit','new-09',status=403)
+        self.api('/scanners','new-09',status=403)
+        rev=self.api('/scanners','lead')['revision']
+        self.assertEqual(self.api('/scanners','lead')['revision'],rev)
+        self.api('/scanners','lead',{'export':True})
+        audit=self.api('/audit','lead',{'limit':100})
+        self.assertEqual(audit['items'][0]['action'],'scanner_export')
+        self.assertNotIn('new-09',json.dumps(audit))
+        self.assertNotIn('new-09',json.dumps(self.api('/queue','peer')))
+        self.assertTrue(any(row['action']=='scanner_add' and row['target']==self.team.audit_id('new-09')
+                            for row in audit['items']))
+
+    def test_revoke_invalidates_only_this_session_and_releases_claim_not_hold(self):
+        old=self.team.key('clerk')
+        peer=self.team.key('peer')
+        report=self.api('/import',payload=app.claim_examples()[3].read_bytes())
+        self.api('/hold',payload={'mid':report['mid'],'teamVersion':report['teamVersion']})
+        claim=self.change(self.api('/queue')['items'][0],'claim','clerk')
+        self.assertEqual(self.scanners()['clerk']['claimed'],1)
+        self.access('clerk',False,1)
+        self.api('/',method='GET',status=403)
+        for path in ('/info','/import','/queue','/download','/team-status','/auto-status'):
+            self.api(path,override={'X-AP-Key':old},status=403)
+        self.api('/info','peer',override={'X-AP-Key':peer})
+        pending=self.api('/queue','lead')
+        self.assertNotIn(self.team.audit_id('clerk'),[r['actor'] for r in pending['members']])
+        case=pending['items'][0]
+        self.assertEqual(case['status'],'open')
+        self.assertEqual(case['version'],claim['version']+1)
+        self.assertEqual(pending['counts']['held'],1)
+        self.change(case,'assign',target=self.team.audit_id('clerk'),status=400)
+        self.assertFalse(self.scanners()['clerk']['enabled'])
+        self.access('clerk',True,1,409)
+        self.access('clerk',True,2)
+        self.api('/info',override={'X-AP-Key':old},status=403)
+        self.assertNotEqual(old,self.team.key('clerk'))
+        self.assertEqual(self.api('/info')['role'],'scanner')
+        self.assertEqual(self.scanners()['clerk']['claimed'],0)
+        self.assertEqual(self.scanners()['clerk']['review'],1)
+        self.assertEqual(self.api('/audit','lead',{'action':'queue-release'})['items'][0]['target'],
+                         self.team.audit_id('clerk'))
+
+    def test_counts_follow_operators_without_recrediting_prior_evidence(self):
+        raw=app.claim_examples()[0].read_bytes()
+        report=self.api('/import','peer',raw)
+        key={'id':report['filesMade'][0]['id']}
+        self.api('/import','clerk',raw)
+        self.request('/download','clerk',key)
+        self.api('/download','clerk',{'id':'missing'},status=400)
+        more=self.api('/import','clerk',app.claim_examples()[3].read_bytes(),override={'X-Express':'1'})
+        self.assertEqual(len(more['filesMade']),1)
+        work=self.scanners()
+        self.assertEqual((work['peer']['emails'],work['peer']['pages'],work['peer']['pdfs']),(1,4,1))
+        self.assertEqual(work['peer']['downloads'],0)
+        self.assertEqual([work['clerk'][k] for k in ('emails','duplicates','pdfs','express','downloads')],[1]*5)
+        self.assertEqual(sum(row['pages'] for row in work.values()),self.api('/dashboard')['pages'])
+        self.restart()
+        self.assertEqual(work,self.scanners())
+        self.api('/import','peer',raw)
+        self.assertEqual(self.scanners()['peer']['duplicates'],1)
+        self.assertEqual(self.scanners()['peer']['emails'],1)
+        self.assertEqual(self.scanners()['peer']['pdfs'],1)
+
+    def test_restart_preserves_dynamic_and_disabled_accounts_but_honors_config_removal(self):
+        self.api('/scanner-add','lead',{'id':'temp-123'})
+        self.access('clerk',False,1)
+        self.access('temp-123',False,1)
+        config=self.trial.state.parent/'team.json'
+        data=json.loads(config.read_text())
+        del data['users']['peer']
+        config.write_text(json.dumps(data))
+        self.restart()
+        self.assertEqual(set(self.scanners()),{'clerk','temp-123'})
+        for uid in ('peer','clerk','temp-123'):
+            self.api('/',uid,method='GET',status=403)
+        self.access('temp-123',True,2)
+        self.restart()
+        self.assertEqual(self.api('/info','temp-123')['role'],'scanner')
+        self.assertEqual(self.scanners()['temp-123']['version'],3)
+
+    def test_competing_supervisors_and_stale_inflight_upload(self):
+        import threading
+        # Stop just after the upload passes its initial token check.
+        body_waiting=threading.Event()
+        original=self.team.allowed
+        def allowed(role,path):
+            if path=='/import':
+                body_waiting.set()
+            return original(role,path)
+        self.team.allowed=allowed
+        request=HTTPConnection('127.0.0.1',self.server.server_port,timeout=10)
+        self.addCleanup(request.close)
+        request.putrequest('POST','/import',skip_host=True)
+        for name,value in {'Host':self.team.host,'Origin':self.team.origin,'X-AP-Gateway':self.gateway,
+                           'X-AP-User':'clerk','X-AP-Key':self.team.key('clerk'),'Content-Length':'10'}.items():
+            request.putheader(name,value)
+        request.endheaders()
+        self.assertTrue(body_waiting.wait(5))
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            jobs=[pool.submit(self.access,'clerk',False,1,(200,409)) for _ in range(2)]
+            self.assertEqual(sum('scanners' in job.result() for job in jobs),1)
+        self.access('clerk',True,2)
+        request.send(b'0'*10)
+        self.assertEqual(request.getresponse().status,403)
+        self.assertEqual(self.api('/dashboard')['mail'],0)
 
 
 if __name__ == '__main__':

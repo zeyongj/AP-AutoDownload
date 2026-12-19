@@ -186,7 +186,7 @@ footer svg{color:var(--ok);width:17px;height:17px}
 
 .team,#legacy{margin-top:18px}
 .teamHead,.dialogActions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-#enabledCount{font-size:14px;color:#375575;font-weight:600}
+#enabledCount{margin-right:auto;font-size:14px;color:#375575;font-weight:600}
 #teamHelp,#legacyTime,#accessFeedback{font-size:14px}
 #team table{border-collapse:collapse;width:100%;margin-top:18px;font-size:14px;line-height:1.4;text-align:left}
 #team th,#team td{padding:9px 10px}
@@ -233,6 +233,17 @@ dialog{max-width:min(460px,90vw);border:0;padding:28px;color:var(--ink);border-r
 dialog::backdrop{background:#091f3d80}
 #confirmCopy{line-height:1.55;margin:12px 0 24px;font-size:16px}
 .dialogActions{justify-content:end}
+#addScanner{min-height:38px;padding:7px 13px}
+#addHint,#templateStatus{color:var(--amber);font-size:14px}
+#newScanner p{line-height:1.55;margin-top:10px}
+#newScanner .dialogActions{margin-top:22px}
+.template{margin:16px 0;padding:14px;text-align:center;border-radius:12px;background:#f1f6ff}
+#templateStatus:empty{display:none}
+#templateStatus.selected{color:var(--ok)}
+#scannerDownload{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding:14px 16px;border:1px solid #b6e2d9;background:#edf9f7;border-radius:12px}
+#scannerDownload p{font-size:14px;color:#255b54}
+#saveScanner{display:inline-block;font-weight:650;color:#084ea9;text-underline-offset:3px;overflow-wrap:anywhere}
+#saveScanner:focus-visible{outline:3px solid #609bfc;outline-offset:3px}
 .danger{background:#b5322a;border-color:#b5322a;color:white}
 .danger:hover:enabled{background:#97231c;border-color:#97231c}
 @media (max-width:1120px) {
@@ -264,6 +275,11 @@ dialog::backdrop{background:#091f3d80}
   #team tbody,.detailGrid{grid-template-columns:1fr}
   .detailGrid>div:nth-child(2){border-top:1px solid #ebf0f7}
   .team{padding:16px}
+  #scannerDownload{align-items:start;flex-direction:column}
+  #newScanner{padding:20px}
+  #newScanner .dialogActions{gap:8px}
+  #newScanner .dialogActions button{padding-inline:10px}
+  #addScanner{min-height:42px}
   #team tr[data-seat]{padding:10px;gap:10px}
   #legacy{padding:14px 16px}
   #legacy summary span+span{display:block;margin:4px 0 0}

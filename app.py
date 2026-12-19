@@ -20,7 +20,7 @@ from store import HERE, Trial, Problem, MAX, needs_review
 import graph_reader
 import i18n
 
-VERSION='0.15.0'
+VERSION='0.16.0'
 CLI_LANG=i18n.system_lang()
 
 
@@ -460,7 +460,7 @@ class Server(ThreadingHTTPServer):
     def __init__(self,trial,team=None,port=0):
         self.trial=trial
         self.team=team
-        self.workspace=TeamWorkspace(trial) if team else None
+        self.workspace=TeamWorkspace(trial,team) if team else None
         self.key=secrets.token_urlsafe(40)
         self.lock=threading.RLock()
         self.reader=Reader()
@@ -521,11 +521,15 @@ class Local(BaseHTTPRequestHandler):
         if self.path=='/' and self.headers.get_all('Host')==[self.server.host]:
             team=self.server.team
             html=(HERE/'ui.html').read_bytes()
+            drop=(HERE/'pilot'/'drop.js').read_bytes().replace(b'export ',b'')
+            html=html.replace(b'/*__MAIL_DROP__*/',drop)
             if team:
-                user=team.user(self.headers)
-                if not user:
+                with self.server.lock:
+                    user=team.user(self.headers)
+                    token=team.key(user) if user else None
+                if not token:
                     return self.answer({},403)
-                html=html.replace(b"const gatewaySession='';",b"const gatewaySession='"+team.key(user).encode()+b"';")
+                html=html.replace(b"const gatewaySession='';",b"const gatewaySession='"+token.encode()+b"';")
             self.answer(html)
         else:
             self.answer({},404)
@@ -533,19 +537,23 @@ class Local(BaseHTTPRequestHandler):
     def do_POST(self):
         s=self.server
         key=self.headers.get('X-AP-Key','')
-        user=s.team.user(self.headers) if s.team else None
-        if s.team and not user:
-            return self.answer({},403)
-        expected=s.team.key(user) if s.team else s.key
+        expected=s.key
+        if s.team:
+            with s.lock:
+                user=s.team.user(self.headers)
+                role=s.team.role(self.headers)
+                expected=s.team.key(user) if user else None
+            if not user:
+                return self.answer({},403)
         if (s.stopping or self.headers.get_all('Host')!=[s.host] or
                 self.headers.get_all('Origin')!=[s.origin] or not key.isascii() or
                 self.headers.get_all('X-AP-Key')!=[key] or not hmac.compare_digest(key,expected) or
                 len(self.headers.get_all('Content-Length',[]))!=1 or self.headers.get('Transfer-Encoding')):
             return self.answer({'error':i18n.tr('会话不可用，请通过启动窗口重新打开。',self.lang())},403)
         try:
-            if s.team and not s.team.allowed(s.team.role(self.headers),self.path):
+            if s.team and not s.team.allowed(role,self.path):
                 with s.lock:
-                    s.workspace.denied(s.team.audit_id(user),s.team.role(self.headers),self.path)
+                    s.workspace.denied(s.team.audit_id(user),role,self.path)
                 return self.answer(dict(error='TEAM_FORBIDDEN'),403)
             size=int(self.headers.get('Content-Length','-1'))
             if not 0<=size<=(MAX if self.path=='/import' else 1_400_000):
@@ -553,7 +561,7 @@ class Local(BaseHTTPRequestHandler):
             raw=self.rfile.read(size)
             if len(raw)!=size:
                 raise Problem('未读完整，已跳过。')
-            if self.path=='/auto-status':
+            if not s.team and self.path=='/auto-status':
                 # 轮询状态不算操作，不会让闲置的程序一直开着。
                 return self.answer(auto_status(s))
             if self.path=='/read-status':
@@ -567,6 +575,13 @@ class Local(BaseHTTPRequestHandler):
                     raise Problem('已退出。')
                 try:
                     if s.team:
+                        # A revocation can commit while this request is uploading.
+                        # Check generation again even if access has since been restored.
+                        if (s.team.user(self.headers)!=user or
+                                not hmac.compare_digest(key,s.team.key(user))):
+                            raise TeamError('session')
+                        if self.path=='/auto-status':
+                            return self.answer(auto_status(s))
                         s.trial.actor=s.team.audit_id(user)
                     result=api(s,self.path,raw,self.headers)
                 finally:

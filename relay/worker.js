@@ -23,7 +23,13 @@ function validCounts(c) {
     (c.unique_emails > 0 || c.duplicates_skipped === 0);
 }
 
-const validId = id => Number.isInteger(id) && id >= 1 && id <= 4;
+const validId = id => Number.isInteger(id) && id >= 1 && id <= 100;
+const validGrant = value => typeof value === 'string' && /^[a-zA-Z0-9+/]{208}$/.test(value);
+const table = id => id > 4 ? 'added_scanners' : 'scanner_seats';
+function validEnrollment(data) {
+  return exactKeys(data, ['id','hash','grant']) && validId(data.id) && data.id > 4 &&
+    typeof data.hash === 'string' && HEX.test(data.hash) && validGrant(data.grant);
+}
 const validVersion = v => Number.isSafeInteger(v) && v >= 0 && v < Number.MAX_SAFE_INTEGER;
 
 function validChange(change) {
@@ -34,7 +40,7 @@ function validChange(change) {
 function parsePayload(raw, validate) {
   if (typeof raw !== 'string' || raw.length > MAX_BYTES) throw Error();
   const data = JSON.parse(raw);
-  // Only unescaped field names, decimal integers and literal booleans are allowed.
+  // Only canonical keys and schema-validated fields, including fixed-length grants.
   // This also rejects duplicate keys and fractional values rounded by JSON.parse.
   if (!validate(data) || JSON.stringify(data) !== raw.replace(/[ \n\t\r]/g, '')) throw Error();
   return data;
@@ -69,8 +75,7 @@ function credentials(env, method) {
   if (owner !== undefined || seats !== undefined) {
     const entries = JSON.parse(seats);
     if (!Array.isArray(entries) || entries.length !== 4 ||
-        !entries.every(e => exactKeys(e, ['id', 'hash', 'grant']) && validId(e.id) &&
-          typeof e.grant === 'string' && /^[a-zA-Z0-9+/]{208}$/.test(e.grant)) ||
+        !entries.every(e => exactKeys(e, ['id', 'hash', 'grant']) && validId(e.id) && e.id <= 4 && validGrant(e.grant)) ||
         new Set(entries.map(e => e.id)).size !== 4) throw Error();
     hashes.push(owner, ...entries.map(e => e.hash));
     roles.push({ role: 'owner', hash: owner }, ...entries.map(e => ({ role: 'seat', ...e })));
@@ -89,13 +94,23 @@ function matches(actual, expected) {
   return difference === 0;
 }
 
-async function authenticate(request, roles) {
+async function authenticate(request, roles, env) {
   const header = request.headers.get('authorization') || '';
   if (!header.startsWith('Bearer ') || !HEX.test(header.slice(7))) return null;
   const token = new TextEncoder().encode(header.slice(7));
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', token));
   // Compare all candidate verifiers. A Scanner never supplies its own seat ID.
-  return roles.filter(r => matches(digest, r.hash))[0];
+  const known = roles.filter(r => matches(digest, r.hash))[0];
+  if (known || !env.AP_SEATS) return known;
+  const hash = Array.from(digest, b => b.toString(16).padStart(2,'0')).join('');
+  // Do not allow either legacy role to fall through on its wrong HTTP method.
+  if (hash === env.AP_READ_HASH || hash === env.AP_WRITE_HASH) return null;
+  const row = await env.DB.prepare(
+    'SELECT id, verifier AS hash, wrapped AS grant FROM added_scanners WHERE verifier=?'
+  ).bind(hash).first();
+  if (!row) return null;
+  if (!validEnrollment(row) || !matches(digest,row.hash)) throw Error();
+  return {role:'seat', id:row.id, grant:row.grant};
 }
 
 function snapshot(row) {
@@ -126,8 +141,9 @@ function seatState(row, id) {
 }
 
 async function readSeat(db, id, writing = false) {
-  const row = await db.prepare('SELECT id, enabled, version, counts, updated_at FROM scanner_seats WHERE id = ?')
+  const row = await db.prepare(`SELECT id, enabled, version, counts, updated_at FROM ${table(id)} WHERE id = ?`)
     .bind(id).first();
+  if (row === null && id > 4) throw Error();
   if (row === null && writing) {
     await ensureSeat(db, id);
     // The access flag, version and timestamp are checked in the update too.
@@ -139,18 +155,47 @@ async function readSeat(db, id, writing = false) {
 
 async function dashboard(db) {
   const { results } = await db.prepare(
-    'SELECT id, enabled, version, counts, updated_at FROM scanner_seats ORDER BY id').all();
+    'SELECT id, enabled, version, counts, updated_at FROM scanner_seats UNION ALL ' +
+    'SELECT id, enabled, version, counts, updated_at FROM added_scanners ORDER BY id').all();
   const seats = [1, 2, 3, 4].map(id => seatState(results.find(row => row.id === id) ?? null, id));
+  for (const row of results) {
+    if (row.id <= 4) continue;
+    if (row.id !== seats.length + 1 || !validId(row.id)) throw Error();
+    seats.push(seatState(row, row.id));
+  }
   return { seats, legacy: await readLatest(db) };
+}
+
+async function enroll(env, data, respond) {
+  const {id, hash, grant} = data;
+  const reserved = [env.AP_READ_HASH, env.AP_WRITE_HASH, env.AP_OWNER_HASH,
+    ...JSON.parse(env.AP_SEATS).map(row => row.hash)];
+  if (reserved.includes(hash)) return respond(400, {error:'invalid_change'});
+  // Allocate exactly the next ID. A stale Owner cannot overwrite a changed
+  // or revoked seat. Registration is independent of all workload writes.
+  const result = await env.DB.prepare(
+    'INSERT OR IGNORE INTO added_scanners(id,verifier,wrapped) SELECT ?,?,? ' +
+    'WHERE ?=(SELECT coalesce(max(id),4)+1 FROM added_scanners) ' +
+    'AND NOT EXISTS (SELECT 1 FROM scanner_seats WHERE id=4 AND enabled=0)'
+  ).bind(id,hash,grant,id).run();
+  if (result.meta.changes === 0) {
+    // Resolve a lost acknowledgement only for this exact, unused grant.
+    const match = await env.DB.prepare('SELECT id FROM added_scanners WHERE id=? AND ' +
+      'verifier=? AND wrapped=? AND version=0 AND counts IS NULL').bind(id,hash,grant).first();
+    if (!match) return respond(409, {error:'conflict'});
+  } else if (result.meta.changes !== 1) throw Error();
+  return respond(200, {id, enabled:true, version:0});
 }
 
 async function changeAccess(db, change, respond) {
   const { id, enabled, version } = change;
-  await ensureSeat(db, id);
+  if (id <= 4) await ensureSeat(db, id);
+  else if (!await db.prepare('SELECT id FROM added_scanners WHERE id=?').bind(id).first())
+    return respond(400, {error:'invalid_change'});
   // Access changes have a separate version from count changes so a busy
   // Scanner cannot block revocation. A stale UI never reactivates a seat.
   const result = await db.prepare(
-    'UPDATE scanner_seats SET enabled = ?, version = version + 1 WHERE id = ? AND version = ? AND enabled <> ?')
+    `UPDATE ${table(id)} SET enabled = ?, version = version + 1 WHERE id = ? AND version = ? AND enabled <> ?`)
     .bind(Number(enabled), id, version, Number(enabled)).run();
   if (result.meta.changes === 0) return respond(409, { error: 'conflict' });
   if (result.meta.changes !== 1) throw Error();
@@ -171,7 +216,7 @@ async function replace(db, counts, current, respond) {
   if (current.id) {
     // Check access again inside the write, including the disable/re-enable
     // race. SQLite IS compares both an initial NULL and later timestamps.
-    statement = db.prepare('UPDATE scanner_seats SET counts = ?, updated_at = ? ' +
+    statement = db.prepare(`UPDATE ${table(current.id)} SET counts = ?, updated_at = ? ` +
       'WHERE id = ? AND enabled = 1 AND version = ? AND updated_at IS ?')
       .bind(json, updatedAt, current.id, current.version, current.updatedAt);
   } else {
@@ -217,7 +262,7 @@ export default {
     if (method !== 'GET' && method !== 'POST') return respond(405, { error: 'method' });
     let access;
     try {
-      access = await authenticate(request, credentials(env, method));
+      access = await authenticate(request, credentials(env, method), env);
     } catch {
       return respond(503, { error: 'unavailable' });
     }
@@ -231,7 +276,7 @@ export default {
       }
       if (Number(request.headers.get('content-length')) > MAX_BYTES) return respond(413, { error: 'size' });
       try {
-        data = await readPayload(request.body, owner ? validChange : validCounts);
+        data = await readPayload(request.body, owner ? obj => validChange(obj) || validEnrollment(obj) : validCounts);
       } catch {
         return respond(400, { error: owner ? 'invalid_change' : 'invalid_counts' });
       }
@@ -240,6 +285,7 @@ export default {
     try {
       if (owner) {
         if (method === 'GET') return respond(200, await dashboard(env.DB));
+        if (validEnrollment(data)) return await enroll(env, data, respond);
         return await changeAccess(env.DB, data, respond);
       }
       if (access.role === 'seat') {

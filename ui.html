@@ -61,7 +61,7 @@ h2{font-size:17px;letter-spacing:-.25px}
 .listtop button,.subtle,.letter{min-height:36px}
 .listtop input{font-size:14px}
 .drop{background:#f6f9ff;border-color:#94b2dc}
-.drop.active{background:#eaf2ff;border-color:#0a58ca}
+.drop.over{background:#eaf2ff;border-color:#0a58ca}
 .reviewbox{background:#eff5fe}
 .detail .call{padding:17px}
 summary{padding:4px 0}
@@ -298,6 +298,38 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
  #queueSummary{padding:14px}
  #queueBadge{margin-left:0}
 }
+/* Intranet workload and access */
+#scannerStats{margin-bottom:18px}
+.scannerCard{padding:18px 20px}
+.scannerCard+.scannerCard{border-top:1px solid var(--line)}
+.scannerCard h2{overflow-wrap:anywhere}
+.scannerCard .group{gap:8px}
+.scannerCard .tag{font-size:12px}
+.scannerCard button{min-height:36px;padding:7px 11px}
+.scannerCard .subtle{color:#315180}
+.scannerCard .revoke{color:#a33225}
+.scannerCard .revoke:hover{background:#fff4f2;border-color:#c98278}
+.scannerCard dl{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px;margin:14px 0 0}
+.scannerCard dl div{display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.scannerCard dt{color:var(--muted);font-size:12px;line-height:1.3}
+.scannerCard dd{font-size:18px;line-height:1.35;margin:0;font-weight:610}
+.scannerCard dd.wait{color:#9b5306}
+.scannerCard progress{margin-top:2px;height:4px}
+.scannerCard dd:not(:first-child) progress[value="0"]{opacity:.65}
+#scannerHelp{margin-top:14px}
+#scannerHelp p{font-size:13px;color:var(--muted)}
+#scannerConfirm.revoke{color:#fff;background:#a33123;border-color:#a33123}
+.locked{padding:6vh 20px;max-width:600px;margin:auto}
+.locked h1{font-size:23px}
+@media(max-width:1100px){.scannerCard dl{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){
+ .scannerCard{padding:14px}
+ .scannerCard .row{gap:8px}
+ .scannerCard button{min-height:42px}
+ .scannerCard dl{column-gap:7px}
+ .scannerCard dt{font-size:11px}
+}
+@media(max-width:390px){.scannerCard dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -307,6 +339,7 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
   <button data-route="dashboard"><i data-icon="dashboard"></i><span data-i18n="dashboard"></span></button>
   <button data-route="start"><i data-icon="import"></i><span data-i18n="navImport"></span></button>
   <button data-route="teamQueue" hidden><i data-icon="tasks"></i><span data-i18n="queueShort"></span><b id="queueBadge" hidden></b></button>
+  <button data-route="scanners" hidden><i data-icon="scanner"></i><span data-i18n="scanners"></span></button>
   <button data-route="results"><i data-icon="review"></i><span data-i18n="navReview"></span><b id="badge" hidden></b></button>
   <button data-route="library"><i data-icon="folder"></i><span data-i18n="library"></span></button>
   <button data-route="history"><i data-icon="history"></i><span data-i18n="navHistory"></span></button>
@@ -341,6 +374,33 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
   <div id="queuePager" class="teamPager"></div>
  </div>
  <p class="teamHint" data-i18n="queueNote"></p>
+</section>
+<section id="scanners" hidden>
+ <div class="toolbar">
+  <div><h1 data-i18n="scanners"></h1><p class="subtitle" data-i18n="scannerLead"></p></div>
+  <div class="group">
+   <button id="scannerExport" disabled><i data-icon="download"></i><span data-i18n="scannerCsv"></span></button>
+   <button id="scannerAdd" class="primary"><i data-icon="plus"></i><span data-i18n="scannerAdd"></span></button>
+  </div>
+ </div>
+ <div id="scannerStats" class="stats"></div>
+ <div class="panel">
+  <div class="teamFilters">
+   <label class="search"><i data-icon="search"></i><input id="scannerSearch" type="search" maxlength="128" autocomplete="off" data-i18n-ph="scannerSearch" data-i18n-aria="scannerSearch"></label>
+   <label><span data-i18n="scannerAccess"></span><select id="scannerFilter">
+    <option value="" data-i18n="scannerAll"></option>
+    <option value="enabled" data-i18n="scannerEnabled"></option>
+    <option value="revoked" data-i18n="scannerRevoked"></option>
+   </select></label>
+  </div>
+  <div id="scannerRows"></div>
+ </div>
+ <details id="scannerHelp">
+  <summary data-i18n="scannerHelp"></summary>
+  <p data-i18n="scannerCounting"></p>
+  <p data-i18n="scannerTasks"></p>
+  <p data-i18n="scannerExportNote"></p>
+ </details>
 </section>
 <section id="audit" hidden>
  <div class="toolbar">
@@ -378,6 +438,7 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
  <div class="toolbar">
    <div><h1 data-i18n="dashboard"></h1><p class="subtitle" data-i18n="dashSub"></p></div>
    <div class="group">
+     <button id="scannerHome" hidden onclick="go('scanners')"><i data-icon="scanner"></i><span data-i18n="scanners"></span></button>
      <button onclick="loadFiles(null)" id="homeSample"><i data-icon="play"></i><span data-i18n="runBatch"></span></button>
      <button class="primary" onclick="go('start')"><i data-icon="plus"></i><span data-i18n="navImport"></span></button>
    </div>
@@ -434,7 +495,7 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
 <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="46" height="35" rx="6" fill="#e0f2eb"/><path d="m8 15 20 16 20-16M8 42l14-14"/><circle cx="42" cy="40" r="12" fill="white"/><path d="M42 46V35m-5 5 5-5 5 5"/></svg>
 <h2 data-i18n="dropTitle"></h2><p data-i18n="dropLimit"></p>
 <button class="primary" onclick="$('files').click()" data-i18n="pickFiles"></button><small data-i18n="pickNote"></small>
-<input type="file" accept=".eml,message/rfc822" id="files" multiple hidden>
+<input type="file" accept=".eml,.msg,message/rfc822,application/vnd.ms-outlook,application/x-msg,application/x-ms-outlook" id="files" multiple hidden>
 </div>
 <div id="sampleRow" class="row"><div><h3 data-i18n="sampleTitle"></h3><p class="muted" data-i18n="sampleSub"></p></div><button id="sample" onclick="loadFiles(null)" data-i18n="runSample"></button></div>
 </div>
@@ -474,6 +535,50 @@ if(key&&!gatewaySession){sessionStorage.setItem('auto-download',key);history.rep
 // 界面文字 / UI strings. {0} {1} are filled in by t().
 const I18N={
 zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导入邮件',navReview:'复核工作台',navHistory:'处理记录',statusLocal:'本机运行 · 只读',exit:'退出',langSwitch:'EN',switchLanguage:'切换至英文',
+ scanners:"扫描员",
+ scannerLead:"内网工作区的工作量与访问权限",
+ scannerAdd:"新增扫描员",
+ scannerId:"网关用户 ID",
+ scannerRule:"请填写身份网关提供的用户 ID，区分大小写。该用户须已通过网关认证，新增后即可作为扫描员访问共享记录。",
+ scannerFormat:"长度为 1 至 128 位。首位为英文字母或数字，其余还可使用英文句点、连字符、下划线或冒号。",
+ scannerExists:"该 ID 已注册。请查看其权限状态或使用其他网关 ID。",
+ scannerRevoke:"撤销访问",
+ scannerRestore:"恢复访问",
+ scannerRevokeHint:"撤销后，系统会拒绝此扫描员的新请求，并将其已领取的复核任务退回队列。已归档文件、暂缓状态、审计记录和工作量均会保留。",
+ scannerRestoreHint:"该扫描员将可以通过网关重新打开共享工作区。已退回队列的复核任务需要重新领取。",
+ scannerAdded:"已新增扫描员 {0}。",
+ scannerRevokedMsg:"已撤销 {0} 的访问权限。",
+ scannerRestored:"已恢复 {0} 的访问权限。",
+ scannerCsv:"导出 CSV",
+ scannerSearch:"搜索网关用户 ID 或操作员编号",
+ scannerAccess:"访问权限",
+ scannerAll:"全部扫描员",
+ scannerEnabled:"已启用",
+ scannerRevoked:"已撤销",
+ scannerSourceConfig:"服务器配置",
+ scannerSourceAdded:"主管新增",
+ scannerHelp:"统计口径与导出内容",
+ scannerCounting:"邮件计入首次导入者的名下，每封只计一次。重复导入另计。PDF 和页数计入生成者的名下，极速 PDF 已计入 PDF 总数。",
+ scannerTasks:"待复核为该扫描员导入后仍未办结的任务。已分配为该扫描员负责的任务，可能来自他人导入的邮件。下载按成功响应的请求计数。各条形图表示该扫描员在对应指标总量中的占比。",
+ scannerExportNote:"顶部统计与 CSV 涵盖所有列出的扫描员，不受筛选影响。CSV 只含操作员编号，不含网关用户 ID。主管操作与无法归属的记录不计入扫描员统计。",
+ scannerActive:"已启用扫描员",
+ scannerNow:"当前权限",
+ scannerImports:"首次导入",
+ scannerGross:"全部扫描员累计",
+ scannerReview:"待复核",
+ scannerPending:"来自扫描员导入",
+ scannerEmails:"新邮件",
+ scannerDuplicates:"重复导入",
+ scannerPdfs:"生成 PDF",
+ scannerPages:"归档页数",
+ scannerExpress:"极速 PDF",
+ scannerDownloads:"下载次数",
+ scannerClaimed:"已分配",
+ scannerUpdated:"最近操作 {0}",
+ scannerNoActivity:"暂无操作",
+ scannerNone:"暂无扫描员，请先添加网关用户。",
+ teamLocked:"工作区已锁定",
+ teamReauth:"会话已结束或权限已变更。请通过身份网关重新打开工作区。如仍无法访问，请联系主管。",
  teamWorkspace:"共享工作区",
  teamDashboard:"团队处理情况与共享归档",
  teamMail:"会话邮件",
@@ -558,11 +663,11 @@ zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导�
  teamRange:"第 {0}–{1} 条，共 {2} 条",
  teamEmailDetails:"已归档 PDF",
  expressTitle:"EXPRESS MODE",
- expressSub:"仅适用于导入的零用金、员工报销和支票申请 EML。按附件顺序合并 PDF 和图片，最后附上原信。跳过 OCR 和收据核对，仅可读文字用于匹配名单。薪资暂缓仍有效。",
+ expressSub:"发票在前，照片等附件随后，邮件正文置于末尾。零用金、员工报销和支票申请按附件顺序合并。跳过常规核对，仅用可读文字匹配名单。薪资暂缓仍有效。",
  expressLabel:"EXPRESS MODE",
  expressCount:"份极速 PDF 已计入生成总数。未核验收据及金额。",
  expressWarning:"极速副本未核验收据或金额，不代表付款授权。可选择“重新分析”进行常规核对。",
- expressDownload:"下载未核验 PDF",
+ expressDownload:"下载 PDF",
  expressRetry:"解除暂缓后，可再次勾选极速合并并导入原信。",
  requests:"报销与付款申请",
  requestCount:"申请单",
@@ -660,7 +765,7 @@ zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导�
  librarySub:'选择文件逐页查看，已完成的归档在重启后仍可查阅。',findPdf:'搜索文件名、供应商或票号',prev:'上一页',next:'下一页',hasPdf:'已生成 PDF',emails:'封邮件',
  totalMail:'邮件总数',totalPdf:'生成 PDF',totalPages:'归档总页数',unique:'累计去重原信',allTime:'台账累计',
  heldFiles:'累计件数包含 {0} 份待核实的成品。请检查本机原归档件，预览已暂停。',noFiles:'没有匹配的文件',emptyPdfs:'生成的发票 PDF 将显示在这里。',pdfRange:'第 {0}–{1} 项，共 {2} 份',zoom:'缩放',openingPage:'正在核验并渲染本机 PDF…',pageDescription:'{0} 第 {1} 页',
- startTitle:'从本地邮件开始',startSub:'导入发票、零用金、员工报销或支票申请，核对凭证并生成 PDF。',dropTitle:'将 .eml 邮件拖到这里',dropLimit:'一次最多 50 封，每封不超过 32 MiB',pickFiles:'选择本地邮件',pickNote:'可多选。原始文件保持不变。',
+ startTitle:'从本地邮件开始',startSub:'导入发票、零用金、员工报销或支票申请，核对凭证并生成 PDF。',dropTitle:'拖入或粘贴 .eml 或 .msg 文件',dropLimit:'一次最多 50 封，每封不超过 32 MiB',pickFiles:'选择本地邮件',pickNote:'若 Outlook 只传链接，请先另存邮件。原始文件保持不变。',
  sampleTitle:'先用 26 封虚构邮件试跑',sampleSub:'包括一信多票、重发、缺少收据和报销金额错配。',runSample:'运行样本',settingsTitle:'本次处理设置',autoTitle:'生成试用 PDF',autoSub:'自动处理信息完整的发票及通过全部检查的申请。关闭后先核对再生成。',
  ocrTitle:'按需使用本地 OCR',ocrChecking:'检查本机识别组件…',ocrOn:'仅在文本不足时识别。扫描结果必须人工复核。',ocrOff:'未找到本地识别组件。扫描件仍可手工核对并分组。',
  outTitle:'输出目录',openFolder:'打开文件夹 ↗',outNote:'每张发票或申请一份文件，完整正文置于最后。已有文件不会被覆盖。',policy:'本地导入不连接邮箱。程序不会转发、标记、移动或删除原邮件。',
@@ -673,7 +778,7 @@ zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导�
  autoLast:'上一轮 {0}：导入 {1} 封，{2} 封待核。',headerAuto:'定时读取中',autoStopped:'定时读取已停止，内存中的登录已清除。',
  itTitle:'IT 注册参数',itBody:'组织内单租户公共桌面客户端。回调 http://localhost，使用授权码 + PKCE。Microsoft Graph 委托权限：读取共享邮箱用 Mail.Read.Shared，读取本人邮箱用 Mail.Read；如需开着时定时读取，另加 offline_access。另需 Exchange 管理员给使用者的账户该共享邮箱的“完全访问”（Full Access）权限。无需密钥、发信或写入权限。',readingBg:'正在后台读取邮件，可以继续使用页面。',
  restart:'请重新启动试用程序。',disconnected:'本地进程已断开，请重新启动试用程序。',readingHistory:'正在读取本机记录',graphAuto:'沿用导入页设置，符合条件的发票会写入试用 PDF 目录。',graphManual:'沿用导入页设置，本次只分析，手动确认后才生成 PDF。',
- openingFolder:'打开本机目录',preparing:'准备本地文件',batchLimit:'每次请选择 1 至 50 封 EML 文件。',processing:'正在本机处理第 {0} / {1} 封邮件',fileLimit:'需使用 32 MiB 以内的 .eml 文件。',nth:'第 {0} 封 · {1}',
+ openingFolder:'打开本机目录',preparing:'准备本地文件',batchLimit:'每次请选择 1 至 50 封邮件。',processing:'正在本机处理第 {0} / {1} 封邮件',fileLimit:'请使用非空的 .eml 或 .msg 文件，每封不超过 32 MiB。',nth:'第 {0} 封 · {1}',
  alreadyDone:'同一批邮件已有记录，未重复生成 PDF。',confirmScope:'请确认本次读取范围。',openingMs:'正在打开 Microsoft 授权页',
  needReview:'待复核',pdfCount:'{0} 份 PDF',linked:'已关联',registered:'已登记',classified:'已分类',
  counts:'本次会话　{0} 封邮件　·　{1} 份本机 PDF　·　{2} 封待复核',all:'全部 {0}',need:'待复核 {0}',noSubject:'（无主题）',noMatch:'没有匹配的邮件',
@@ -689,6 +794,50 @@ zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导�
  exitTitle:'退出本地试用',exitBody:'程序将清理本次会话的临时邮件和附件，保留试用 PDF 和本机处理记录。关闭网页本身不会立即结束程序。',confirmExit:'确认退出',cancel:'取消',exited:'已退出本地试用',canClose:'可以关闭此页面。',checking:'检查本机环境',sep:'、',
  labels:{ATTACHMENT:'附件',PETTY_CASH:'零用金',EMPLOYEE_REIMBURSEMENT:'员工报销',CHEQUE_REQUEST:'支票申请',INVOICE:'发票',QUOTE:'报价','SERVICE ORDER':'工单',STATEMENT:'对账单',INQUIRY:'付款查询',UNKNOWN:'未识别',CREDIT:'贷项',NOTICE:'通知',FLYER:'宣传单',VOICE:'语音','PRO FORMA':'形式发票',RECEIPT:'收据','PURCHASE ORDER':'采购单'}},
 en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImport:'Import email',navReview:'Review',navHistory:'History',statusLocal:'Local · Read-only',exit:'Exit',langSwitch:'中文',switchLanguage:'Switch to Chinese',
+ scanners:"Scanners",
+ scannerLead:"Workload and access for this intranet workspace",
+ scannerAdd:"Add scanner",
+ scannerId:"Gateway user ID",
+ scannerRule:"Use the exact, case-sensitive ID supplied by your identity gateway. This grants scanner access to shared records. The gateway must already recognize the user.",
+ scannerFormat:"Use 1–128 characters. Start with an English letter or digit. A period, hyphen, underscore or colon may follow.",
+ scannerExists:"This ID is already registered. Check its access status or use another gateway ID.",
+ scannerRevoke:"Revoke access",
+ scannerRestore:"Restore access",
+ scannerRevokeHint:"This blocks new requests and returns assigned reviews to the queue. Existing files, holds, audit records and counts stay in place.",
+ scannerRestoreHint:"This scanner can reopen the shared workspace through the gateway. Reviews returned to the queue stay unassigned unless someone takes them.",
+ scannerAdded:"Added scanner {0}.",
+ scannerRevokedMsg:"Revoked access for {0}.",
+ scannerRestored:"Restored access for {0}.",
+ scannerCsv:"Export CSV",
+ scannerSearch:"Search gateway or operator ID",
+ scannerAccess:"Access",
+ scannerAll:"All scanners",
+ scannerEnabled:"Enabled",
+ scannerRevoked:"Revoked",
+ scannerSourceConfig:"Server config",
+ scannerSourceAdded:"Added by supervisor",
+ scannerHelp:"How counts and exports work",
+ scannerCounting:"Each email counts once for its first importer. Repeat imports are separate. PDFs and pages count for the person who generated them. Express PDFs are included in the PDF total.",
+ scannerTasks:"Open reviews are outstanding tasks on this scanner’s imports. Assigned tasks are reviews this scanner owns, including other people’s imports. Downloads count requests served. Bars show each scanner’s share of the total for that measure.",
+ scannerExportNote:"Totals and CSV include all listed scanners, even when filtered. The CSV uses operator IDs and omits gateway IDs. Supervisor activity and unattributed records are excluded.",
+ scannerActive:"Enabled scanners",
+ scannerNow:"Current access",
+ scannerImports:"Unique imports",
+ scannerGross:"Across all scanners",
+ scannerReview:"Open reviews",
+ scannerPending:"On their imports",
+ scannerEmails:"Emails",
+ scannerDuplicates:"Reimports",
+ scannerPdfs:"PDFs",
+ scannerPages:"Pages",
+ scannerExpress:"Express PDFs",
+ scannerDownloads:"Downloads",
+ scannerClaimed:"Assigned",
+ scannerUpdated:"Last activity {0}",
+ scannerNoActivity:"No activity yet",
+ scannerNone:"No scanners yet. Add a gateway user to get started.",
+ teamLocked:"Workspace locked",
+ teamReauth:"Your session has ended or access has changed. Reopen the workspace through your identity gateway. If access is still blocked, contact a supervisor.",
  teamWorkspace:"Shared workspace",
  teamDashboard:"Team activity and shared archive",
  teamMail:"Session mail",
@@ -705,14 +854,14 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  teamStart:"Import into the shared workspace",
  teamCounts:"{0} emails in this session · {1} PDFs · {2} flagged by checks",
  teamHistory:"{0} distinct emails and {1} archived PDFs. Latest 250 events.",
- teamLibrary:"Preview and download verified PDFs from the shared archive.",
+ teamLibrary:"Preview and download available PDFs from the shared archive.",
  teamEmpty:"No matching items",
  reviewQueue:"Review queue",
  queueShort:"Queue",
  queueLead:"Claim an item to work on it. Supervisors can assign and close reviews.",
  queueSearch:"Search subject or reference",
  queueScope:"Show",
- queueNote:"Holds can overlap with other counts. Closing a review does not approve payment. After a restart, import the original EML again to see the evidence.",
+ queueNote:"Holds can overlap with other counts. Closing a review does not approve payment. After a restart, import the original email again to see the evidence.",
  teamAcross:"Across all sessions",
  queueOpen:"Unassigned",
  queueActive:"Active reviews",
@@ -730,9 +879,9 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  queueReopen:"Reopen",
  queueAssign:"Assign",
  queueAssignTo:"Assign to a team member",
- queueReimport:"Reimport EML",
+ queueReimport:"Reimport email",
  queueUnavailable:"Original needed",
- queueNeeded:"Import the original EML to inspect reference {0}. The team keeps the task after the session ends.",
+ queueNeeded:"Import the original email to inspect reference {0}. The team keeps the task after the session ends.",
  queueResolveHint:"Close this task only after reviewing the evidence. This action will not release a payroll hold, create a PDF or authorize a payment.",
  queueReleaseHint:"Return this task to the unassigned list so another operator can claim it.",
  queueReopenHint:"Return this review to the active queue.",
@@ -751,7 +900,7 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  teamBlocked:"An evidence conflict or a file integrity check is still open. Verify the source documents first.",
  teamForbidden:"Your role cannot perform this action.",
  teamInvalid:"Check your selection and try again.",
- teamMissing:"This item is unavailable. Refresh the workspace and check the original EML.",
+ teamMissing:"This item is unavailable. Refresh the workspace and check the original email.",
  teamExportFailed:"Could not complete the export. Refresh and try again.",
  auditLog:"Audit log",
  auditLead:"Supervisor access · UTC timestamps and operator IDs",
@@ -773,11 +922,11 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  teamRange:"{0}–{1} of {2} entries",
  teamEmailDetails:"Archived PDFs",
  expressTitle:"EXPRESS MODE",
- expressSub:"For imported petty cash, reimbursement and cheque request EMLs. Combine PDFs and images in attachment order, then append the email. Skip OCR and receipt checks. Name screening uses readable text only. Payroll holds still apply.",
+ expressSub:"Place invoices before supporting photos and the email body. For petty cash, reimbursements and cheque requests, keep attachment order. Skip standard checks. Payroll holds still apply based on readable text.",
  expressLabel:"EXPRESS MODE",
  expressCount:"Express PDFs included in the total. Receipts and amounts were not verified.",
  expressWarning:"This copy has no receipt or amount checks and gives no payment approval. Choose Re-analyze for normal checks.",
- expressDownload:"Download unverified PDF",
+ expressDownload:"Download PDF",
  expressRetry:"Once released, reimport this email with Express enabled.",
  requests:"Claims and requests",
  requestCount:"Requests",
@@ -875,7 +1024,7 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  librarySub:'Select an archived file to preview its pages, even after a restart.',findPdf:'Search file, vendor or invoice #',prev:'Previous page',next:'Next page',hasPdf:'With PDF',emails:'Emails',
  totalMail:'Total emails',totalPdf:'PDFs generated',totalPages:'Archived pages',unique:'All time · Unique emails',allTime:'All time',
  heldFiles:'Totals include {0} files awaiting verification. Check the original archive. Preview is paused for those files.',noFiles:'No files match your search.',emptyPdfs:'Your invoice PDFs will appear here.',pdfRange:'{0}–{1} of {2} PDFs',zoom:'Zoom',openingPage:'Checking and rendering your local PDF…',pageDescription:'{0}, page {1}',
- startTitle:'Start with local email',startSub:'Drop invoices, petty cash claims, employee reimbursements or cheque requests to check the evidence and create PDFs.',dropTitle:'Drop .eml files here',dropLimit:'Up to 50 emails at a time, 32 MiB each',pickFiles:'Choose local email',pickNote:'You can select several. Original files are not changed.',
+ startTitle:'Start with local email',startSub:'Drop invoices, petty cash claims, employee reimbursements or cheque requests to check the evidence and create PDFs.',dropTitle:'Drop or paste .eml or .msg files',dropLimit:'Up to 50 emails at a time, 32 MiB each',pickFiles:'Choose local email',pickNote:'If Outlook only shares a link, save the email first. Originals stay unchanged.',
  sampleTitle:'Try 26 fictional emails',sampleSub:'Includes split invoices, resends, missing receipts and mismatched claims.',runSample:'Run samples',settingsTitle:'Settings for this run',autoTitle:'Create trial PDFs',autoSub:'Only unambiguous invoices and requests passing all checks qualify. Turn off to review before filing.',
  ocrTitle:'Use local OCR when needed',ocrChecking:'Checking the local OCR component…',ocrOn:'Runs only when a page has too little text. Scanned results must be reviewed by a person.',ocrOff:'No local OCR component found. Scanned pages can still be checked and grouped by hand.',
  outTitle:'Output folder',openFolder:'Open folder ↗',outNote:'One PDF per invoice or request. The email body comes last. Existing files are never overwritten.',policy:'Local import does not connect to any mailbox. The program never forwards, flags, moves or deletes the original emails.',
@@ -888,7 +1037,7 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  autoLast:'Last read at {0}: {1} imported, {2} to review.',headerAuto:'Timed reads on',autoStopped:'Timed reads stopped. The in-memory sign-in was cleared.',
  itTitle:'IT registration settings',itBody:'Single-tenant public desktop client in your organization. Redirect URI http://localhost, authorization code + PKCE. Microsoft Graph delegated permissions: Mail.Read.Shared to read the shared mailbox, Mail.Read to read your own mailbox, plus offline_access only for timed reads while open. An Exchange admin must also give the user’s account Full Access to the shared mailbox. No secret, send or write permission is needed.',readingBg:'Reading mail in the background. You can keep using the page.',
  restart:'Please restart the trial program.',disconnected:'The local process has stopped. Please restart the trial program.',readingHistory:'Reading local records',graphAuto:'Uses the import page settings: eligible invoices are written to the trial PDF folder.',graphManual:'Uses the import page settings: this batch is only analyzed; PDFs are created after manual confirmation.',
- openingFolder:'Opening local folder',preparing:'Preparing local files',batchLimit:'Please choose 1 to 50 EML files at a time.',processing:'Processing email {0} of {1} on this computer',fileLimit:'Use .eml files of 32 MiB or less.',nth:'Email {0} · {1}',
+ openingFolder:'Opening local folder',preparing:'Preparing local files',batchLimit:'Please choose 1 to 50 emails at a time.',processing:'Processing email {0} of {1} on this computer',fileLimit:'Use nonempty .eml or .msg files of 32 MiB or less.',nth:'Email {0} · {1}',
  alreadyDone:'These emails were already processed; no PDFs were created again.',confirmScope:'Please confirm the scope of this read.',openingMs:'Opening the Microsoft sign-in page',
  needReview:'Needs review',pdfCount:'{0} PDF(s)',linked:'Linked',registered:'Registered',classified:'Classified',
  counts:'This session　{0} email(s)　·　{1} local PDF(s)　·　{2} need review',all:'All {0}',need:'Needs review {0}',noSubject:'(no subject)',noMatch:'No matching emails',
@@ -919,20 +1068,35 @@ async function toggleLang(){
  lang=lang==='zh'?'en':'zh';applyLang();msg('');
  // 重新取回当前会话，使服务端提示也换成新语言 / reload the session so server messages switch too.
  try{const r=await call('info');mails=r.session||mails}catch(e){}
+ if(teamStopped)return;
  if(current==='results')show();if(current==='history')run(t('readingHistory'),historyPage);if(current==='graph')graphNote();if(current==='roster')paintRoster();autoView();modeView();refreshArchive();
 }
 const tag=(name,color='')=>'<span class="tag '+color+'">'+esc(name)+'</span>';
 let claimsOnly=false;
 let conf={}, mails=[], selected=0,only=false,loading=false, current='dashboard',editIndex=0;
 const opts=()=>({auto:$('auto').checked,ocr:$('ocr').checked});
+// Keep permission errors distinct from expired/revoked gateway sessions.
+async function checkSession(response){
+ if(!shared())return;
+ if([401,403].includes(response.status)){
+  const error=await response.clone().json().catch(()=>({}));
+  if(error?.error!=='TEAM_FORBIDDEN')stopTeam(true)
+ }
+ if(teamStopped)throw Error(t('teamLocked'))
+}
 async function call(path,data={},binary=false){
+ if(teamStopped)throw Error(t('teamLocked'));
  if(shared()&&['reopen','hold','claim-check','claim-publish','publish','release-hold'].includes(path)){
   const report=mails.find(m=>m.mid===data.mid);
   data={...data,teamVersion:report?.teamVersion}
  }
- const timed=shared()&&['team-status','dashboard','queue','audit'].includes(path);
+ const timed=shared()&&['team-status','dashboard','queue','audit','scanners'].includes(path);
  const resp=await fetch('/'+path,{method:'POST',cache:'no-store',signal:timed&&AbortSignal.timeout?AbortSignal.timeout(15000):undefined,headers:{'X-AP-Key':key||'','X-Lang':lang,'Content-Type':binary?'message/rfc822':'application/json','X-Auto':opts().auto?'1':'0','X-OCR':opts().ocr?'1':'0','X-Express':binary&&opts().auto&&$('express').checked?'1':'0'},body:binary?data:JSON.stringify(data)});
- const obj=await resp.json();if(!resp.ok||obj.error){
+ await checkSession(resp);
+ const obj=await resp.json();
+ if(teamStopped)throw Error(t('teamLocked'));
+ if(!resp.ok||obj.error){
+  if(path==='scanner-add'&&obj.error==='TEAM_INVALID')throw Error(t('scannerFormat'));
   if(shared()&&Object.hasOwn(errorKeys,obj.error))throw Error(t(errorKeys[obj.error]));
   throw Error(obj.error||t(shared()?'teamDisconnected':'restart'))
  }
@@ -943,11 +1107,12 @@ function progress(text){$('progress').textContent=text}
 async function run(text,fn){
  if(loading)return;
  loading=true;msg('');progress(text);$('pending').hidden=false;document.body.classList.add('busy');
- try{await fn()}catch(e){const message=e.message==='Failed to fetch'?t(shared()?'teamDisconnected':'disconnected'):e.message;if($('dialog').open&&$('editerr')){$('editerr').textContent=message;$('editerr').hidden=false}else{msg(message,'bad');window.scrollTo(0,0)}}
- finally{$('pending').hidden=!reading;if(reading)progress(t('readingBg'));document.body.classList.remove('busy');loading=false}
+ try{await fn()}catch(e){if(teamStopped)return;const message=e.message==='Failed to fetch'?t(shared()?'teamDisconnected':'disconnected'):e.message;if($('dialog').open&&$('editerr')){$('editerr').textContent=message;$('editerr').hidden=false}else{msg(message,'bad');window.scrollTo(0,0)}}
+ finally{if(!teamStopped){$('pending').hidden=!reading;if(reading)progress(t('readingBg'));document.body.classList.remove('busy');loading=false}}
 }
 // All icons, chart data and page previews stay on this computer.
 const paths={
+ scanner:'M3 4h18v13H3zM8 21h8M12 17v4M7 13v-3M12 13V7M17 13V9',
  refresh:'M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 14 1l1 2M19 16a8 8 0 0 1-14-1l-1-2',
  tasks:'M3 5h3v3H3zM10 6h11M3 11h3v3H3zM10 12h11M3 17h3v3H3zM10 18h11',
  audit:'M3 5h10M3 10h7M3 15h5M20 15a5 5 0 1 1-10 0 5 5 0 0 1 10 0M19 19l3 3',
@@ -982,8 +1147,13 @@ routes.forEach(n=>n.onclick=()=>{
 // the exact report version it opened, even if another operator changes a task.
 const scopeKeys={active:'queueActive',open:'queueOpen',mine:'queueMine',claimed:'queueClaimed',held:'queueHeld',resolved:'queueClosed',all:'queueAll'};
 const resultKeys={ok:'auditOk',denied:'auditDenied',conflict:'auditConflict',failed:'auditFailed'};
-const errorKeys={TEAM_STALE:'teamChanged',TEAM_ASSIGNED:'teamAssigned',TEAM_CLOSED:'teamClosed',TEAM_PAYROLL:'teamPayroll',TEAM_BLOCKED:'teamBlocked',TEAM_FORBIDDEN:'teamForbidden',TEAM_INVALID:'teamInvalid',TEAM_UNAVAILABLE:'teamMissing'};
+const errorKeys={TEAM_EXISTS:'scannerExists',TEAM_STALE:'teamChanged',TEAM_ASSIGNED:'teamAssigned',TEAM_CLOSED:'teamClosed',TEAM_PAYROLL:'teamPayroll',TEAM_BLOCKED:'teamBlocked',TEAM_FORBIDDEN:'teamForbidden',TEAM_INVALID:'teamInvalid',TEAM_UNAVAILABLE:'teamMissing'};
 const auditLabels={
+ "scanner_add":["Add scanner", "新增扫描员"],
+ "scanner_revoke":["Revoke scanner access", "撤销扫描员访问"],
+ "scanner_restore":["Restore scanner access", "恢复扫描员访问"],
+ "scanner_export":["Export scanner workload", "导出扫描员工作量"],
+ "exists":["Already registered", "已注册"],
  "import":["Import email", "导入邮件"],
  "hold":["Hold email", "暂缓邮件"],
  "reopen":["Re-analyze", "重新分析"],
@@ -1028,7 +1198,7 @@ const auditLabel=code=>Object.hasOwn(auditLabels,code)?auditLabels[code][lang===
 const actorShort=id=>id?String(id).slice(0,10):'—';
 const roleLabel=role=>role==='scanner'?t('teamScannerRole'):role==='supervisor'?t('teamSupervisorRole'):role;
 const teamDate=value=>new Date(value.replace(' ','T')+'Z').toLocaleString(lang==='zh'?'zh-CN':'en-CA',{dateStyle:'medium',timeStyle:'short'});
-const teamMode=()=>shared()&&['dashboard','teamQueue','audit'].includes(current);
+const teamMode=()=>shared()&&['dashboard','teamQueue','audit','scanners'].includes(current);
 const perPage=25;
 let teamRevision=-1,teamSequence=0,teamPoll=false,teamLast=0,teamClock,teamDelay,teamStopped=false;
 let queueOffset=0,auditOffset=0,auditActions=[],auditBefore;
@@ -1075,6 +1245,10 @@ async function refreshTeam(force=false){
    if(!idle())return;
    if(queueOffset&&!report.items.length){queueOffset=0;return refreshTeam(true)}
    paintQueue(report)
+  }else if(current==='scanners'){
+   report=await call('scanners');
+   if(!idle())return;
+   paintScanners(report)
   }else{
    const data=await call('audit',{...selectedAudit(),offset:auditOffset,limit:perPage,before:auditBefore});
    if(!idle())return;
@@ -1106,6 +1280,22 @@ function teamPage(nav){
  teamState('manual');
  if(nav==='audit'){auditOffset=0;auditBefore=undefined}
 }
+let probing=false;
+async function teamTick(){
+ if(document.hidden||teamStopped||probing||teamPoll)return;
+ if(teamMode()&&!loading&&!$('dialog').open)return refreshTeam();
+ // Check authorization even during review, without replacing unsaved edits.
+ probing=true;
+ try{
+  const state=await call('team-status');
+  if(teamStopped)return;
+  if(state.counts){
+   $('queueBadge').hidden=!state.counts.active;
+   $('queueBadge').textContent=state.counts.active
+  }
+ }catch{if(!teamStopped)teamState('offline')}
+ finally{probing=false}
+}
 function setupTeam(){
  teamOptions();
  for(const id of ['queueStatus','auditAction','auditResult'])$(id).onchange=()=>teamQuery();
@@ -1113,9 +1303,14 @@ function setupTeam(){
   ++teamSequence;teamPoll=false;clearTimeout(teamDelay);teamDelay=setTimeout(()=>teamQuery(),250)
  };
  $('auditExport').onclick=()=>run(t('auditExporting'),exportAudit);
- teamClock=setInterval(()=>refreshTeam(),5000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshTeam()});
- window.addEventListener('online',()=>refreshTeam());
+ if(canSupervise()){
+  $('scannerSearch').oninput=$('scannerFilter').onchange=filterScanners;
+  $('scannerAdd').onclick=()=>scannerDialog();
+  $('scannerExport').onclick=()=>run(t('auditExporting'),exportScanners)
+ }
+ teamClock=setInterval(teamTick,5000);
+ document.addEventListener('visibilitychange',teamTick);
+ window.addEventListener('online',teamTick);
  window.addEventListener('offline',()=>{if(!teamStopped&&teamMode())teamState('offline')})
 }
 function openQueue(status='active'){
@@ -1216,7 +1411,7 @@ function updateTask(item,action,extra={}){
    if($('dialog').open)closeBox();
    msg(t('teamSaved'),'green')
   }catch(error){
-   if($('dialog').open)closeBox();
+   if(!teamStopped&&$('dialog').open)closeBox();
    throw error
   }finally{await refreshTeam(true)}
  })
@@ -1244,26 +1439,129 @@ function paintAudit(data){
  $('auditExport').disabled=!data.total;
  teamPager('auditPager',auditOffset,data,n=>{auditOffset=n;auditBefore=n?(auditBefore||data.items[0]?.seq):undefined})
 }
-async function exportAudit(){
- const params=selectedAudit(),columns=['seq','created','actor','role','action','result','reference','reason','target'];
- const quote=v=>{
+function csvCell(v){
   const s=String(v??'').replace(/[\r\n\t]/g,' ');
   return '"'+(/^[\s\uFEFF]*[=+@-]/.test(s)?"'":'')+s.replace(/"/g,'""')+'"'
- };
+}
+function downloadCsv(name,csv){
+ const href=URL.createObjectURL(new Blob(csv,{type:'text/csv;charset=utf-8'})),link=document.createElement('a');
+ link.href=href;link.download='Auto-Download-'+name+'-'+new Date().toISOString().slice(0,10)+'.csv';
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(href),30000);
+}
+async function exportAudit(){
+ const params=selectedAudit(),columns=['seq','created','actor','role','action','result','reference','reason','target'];
  const csv=['\ufeffseq,created_utc,actor,role,action,result,reference,reason,target\r\n'];
  let offset=0,before,total;
  do{
   const page=await call('audit',{...params,offset,limit:200,before,export:offset===0});
   if(!offset){before=page.items[0]?.seq;total=page.total}
   if(!page.items.length&&offset<total)throw Error(t('teamExportFailed'));
-  for(const row of page.items)csv.push(columns.map(k=>quote(row[k])).join(',')+'\r\n');
+  for(const row of page.items)csv.push(columns.map(k=>csvCell(row[k])).join(',')+'\r\n');
   offset+=page.items.length;
  }while(offset<total);
  if(!offset){msg(t('teamEmpty'));return}
- const href=URL.createObjectURL(new Blob(csv,{type:'text/csv;charset=utf-8'})),link=document.createElement('a');
- link.href=href;link.download='Auto-Download-audit-'+new Date().toISOString().slice(0,10)+'.csv';
- document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(href),30000);
+ downloadCsv('audit',csv);
  msg(t('auditExported',offset),'green')
+}
+
+// Use the server snapshot for attribution. Changes always carry the account
+// version the supervisor saw when the confirmation dialog opened.
+let scannerRows=[];
+const scannerFields=[
+ ['emails','scannerEmails'],['duplicates','scannerDuplicates'],['pdfs','scannerPdfs'],
+ ['express','scannerExpress'],['pages','scannerPages'],['downloads','scannerDownloads'],
+ ['review','scannerReview'],['claimed','scannerClaimed']
+];
+function paintScanners(report){
+ scannerRows=report.scanners;
+ const total=k=>scannerRows.reduce((sum,r)=>sum+Number(r[k]),0);
+ $('scannerStats').innerHTML=metric('people','scannerActive',total('enabled'),'scannerNow')+
+  metric('mail','scannerImports',total('emails'),'scannerGross')+
+  metric('paper','totalPdf',total('pdfs'),'scannerGross')+
+  metric('review','scannerReview',total('review'),'scannerPending');
+ $('scannerExport').disabled=!scannerRows.length;
+ filterScanners()
+}
+function filterScanners(){
+ const list=$('scannerRows'),search=$('scannerSearch').value.trim().toLowerCase(),filter=$('scannerFilter').value;
+ const rows=scannerRows.filter(r=>(!filter||r.enabled===(filter==='enabled'))&&
+  (!search||r.id.toLowerCase().includes(search)||r.actor.includes(search)));
+ const totals=Object.fromEntries(scannerFields.map(([k])=>[k,scannerRows.reduce((sum,r)=>sum+r[k],0)]));
+ const focused=list.contains(document.activeElement)?document.activeElement.dataset.action:'';
+ const fragment=document.createDocumentFragment();
+ for(const row of rows){
+  const card=document.createElement('article');card.className='scannerCard';
+  const source=t(row.source==='config'?'scannerSourceConfig':'scannerSourceAdded');
+  const status=tag(t(row.enabled?'scannerEnabled':'scannerRevoked'),row.enabled?'green':'amber');
+  const updated=row.updated?t('scannerUpdated',teamDate(row.updated)):t('scannerNoActivity');
+  card.innerHTML='<div class="row"><div><div class="group"><h2>'+esc(row.id)+'</h2>'+status+
+   '</div><small><code title="'+esc(row.actor)+'">'+esc(actorShort(row.actor))+'</code> · '+esc(source)+' · '+esc(updated)+'</small></div>'+
+   '<div class="group"><button class="subtle">'+icon('audit')+esc(t('auditLog'))+'</button>'+
+   '<button class="'+(row.enabled?'revoke':'')+'">'+esc(t(row.enabled?'scannerRevoke':'scannerRestore'))+'</button></div></div>'+
+   '<dl>'+scannerFields.map(([key,label])=>{
+    const n=row[key];
+    return '<div><dt>'+esc(t(label))+'</dt><dd class="'+(key==='review'&&n?'wait':'')+'">'+esc(n.toLocaleString(lang==='zh'?'zh-CN':'en-CA'))+
+     '<progress aria-hidden="true" value="'+esc(n)+'" max="'+esc(totals[key]||1)+'"></progress></dd></div>'
+   }).join('')+'</dl>';
+  const [log,change]=card.querySelectorAll('button');
+  for(const action of [log,change]){
+   action.setAttribute('aria-label',action.textContent+' · '+row.id);
+   action.dataset.action=row.actor+(action===log?'log':'access')
+  }
+  log.onclick=()=>{
+   $('auditSearch').value=row.actor;$('auditAction').value='';$('auditResult').value='';go('audit')
+  };
+  change.onclick=()=>scannerDialog(row);
+  fragment.append(card)
+ }
+ list.replaceChildren(fragment);
+ if(!rows.length)list.innerHTML='<div class="blank">'+esc(t(scannerRows.length?'teamEmpty':'scannerNone'))+'</div>';
+ if(focused)Array.from(list.querySelectorAll('button')).find(b=>b.dataset.action===focused)?.focus({preventScroll:true})
+}
+function scannerDialog(row){
+ const adding=!row,revoking=row?.enabled;
+ const label=t(adding?'scannerAdd':revoking?'scannerRevoke':'scannerRestore');
+ const prompt=adding?
+  '<p>'+esc(t('scannerRule'))+'</p><label class="input gap">'+esc(t('scannerId'))+'<input id="scannerId" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="128" aria-describedby="scannerFormat"></label><small id="scannerFormat">'+esc(t('scannerFormat'))+'</small>':
+  '<code class="path">'+esc(row.id)+'</code><p>'+esc(t(revoking?'scannerRevokeHint':'scannerRestoreHint'))+'</p>';
+ modal(label,prompt+'<div class="notice bad" id="editerr" hidden role="alert"></div><div class="group gap">'+
+  '<button onclick="closeBox()">'+esc(t('cancel'))+'</button>'+
+  '<button id="scannerConfirm" class="'+(revoking?'revoke':'primary')+'">'+esc(label)+'</button></div>');
+ const confirm=$('scannerConfirm'),input=$('scannerId');
+ if(adding){
+  input.focus();confirm.disabled=true;
+  input.oninput=()=>{confirm.disabled=!input.value.trim();$('editerr').hidden=true};
+  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)confirm.click()}
+ }
+ confirm.onclick=()=>run(t('syncTeam'),async()=>{
+  const id=adding?input.value.trim():row.id;
+  if(!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(id))throw Error(t('scannerFormat'));
+  confirm.disabled=true;
+  try{
+   const report=adding?await call('scanner-add',{id}):await call('scanner-access',{id,enabled:!revoking,version:row.version});
+   if($('dialog').open)closeBox();
+   $('scannerSearch').value='';$('scannerFilter').value='';
+   ++teamSequence;teamPoll=false;
+   paintScanners(report);
+   teamRevision=report.revision;teamLast=Date.now();teamState('live');
+   msg(t(adding?'scannerAdded':revoking?'scannerRevokedMsg':'scannerRestored',id),'green');
+   window.scrollTo(0,0)
+  }catch(error){
+   if(teamStopped)return;
+   if(!adding&&$('dialog').open)closeBox();
+   await refreshTeam(true);
+   throw error
+  }finally{confirm.disabled=false}
+ })
+}
+async function exportScanners(){
+ const report=await call('scanners',{export:true});
+ const fields=['actor','enabled','source',...scannerFields.map(([key])=>key),'updated'];
+ const csv=['\ufeff'+fields.slice(0,-1).join(',')+',updated_utc\r\n'];
+ for(const row of report.scanners)csv.push(fields.map(k=>csvCell(row[k])).join(',')+'\r\n');
+ if(!report.scanners.length){msg(t('teamEmpty'));return}
+ downloadCsv('scanners',csv);
+ msg(t('auditExported',report.scanners.length),'green')
 }
 
 function updateBadge(){
@@ -1389,6 +1687,7 @@ function openPdf(file){
  turn(1)
 }
 function refreshArchive(){
+ if(teamStopped)return;
  updateBadge();
  if(teamMode())refreshTeam(true);
  else if(current==='dashboard')dashboard().catch(readFailed);
@@ -1417,6 +1716,7 @@ function modeView(){
   $('teamIdentity').title=conf.team.actor;
   document.querySelector('[data-route="teamQueue"]').hidden=false;
   document.querySelector('[data-route="audit"]').hidden=!canSupervise();
+  document.querySelector('[data-route="scanners"]').hidden=$('scannerHome').hidden=!canSupervise();
   for(const [key,teamKey] of Object.entries({dashSub:'teamDashboard',startTitle:'teamStart',librarySub:'teamLibrary',navReview:'teamMail'})){
    for(const label of document.querySelectorAll('[data-i18n="'+key+'"]'))label.textContent=t(teamKey)
   }
@@ -1594,9 +1894,12 @@ async function savePdf(file,btn=$('downloadPdf'),error=$('downloadError')){
  btn.disabled=true;error.hidden=true;
  try{
   const res=await fetch('/download',{method:'POST',cache:'no-store',headers:{'X-AP-Key':key||'','X-Lang':lang,'Content-Type':'application/json'},body:JSON.stringify({id:file.id})});
+  await checkSession(res);
   if(!res.ok)throw Error((await res.json()).error||t('disconnected'));
   if(res.headers.get('Content-Type')!=='application/pdf')throw Error(t('disconnected'));
-  const href=URL.createObjectURL(await res.blob()),a=document.createElement('a');
+  const blob=await res.blob();
+  if(teamStopped)return;
+  const href=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=href;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),30000)
  }catch(e){error.hidden=false;error.textContent=e.message;refreshArchive()}
  finally{btn.disabled=false}
@@ -1604,7 +1907,8 @@ async function savePdf(file,btn=$('downloadPdf'),error=$('downloadError')){
 
 function graphNote(){$('graphout').textContent=opts().auto?t('graphAuto'):t('graphManual')}
 function go(page){
- if((page==='teamQueue'||page==='audit')&&(!shared()||page==='audit'&&!canSupervise()))return;
+ if(teamStopped||page==='teamQueue'&&!shared())return;
+ if(['audit','scanners'].includes(page)&&(!shared()||!canSupervise()))return;
  if(shared())teamPage(page);
  current=page;
  for(const n of routes){
@@ -1624,15 +1928,15 @@ function done(ids,note=[],rec=null){
  if(ids.length){selected=ids[0];only=false;claimsOnly=false;$('q').value='';go('results')}
  if(note.length)msg(note.join('　'),rec?(rec.ok?'green':'bad'):'amber')
 }
-function loadFiles(files){run(t('preparing'),async()=>{
- let ids=[],problems=[],total=files?files.length:conf.sampleCount;
+function loadFiles(files,warning=""){run(t('preparing'),async()=>{
+ let ids=[],problems=warning?[warning]:[],total=files?files.length:conf.sampleCount;
  if(!total||total>50)throw Error(t('batchLimit'));
  for(let i=0;i<total;i++){
   progress(t(shared()?'teamProcessing':'processing',i+1,total));
   try{
-   if(files&&(!/\.eml$/i.test(files[i].name)||files[i].size>32*1024*1024))throw Error(t('fileLimit'));
+   if(files&&!validMail(files[i]))throw Error(t('fileLimit'));
    const r=files?await call('import',files[i],true):await call('sample',{index:i,...opts()});ids.push(merge(r))
-  }catch(e){problems.push(t('nth',i+1,e.message))}
+  }catch(e){if(teamStopped)return;problems.push(t('nth',i+1,e.message))}
  }
  if(!files&&current==='dashboard'&&ids.length){
   await dashboard();
@@ -1667,7 +1971,7 @@ function finishRead(r){
  if(current==='graph')done(got,r.notes,r.reconcile);
  else{if(current==='results'&&!loading)show();refreshArchive();if(r.notes.length)msg(r.notes.join('　'),r.reconcile?(r.reconcile.ok?'green':'bad'):'amber')}
 }
-function readFailed(e){msg(e.message==='Failed to fetch'?t('disconnected'):e.message,'bad');window.scrollTo(0,0)}
+function readFailed(e){if(teamStopped)return;msg(e.message==='Failed to fetch'?t('disconnected'):e.message,'bad');window.scrollTo(0,0)}
 async function connect(){
  if(!autoInfo.on&&!$('ok').checked){msg(t('confirmScope'));return}
  try{const s=await background('graph',{...ids(),intent:'READ_PERSONAL_INBOX_SINCE_LAST',...opts()});$('ok').checked=false;finishRead(s&&s.outcome)}
@@ -1725,13 +2029,19 @@ function show(){
  const orig='<details><summary>'+esc(t('viewBody'))+'</summary><p class="muted">'+esc(t('to'))+esc(m.headers.To)+'<br>'+esc(t('attachments'))+esc(m.files.join(sep)||t('none'))+'</p><pre>'+esc(m.body||t('noBody'))+'</pre></details>';
  const pages=m.pages.length?'<details open><summary>'+esc(t('pagesTitle',m.pages.length))+'</summary><div class="tiles">'+m.pages.map(p=>'<button class="tile" onclick="preview('+p.id+')"><b>'+p.id+'　'+esc(lab(p.kind))+(p.ocr?' · OCR':'')+'</b><small>'+esc(p.file)+'　P'+p.page+'</small></button>').join('')+'</div></details>':'';
  const candidates=m.invoices.map((v,i)=>'<div class="call"><div class="row"><h3>'+esc(v.number||t('numberPending'))+'</h3><span class="amount">'+esc([v.currency,v.amount].join(' '))+'</span></div><p class="muted">'+esc([v.vendor,v.buyer,v.date].filter(Boolean).join('　/　'))+'</p><p>'+esc(t('invPages',v.pages.join(sep)||t('bodyBlock')))+(v.support.length?esc(t('supportPages',v.support.join(sep))):'')+esc(t('toBody'))+'</p>'+(v.warnings.length?'<div class="notice amber">'+v.warnings.map(esc).join('<br>')+'</div>':'')+'<div class="row"><small>'+esc((v.evidence||[]).join(' · '))+'</small><button onclick="edit('+i+')">'+esc(t('checkBuild'))+'</button></div>'+(v.result&&(v.linked||v.accepted)?'<p class="muted">'+esc(v.result)+'</p>':'')+'</div>').join('');
- const quick=m.filesMade.find(f=>f.express);
- const canDownload=quick&&!['WAIT','PAYROLL'].includes(quick.review)&&!demo();
- const express=quick?'<div class="notice amber" id="expressPanel"><div class="row"><b>'+esc(t('expressLabel'))+'</b>'+(canDownload?'<button class="primary" id="expressDownload">'+icon('download')+esc(t('expressDownload'))+'</button>':'')+'</div>'+esc(t('expressWarning'))+'<div hidden id="expressError" role="alert"></div></div>':m.expressKind&&!m.warnings.length&&!m.errors.length?'<p class="muted">'+esc(t('expressRetry'))+'</p>':'';
+ const quick=m.filesMade.filter(f=>f.express);
+ const available=quick.filter(f=>!['WAIT','PAYROLL'].includes(f.review)&&!demo());
+ const express=quick.length?'<div class="notice amber" id="expressPanel"><div class="row"><b>'+esc(t('expressLabel'))+'</b><div id="expressActions" class="group"></div></div>'+esc(t('expressWarning'))+'<div hidden id="expressError" role="alert"></div></div>':m.expressKind&&!m.warnings.length&&!m.errors.length?'<p class="muted">'+esc(t('expressRetry'))+'</p>':'';
  const files=m.filesMade.length?'<div class="reviewbox"><b>'+esc(t(shared()?'teamEmailDetails':'outputs'))+'</b><div id="reviewFiles"></div></div>':'';
  const more='<div class="group gap">'+(!m.prior&&!m.fatal&&!m.claim&&!m.expressKind&&!m.payrollHold&&canSupervise()?'<button onclick="edit(-1)">'+esc(t('manualOne'))+'</button>':'')+'<button onclick="again()">'+esc(t('reanalyze'))+'</button><button class="subtle" onclick="hold()">'+esc(t('hold'))+'</button></div>';
  $('detail').innerHTML=main+payrollPanel(m)+express+warn+(notes.length?'<p class="muted">'+notes.map(esc).join('<br>')+'</p>':'')+(m.prior?'':orig)+files+claimPanel(m)+pages+candidates+more;
- if(canDownload)$('expressDownload').onclick=e=>savePdf(quick,e.currentTarget,$('expressError'));
+ available.forEach((file,index)=>{
+  const b=document.createElement('button');b.className='primary';b.id='expressDownload'+(index?index+1:'');
+  b.title=file.name;b.setAttribute('aria-label',t('expressDownload')+' · '+file.name);
+  b.innerHTML=icon('download')+esc(t('expressDownload'))+(quick.length>1?' '+(quick.indexOf(file)+1):'');
+  b.onclick=()=>savePdf(file,b,$('expressError'));
+  $('expressActions').append(b)
+ });
  if(!canSupervise()||m.payrollHold)$('detail').querySelectorAll('button[onclick^="edit("]').forEach(n=>n.disabled=true);
  if(m.filesMade.length)fileButtons('reviewFiles',m.filesMade)
 }
@@ -1759,15 +2069,42 @@ async function historyPage(){
  const r=await call('history');$('totals').textContent=t(shared()?'teamHistory':'totals',r.mail,r.files);
  $('events').innerHTML='<table><thead><tr><th>'+esc(t('thTime'))+'</th><th>'+esc(t('thMail'))+'</th><th>'+esc(t('thAction'))+'</th><th>'+esc(t('thInfo'))+'</th></tr></thead><tbody>'+r.events.map(e=>'<tr><td>'+esc(new Date(e.created.replace(' ','T')+'Z').toLocaleString(lang==='zh'?'zh-CN':'en-CA'))+'</td><td><code>'+esc(e.id)+'</code></td><td>'+esc(e.action)+'</td><td>'+esc(e.info)+'</td></tr>').join('')+'</tbody></table>'+(!r.events.length?'<div class="padded">'+esc(t('noRecords'))+'</div>':'')
 }
-function stopAsk(){if(shared()){if(confirm(t('teamExit'))){teamStopped=true;clearInterval(teamClock);clearTimeout(teamDelay);document.body.textContent=t('canClose')}return}modal(t('exitTitle'),'<p>'+esc(t('exitBody'))+'</p><div class="group gap"><button class="primary" onclick="stopNow()">'+esc(t('confirmExit'))+'</button><button onclick="closeBox()">'+esc(t('cancel'))+'</button></div>')}
+function stopTeam(locked){
+ if(teamStopped)return;
+ teamStopped=true;
+ clearInterval(teamClock);clearTimeout(teamDelay);clearTimeout(searchTimer);
+ removeDrop?.();
+ conf={};mails=[];rosterNames=[];scannerRows=[];
+ document.body.classList.remove('busy');
+ document.body.style.padding='0';
+ document.body.innerHTML='<main class="locked" role="alert"><h1>'+esc(t(locked?'teamLocked':'canClose'))+'</h1>'+(locked?'<p>'+esc(t('teamReauth'))+'</p>':'')+'</main>'
+}
+function stopAsk(){if(shared()){if(confirm(t('teamExit')))stopTeam(false);return}modal(t('exitTitle'),'<p>'+esc(t('exitBody'))+'</p><div class="group gap"><button class="primary" onclick="stopNow()">'+esc(t('confirmExit'))+'</button><button onclick="closeBox()">'+esc(t('cancel'))+'</button></div>')}
 async function stopNow(){await call('stop');sessionStorage.removeItem('auto-download');document.body.innerHTML='<main><h2>'+esc(t('exited'))+'</h2><p>'+esc(t('canClose'))+'</p></main>'}
-$('files').onchange=e=>{let files=Array.from(e.target.files);e.target.value='';loadFiles(files)};
-$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('active')};
-$('drop').ondragleave=()=>$('drop').classList.remove('active');
-$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('active');loadFiles(Array.from(e.dataTransfer.files))};
+// The server injects the same drop handler used by the external pilot.
+// The static sample demo never installs file or clipboard handlers.
+let removeDrop,validMail;
+function setupImports(){
+ /*__MAIL_DROP__*/
+ validMail=eligibleEmail;
+ $('files').accept=mailAccept;
+ $('files').onchange=e=>{
+  const files=Array.from(e.target.files);e.target.value='';
+  if(files.length)loadFiles(files)
+ };
+ removeDrop=installDrop({
+  zone:$('drop'),ingest:loadFiles,text:(en,zh)=>lang==='zh'?zh:en,
+  enabled:()=>!loading&&!teamStopped&&!$('dialog').open&&current==='start',
+  feedback:(note,bad)=>{
+   if(teamStopped||$('dialog').open)return;
+   msg(current==='start'?note:t('goImport'),bad?'bad':'amber');
+   window.scrollTo(0,0)
+  }
+ })
+}
 $('auto').onchange=()=>{if(current==='graph')graphNote()};
 window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
-applyLang();autoView();if(!shared()){setInterval(autoPoll,15000);autoPoll();}run(t('checking'),async()=>{conf=await call('info');$('ver').textContent=conf.version?'v'+conf.version:'';$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;applyLang();mails=conf.session||[];modeView();if(shared())setupTeam();$('rosterDemo').hidden=!demo();
+applyLang();autoView();if(!shared()){setInterval(autoPoll,15000);autoPoll();}run(t('checking'),async()=>{conf=await call('info');$('ver').textContent=conf.version?'v'+conf.version:'';$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;applyLang();mails=conf.session||[];modeView();if(!demo())setupImports();if(shared())setupTeam();$('rosterDemo').hidden=!demo();
  for(const n of routes)if(n.dataset.route===current){n.classList.add('current');n.setAttribute('aria-current','page')}
  await dashboard();
  // 本机保存的 ID 和共享邮箱地址 / IDs and shared mailbox address saved on this computer.

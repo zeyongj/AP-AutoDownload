@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.15.0][version-shield]][version-url]
+[![Version 0.16.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
@@ -40,9 +40,9 @@
 
 ---
 
-**[Open Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Open Supervisor dashboard](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [Pilot guide](pilot/README.md)**
+**[Private team guide](docs/TEAM.md) · [External Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [External Supervisor dashboard](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [Pilot guide](pilot/README.md)**
 
-**[Download v0.15.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.15.0/Auto-Download-v0.15.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
+**[Download v0.16.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.16.0/Auto-Download-v0.16.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
 
 ![Auto Download dashboard with synthetic data](docs/dashboard.png)
 
@@ -173,7 +173,9 @@ Assign one private file per scanner and keep **General** for your own imports. U
 | --- | --- | --- |
 | `Scanner-1.scanner`, `Scanner-2.scanner`, `Scanner-3.scanner` | [Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) | Give each operator one file. Each works locally with a separate archive and reports their own totals. |
 | `General.scanner` | [Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) | Import and download under General. Keep this file for yourself. |
-| `Owner.supervisor` | [Supervisor](https://zeyongj.github.io/AP-AutoDownload/supervisor/) | Compare the four seats, export a CSV and manage access. The dashboard cannot open mail, download the operators' PDFs or release holds. |
+| `Owner.supervisor` | [Supervisor](https://zeyongj.github.io/AP-AutoDownload/supervisor/) | Compare workloads, add a Scanner, export CSV and manage access. The dashboard cannot open mail, download the operators' PDFs or release holds. |
+
+**Add an external Scanner.** Open Supervisor with `Owner.supervisor`, select **Add scanner**, then **Choose General.scanner**. Select your enabled General file and **Create & download**. Confirm that the new `.scanner` file was saved before dismissing the download notice. If needed, select **Save**. Give only this new file and the Scanner link to the designated operator. General occupies slot 4, so the first new file is `Scanner-5.scanner`. The pilot has 100 slots including General. Revocation preserves the slot. [Setup and recovery](pilot/README.md#add-scanner)
 
 **Revoke one seat.** In **Work by scanner**, find the assigned seat and choose **Revoke** then **Revoke access**. The service immediately refuses that seat's unlock and reporting requests. The standard Scanner checks access every 30 seconds and before imports and downloads. If verification fails, reconnect to continue. The other seats keep working. **Restore** followed by **Restore access** permits the same file again. For a lost or copied file, keep it revoked and have IT replace the credential. Revocation preserves counts and cannot erase files already copied or downloaded.
 
@@ -181,7 +183,7 @@ Assign one private file per scanner and keep **General** for your own imports. U
 
 **While Scanner loads.** Choose the original `.scanner` file as soon as the page opens. You can search history, download archived PDFs and export a CSV while the processing engine downloads. The first email import loads the PDF tools before reading the message. The browser verifies encrypted components and caches them for reuse when storage is available. If a download fails, reconnect and retry without clearing site data.
 
-**Import from Outlook.** Drag a message onto the unlocked Scanner. The browser must supply the email itself. If you get a link or no file, save the email first. Then drag or paste the saved file or click **Choose emails**. Scanner accepts `.eml` and supported Unicode `.msg` files, up to 50 at a time and 32 MiB each. MSG needs a plain text or HTML body and attachments stored in the message. For RTF-only messages, export an EML with readable text. Desktop and private team file imports still require EML. [Outlook details](pilot/README.md#outlook)
+**Import from Outlook.** Drag a message onto the unlocked Scanner. The browser must supply the email itself. If you get a link or no file, save the email first. Then drag or paste the saved file or click **Choose emails**. Scanner accepts `.eml` and supported Unicode `.msg` files, up to 50 at a time and 32 MiB each. MSG needs a plain text or HTML body and attachments stored in the message. For RTF-only messages, export an EML with readable text. [Outlook details](pilot/README.md#outlook)
 
 **Download an invoice without review.** In Scanner, turn on **Express merge** before dropping your emails. In **Email history**, choose **Download PDF**. No **Review** step or confirmation box is required. Each identifiable invoice gets its own unverified PDF, with the invoice first, its linked supporting pages next and the email last.
 
@@ -199,7 +201,7 @@ Standard review cannot release scans, conflicting or unclear pages, revisions, c
 
 **On-device OCR.** For scanned PDFs and images, turn off Express and enable **On-device OCR** before choosing the email. The optional component recognizes English and Simplified Chinese on up to eight weak-text pages per email. Open **OCR text** to compare a local excerpt against the evidence. Scans stay in review even when the confidence score is high. [Try a fictional scan](pilot/README.md#ocr).
 
-**Automatic totals.** The four managed seats each send 12 counts covering emails, outcomes, earlier reviews still open, duplicate skips, PDFs, pages, Express copies and download requests. Email headers, bodies, attachments, PDFs, names, invoice numbers, amounts, payroll flags and category counts stay local. The service receives connection and authorization metadata and records the last change time. Use the fictional demo for practice.
+**Automatic totals.** Each managed seat sends 12 counts covering emails, outcomes, earlier reviews still open, duplicate skips, PDFs, pages, Express copies and download requests. Email headers, bodies, attachments, PDFs, names, invoice numbers, amounts, payroll flags and category counts stay local. The service receives connection and authorization metadata and records the last change time. Use the fictional demo for practice.
 
 **Read the dashboard.** The visible Supervisor page checks every ten seconds. Select a seat name to inspect all 12 counts. The team total includes General and retained work from revoked seats. Legacy figures stay separate. Use the latest cumulative CSV only. A sync time cannot confirm operator attendance. Two seats processing the same original count it twice, so assign each submission once.
 
@@ -207,12 +209,12 @@ Standard review cannot release scans, conflicting or unclear pages, revisions, c
 
 **Express limits.** Express skips OCR, field completion, receipt matching and amount checks. New copies display **EXPRESS MODE** and use `EXPRESS_MODE_*.pdf` filenames. They count toward PDF totals and remain unverified. Damaged or missing pages, unclear grouping, conflicting revisions, payroll holds and detected bank changes still block output. Names and payment instructions in images may go undetected. A copy grants no payment approval.
 
-**Expense requests.** The local app, private team site and Scanner all support Express for Petty Cash, Employee Reimbursement and Cheque Request. Include at least one readable PDF. Request attachments stay in their original order, followed by the email. Earlier claim reviews stay open. Only the external Scanner extends Express to ordinary invoices.
+**Expense requests.** The local app, private team site and Scanner all support Express for Petty Cash, Employee Reimbursement and Cheque Request. Include at least one readable PDF. Request attachments stay in their original order, followed by the email. Earlier claim reviews stay open.
 
 <a id="en-demo"></a>
 ## Demo
 
-[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.15.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
+[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.16.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
 
 1. Select **Run 26 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
 2. In **PDF library**, search for `000817`. Different suppliers used the same number, one in EUR and one in CAD. Select either file and use the arrow keys or page controls to inspect the invoice and the email at the end.
@@ -246,11 +248,15 @@ The sources are in `docs/src/`. After changing them or the version, rebuild with
 
 1. **Start it.** On a Mac, open the program folder in Finder and double-click `Start-Auto-Download.command`. On Windows 11, double-click `Start-Auto-Download.bat`. Keep the Terminal window open. If the browser does not open, paste the full local link shown in Terminal into a browser on this computer. Do not share that link: it carries a temporary session key.
 2. **Run the samples.** In **Import email** click **Run samples**. Compare the batch with the [26 expected results](#en-samples). Running the same batch again reuses existing files.
-3. **Load your own email.** Click **Choose local email** or drag in `.eml` files: 1 to 50 per batch, up to 32 MiB each. Run one instance on one computer at a time. Save `.msg` and other formats as original EML first with an approved app on this computer.
-4. **Generate PDFs.** **Create trial PDFs** is on by default. Automatic generation requires complete fields, clear evidence and no unresolved warnings or holds. Requests also need to pass the [three receipt checks](#en-claims). Turn it off to review first. Changing the setting does not re-run processed emails.
+3. **Load your own email.** Choose, drop or paste up to 50 `.eml` or supported Unicode `.msg` files, 32 MiB each. If Outlook only supplies a link, save the original message first. Use a readable EML for RTF-only messages. Run one instance at a time.
+4. **Generate PDFs.** **Create trial PDFs** is on by default. Regular processing requires complete fields, clear evidence and no unresolved warnings or holds. Requests also need to pass the [three receipt checks](#en-claims). Turn it off to review first. Changing the setting does not re-run processed emails.
 5. **Review.** In **Review**, check the headers, body, original attachment pages and page order. Use **Check and generate** to edit fields, or **Specify one invoice by hand** for unknown layouts. Page numbers are counted across the whole email. Example: pages 1 and 2 are the front and back of the first invoice, 4 is a quote and 5 a service order: enter invoice pages `1,2` and supporting pages `4,5`. The email body is added automatically. Supporting pages that clearly belong to several invoices can be used by each of them.
 6. **Invoices in the email body.** If the invoice is written in the email body, open **Check and generate**, expand **Open only if the invoice is written in the email body**, clear the invoice page numbers and paste the continuous invoice block there. The program outputs that block first and keeps the headers and full text at the end. A short covering note cannot stand in for a missing invoice.
 7. **Exit.** Click **Exit** in the navigation area when done. Closing the tab alone does not stop the background process right away; it stops after about 60 idle minutes (not while timed reads are on). A normal exit cleans up the temporary copies of emails and attachments. A forced stop or power loss may leave operating system temporary files.
+
+**Express on desktop and private team sites.** Before importing files, enable PDF creation and **EXPRESS MODE**. For ordinary invoices, expect one PDF per clear invoice group, with supporting pages next and the covering email last. A single invoice PDF can be followed by photos in attachment order or one attached email conversation without further documents. Keep the original if grouping is unclear. For the three expense requests, attachments stay in their original order.
+
+Express skips OCR and financial checks. A copy does not authorize payment. Payroll holds, flagged bank changes and damaged evidence can block output. Mailbox reads and samples use regular checks. The shared queue still requires a Supervisor to close outstanding tasks.
 
 <a id="en-claims"></a>
 ### Check the request and receipts
@@ -277,11 +283,15 @@ Changing the list rechecks active, analyzed emails. Reimport and re-analyze olde
 <a id="en-team"></a>
 ### Use the browser without Microsoft 365
 
-Local import works directly with authorized `.eml` exports. For counts only, use the [external Supervisor dashboard](#en-external). For shared history, review lists and PDF archives, see the [private team pilot guide](docs/TEAM.md). Team mode needs an approved HTTPS identity gateway and a single host with private storage. Installing the package does not deploy that service.
+Local import accepts authorized EML and supported MSG exports. For counts only, use the [external Supervisor dashboard](#en-external). For shared history, review lists and PDF archives, see the [private team pilot guide](docs/TEAM.md). Team mode needs an approved HTTPS identity gateway and a single host with private storage. Installing the package does not deploy that service.
 
 **Everyone in the workspace can see active emails, attachments, history and finished PDFs.** In team mode, files transfer to the private host. The `scanner` role can import, check, hold, preview and download. The `supervisor` role also manages the list, releases holds and can generate PDFs manually. Team mode disables mailbox connections and sample runs. Use separate workspaces for teams that cannot share records.
 
-In team mode the visible dashboard, queue and audit log check for changes every five seconds. Claim a task before editing it. Supervisors can assign work, resolve an exception with a reason, reopen it and export a filtered audit CSV. Closing a task never authorizes a payment. The [team guide](docs/TEAM.md) covers conflicts, restart recovery and audit retention.
+In team mode the visible dashboard, queue, scanner list and audit log check for changes every five seconds. Claim a task before editing it. Supervisors can assign work, resolve an exception with a reason, reopen it and export a filtered audit CSV. Closing a task never authorizes a payment. The [team guide](docs/TEAM.md) covers conflicts, restart recovery and audit retention.
+
+**Manage internal Scanners.** Sign in as a Supervisor, open **Scanners**, and enter an approved **Gateway user ID** under **Add scanner**. Use **Revoke access** to turn off one account and return its claimed reviews to the queue. **Restore access** lets that person reopen the site. Other users, holds, archived PDFs and audit events remain in place. IT provisions company sign-in and Supervisor roles. External access files cannot sign in here.
+
+**Compare workload.** Each distinct email counts toward the first Scanner who imports it. Repeated imports count separately. PDF, page, Express and download counts follow the operator who performed the action. Review counts show open work on each person's imports. Claims show work currently assigned to that person. The same task can appear in both columns. The workspace can include older records and Supervisor activity outside the Scanner totals. [Read the metric definitions](docs/TEAM.md#scanner-access).
 
 <a id="en-language"></a>
 ### Interface language (中文 / English)
@@ -302,7 +312,7 @@ In team mode the visible dashboard, queue and audit log check for changes every 
 * **Duplicates.** Checks across emails use the buyer, vendor, invoice number and attachment and page evidence. Emails with identical bytes skip automatic analysis. A resent old invoice keeps its own email record and links to the original file when the evidence matches; conflicting content is paused. Near-duplicates such as rescans or different short company names may still need a manual check.
 * **Errors and fixes.** The program never overwrites existing files and does not re-run paused items after a restart. When something goes wrong, click **Hold this email**. After fixing it, import the original email again, click **Re-analyze**, check, then choose **Check and generate** for the single invoice. If the original itself is damaged or encrypted, supply a complete, authorized, readable replacement. If an output file is missing or changed, check the original archive record first. A corrected invoice with the same number is only flagged as a conflict in this version; it cannot overwrite or create a new version automatically.
 * **Desktop and private team PDFs.** Each invoice PDF contains the invoice pages, then the quote and service order, then the email body. Attachment pages are rendered as images so active content is not carried over; digital signatures, interactive forms and text selection from the source are not kept. The email body is re-typeset as selectable text, preferring plain text; HTML is reduced to text and external images are never loaded, so complex tables, signatures and inline images may not be fully reproduced. If characters are missing or key information is absent, check the original email and wait for the vendor to send it.
-* **Supported input and OCR.** Text PDFs and common single-frame images. On macOS the launcher compiles an Apple Vision OCR helper when developer tools exist. On Windows an installed `tesseract` command is used (`AP_OCR_LANG`, default `eng`). Scanned results always need a person to check. Voice messages are classified, not transcribed. Nested emails, password protection, oversized items and Office attachments go to manual handling. Each email is limited to 60 attachments and 80 source pages, with conversion time and size limits.
+* **Supported input and OCR.** Text PDFs and common single-frame images. On macOS the launcher compiles an Apple Vision OCR helper when developer tools exist. On Windows an installed `tesseract` command is used (`AP_OCR_LANG`, default `eng`). Scanned results always need a person to check. Voice messages are classified, not transcribed. Except for a supported Express conversation, nested emails, password protection, oversized items and Office attachments go to manual handling. Each email is limited to 60 attachments and 80 source pages, with conversion time and size limits.
 
 <a id="en-m365"></a>
 ### Microsoft 365 (later)
@@ -361,14 +371,14 @@ Run `python docs/count_lines.py` in a Git checkout to count the current sources.
 
 | Kind | Files | Lines | Non-blank |
 | --- | ---: | ---: | ---: |
-| Program (Python) | 16 | 5,889 | 5,373 |
-| Interface (HTML, CSS, JavaScript) | 40 | 7,967 | 7,715 |
+| Program (Python) | 17 | 6,307 | 5,772 |
+| Interface (HTML, CSS, JavaScript) | 40 | 8,694 | 8,429 |
 | macOS text recognition (Objective-C) | 1 | 21 | 21 |
 | Launchers (macOS, Windows) | 2 | 115 | 113 |
-| Automatic tests (Python) | 23 | 4,478 | 3,983 |
+| Automatic tests (Python) | 24 | 4,827 | 4,303 |
 | PDF, demo and sample builders (Python) | 7 | 1,019 | 899 |
-| Documentation (Markdown) | 14 | 2,719 | 1,898 |
-| **Program total** | **59** | **13,992** | **13,222** |
+| Documentation (Markdown) | 14 | 2,999 | 2,075 |
+| **Program total** | **60** | **15,137** | **14,335** |
 
 ---
 
@@ -412,6 +422,7 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 | `analyze.py` | Classification, invoice grouping, quote and service order matching |
 | `claims.py`, `review.py` | Request detection, receipt reconciliation and manual review |
 | `payroll.py` | Payroll review list and name matching |
+| `team_scanners.py` | Private Scanner access, activity and workload |
 | `team_work.py` | Private review queue, assignment checks and audit events |
 | `team.py`, [`docs/TEAM.md`](docs/TEAM.md) | Private team configuration, roles and pilot guide |
 | [`pilot/`](pilot/README.md) | Browser processing, encrypted archive and per-seat reporting |
@@ -441,8 +452,9 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 - [x] Accepted on the 26 fictional samples
 - [x] Three receipt checks, payroll review list and PDF downloads
 - [x] Optional cross-device Supervisor dashboard for aggregate counts
-- [x] Compare three managed Scanner seats and General, revoke or restore individual access
+- [x] Add external Scanner seats, compare workload with General and revoke or restore individual access
 - [x] Drop EML or supported Outlook MSG files into Scanner and review eligible invoices in history
+- [x] Add, revoke or restore internal Scanners and compare work by operator
 - [ ] Validate team access and backup recovery in an approved private environment
 - [ ] Test with real vendor layouts
 - [ ] Test Microsoft 365 sign-in with a real tenant
@@ -484,8 +496,8 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.15.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.15.0
+[version-shield]: https://img.shields.io/badge/version-0.16.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.16.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

@@ -21,6 +21,7 @@ _SHARED = frozenset({
     '/pdf-page', '/download', '/hold', '/reopen', '/auto-status', '/claim-check',
 })
 _SUPERVISOR_ONLY = frozenset({
+    '/scanners', '/scanner-add', '/scanner-access',
     '/audit', '/release-hold', '/roster', '/roster-add', '/roster-remove', '/claim-publish', '/publish',
 })
 _MAX_CONFIG = 1024 * 1024
@@ -101,16 +102,40 @@ class Team:
                 raise ValueError
         except (ValueError, TypeError, OSError, RecursionError):
             raise ValueError('Invalid or inaccessible private team configuration.') from None
+        self.configured = users.copy()
         self._users = users
+        self._disabled = set()
+        self._versions = {}
         self._gateway = gateway.encode('ascii')
         self._session = secrets.token_bytes(32)
+
+    @staticmethod
+    def valid_id(value):
+        return isinstance(value, str) and _USER.fullmatch(value) is not None
+
+    def load_scanners(self, rows):
+        # Called only at startup or under the server's writer lock after commit.
+        # The private gateway file remains the sole source of Supervisor roles.
+        users = self.configured.copy()
+        disabled, versions = set(), {}
+        for row in rows:
+            user = row['id']
+            if not self.valid_id(user):
+                raise ValueError('Invalid Scanner directory.')
+            if row['source'] == 'added':
+                users.setdefault(user, SCANNER)
+            if users.get(user) == SCANNER:
+                versions[user] = row['version']
+                if not row['enabled']:
+                    disabled.add(user)
+        self._users, self._disabled, self._versions = users, disabled, versions
 
     def user(self, headers):
         key = _single(headers, 'x-ap-gateway')
         if not key or not key.isascii() or not hmac.compare_digest(key.encode('ascii'), self._gateway):
             return None
         user = _single(headers, 'x-ap-user')
-        return user if user in self._users else None
+        return user if user in self._users and user not in self._disabled else None
 
     def role(self, headers):
         return self._users.get(self.user(headers))
@@ -127,12 +152,22 @@ class Team:
         return user.encode('ascii')
 
     def members(self):
-        return [dict(actor=self.audit_id(user), role=role) for user, role in self._users.items()]
+        return [dict(actor=self.audit_id(user), role=role) for user, role in self._users.items()
+                if user not in self._disabled]
 
     def key(self, user):
         """Per-user request token valid only for this server process."""
-        return hmac.digest(self._session, b'session\x00' + self._id(user), 'sha256').hex()
+        identity = self._id(user)
+        generation = str(self._versions.get(user, 1)).encode('ascii')
+        return hmac.digest(self._session, b'session\x00' + identity + b'\x00' + generation, 'sha256').hex()
 
     def audit_id(self, user):
         """Pseudonym stable across restarts with the same gateway secret."""
-        return hmac.digest(self._gateway, b'audit\x00' + self._id(user), 'sha256')[:16].hex()
+        self._id(user)
+        return self.scanner_actor(user)
+
+    def scanner_actor(self, user):
+        # Also needed inside the transaction that first provisions a Scanner.
+        if not self.valid_id(user):
+            raise ValueError('Invalid team identity.')
+        return hmac.digest(self._gateway, b'audit\x00' + user.encode('ascii'), 'sha256')[:16].hex()

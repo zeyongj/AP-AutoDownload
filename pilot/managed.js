@@ -5,8 +5,8 @@ const salt = encode('Auto Download pilot 1');
 const labels = ['app','engine','pdf','ocr'];
 const unauthorized = ()=>Object.assign(Error('Access unavailable'),{code:'access'});
 
-export async function openSeat(source, id, endpoint) {
-  if (!Number.isInteger(id)||id<1||id>4||!endpoint) throw unauthorized();
+async function readGrant(source, id, endpoint) {
+  if (!Number.isInteger(id)||id<1||id>100||!endpoint) throw unauthorized();
   const bits = await crypto.subtle.deriveBits({
     name:'HKDF',hash:'SHA-256',salt,info:encode('totals-write-v1')
   },source,256);
@@ -32,11 +32,17 @@ export async function openSeat(source, id, endpoint) {
     } finally {clearTimeout(timer)}
   }
 
-  let first = await grant();
+  const first = await grant();
   const bytes = Uint8Array.from(atob(first),ch=>ch.charCodeAt(0));
   const plain = new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},
     wrapping,bytes.subarray(12)));
   if(plain.length!==128)throw unauthorized();
+  return {plain,grant,wrapping,first};
+}
+
+export async function openSeat(source,id,endpoint) {
+  const {plain,grant,wrapping,first:initialGrant}=await readGrant(source,id,endpoint);
+  let first=initialGrant;
   const fingerprint=await crypto.subtle.digest('SHA-256',plain);
   const keys = new Map();
   try {
@@ -93,4 +99,32 @@ export function monitorSeat(seat, lock) {
   document.addEventListener('visibilitychange',wake);
   window.addEventListener('offline',offline);
   return {id:seat.id,check,deny:()=>end('access')};
+}
+
+
+// Used only in the Owner bundle. General supplies the approved local screening
+// rules and access to the components. It never supplies a new seat's secret.
+export async function prepareScanner(bytes,id,endpoint) {
+  if (!Number.isInteger(id) || id<5 || id>100 || !bytes.byteLength || bytes.byteLength>2e6) throw unauthorized();
+  const template=JSON.parse(new TextDecoder().decode(bytes));
+  const {screen}=template;
+  if(template.format!=='Auto Download Scanner 2' || template.id!==4 ||
+      !Array.isArray(screen?.keys) || !Array.isArray(screen.sizes))throw unauthorized();
+  const key=data=>crypto.subtle.importKey('raw',data,'HKDF',false,['deriveBits','deriveKey']);
+  const hex=buf=>Array.from(new Uint8Array(buf),n=>n.toString(16).padStart(2,'0')).join('');
+  const {plain}=await readGrant(await key(bytes),4,endpoint);
+  try {
+    const file=encode(JSON.stringify({format:template.format,secret:hex(crypto.getRandomValues(new Uint8Array(32))),id,screen}));
+    if(file.byteLength>2e6)throw unauthorized();
+    const source=await key(file);
+    const bearer=await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt,
+      info:encode('totals-write-v1')},source,256);
+    const hash=hex(await crypto.subtle.digest('SHA-256',encode(hex(bearer))));
+    const wrapping=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,
+      info:encode('grant-v2-'+id)},source,{name:'AES-GCM',length:256},false,['encrypt']);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const ciphertext=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},wrapping,plain));
+    const grant=btoa(String.fromCharCode(...iv,...ciphertext));
+    return {file,registration:{id,hash,grant}};
+  } finally {plain.fill(0)}
 }
