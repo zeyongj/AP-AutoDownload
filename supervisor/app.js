@@ -10,6 +10,8 @@ let zh = false;
 let session, snapshot, loginMessage, lastActivity;
 let generation = 0;
 let accessChange, feedback, busy = false;
+let draft, download;
+const maximumSeats = 100;
 const attention = c => c.needs_review + c.prior_review_open + c.processing_errors;
 const formatted = value => value.toLocaleString(document.documentElement.lang);
 const workspace = id => t(seatName(id), id === 4 ? '通用' : '扫描员 ' + id);
@@ -126,7 +128,7 @@ function seatRow(id) {
 function renderTeam() {
   const {seats, legacy, counts} = snapshot;
   const enabled = seats.filter(s => s.enabled).length;
-  $('enabledCount').textContent = t(enabled + ' of 4 enabled', '已启用 ' + enabled + ' / 4');
+  $('enabledCount').textContent = t(enabled + ' of ' + seats.length + ' enabled', '已启用 ' + enabled + ' / ' + seats.length);
   const headings = $('team').querySelectorAll('thead th');
   for (const {id, enabled, counts:c, updatedAt} of seats) {
     const row = seatRow(id);
@@ -157,7 +159,125 @@ function renderTeam() {
     t('No reports received.','尚未收到统计。');
   renderDetails($('legacy').querySelector('dl'), legacy.counts);
   $('accessFeedback').textContent = feedback ? t(...feedback) : '';
+  if (download) {
+    const seat = seats[download.id - 1];
+    if (!seat?.enabled || seat.version !== download.version) clearDownload();
+    else $('saveScanner').textContent = t('Save ', '保存 ') + $('saveScanner').download;
+  }
 }
+
+// Keep only the currently offered file in memory. No key bytes go into
+// local storage, dashboard metrics, the team CSV or the page URL.
+function clearDownload() {
+  if (download) URL.revokeObjectURL(download.url);
+  download = null;
+  $('saveScanner').removeAttribute('href');
+  $('saveScanner').removeAttribute('download');
+  $('saveScanner').textContent = '';
+  $('scannerDownload').hidden = true;
+}
+
+function clearDraft() {
+  draft = null;
+  $('generalFile').value = '';
+  $('templateStatus').textContent = $('newTitle').textContent = '';
+  $('createScanner').disabled = true;
+}
+
+function renderProvisioning(unreachable) {
+  const seats = snapshot.seats;
+  const owner = !!(seats && session?.addSeat);
+  $('addScanner').hidden = !owner;
+  if (!owner) return;
+  const atLimit = seats.length >= maximumSeats;
+  const general = seats[3];
+  const unavailable = busy || unreachable || atLimit || !general.enabled || !!download;
+  $('addScanner').disabled = unavailable;
+  $('addHint').hidden = !atLimit && general.enabled;
+  $('addHint').textContent = atLimit ?
+    t('All 100 workspaces have been issued, including General.', '已发放全部 100 个工作区，包含通用工作区。') :
+    t('Restore General access before adding another scanner.', '请先恢复通用工作区权限，再新增扫描员。');
+  if (!draft) return;
+  const changed = seats.length + 1 !== draft.id || general.version !== draft.version;
+  $('newTitle').textContent = t('Create Scanner ' + draft.id, '新增扫描员 ' + draft.id);
+  $('pickGeneral').disabled = changed || unavailable;
+  $('createScanner').disabled = changed || unavailable || !draft.file;
+  $('templateStatus').classList.toggle('selected', !!draft.file && !changed && !unreachable);
+  $('templateStatus').textContent = changed ?
+    t('Access has changed. Cancel and check the latest list.', '权限已变更，请取消并核对最新列表。') :
+    unreachable ? t('Reconnect before creating a scanner.', '请恢复连接后再创建扫描员。') :
+    draft.invalid ? t('Choose the original General.scanner file.', '请选择原始 General.scanner 文件。') :
+    draft.file ? t('File selected. It will be checked locally.', '已选择文件，系统将在本机核验。') : '';
+}
+
+$('addScanner').onclick = () => {
+  if (!session?.addSeat || busy || download || !snapshot.seats || isStale() ||
+      snapshot.status === 'offline' || !snapshot.seats[3].enabled || snapshot.seats.length >= maximumSeats) return;
+  draft = {id:snapshot.seats.length + 1, version:snapshot.seats[3].version};
+  renderStatus();
+  $('newScanner').showModal();
+};
+$('cancelCreate').onclick = () => $('newScanner').close();
+$('newScanner').onclose = clearDraft;
+$('pickGeneral').onclick = () => $('generalFile').click();
+$('generalFile').onchange = event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file || !draft || !$('newScanner').open) return;
+  draft.invalid = !file.name.toLowerCase().endsWith('.scanner') || !file.size || file.size > 2e6;
+  draft.file = draft.invalid ? null : file;
+  renderStatus();
+};
+$('dismissScanner').onclick = () => {
+  clearDownload();
+  renderStatus();
+};
+
+$('createScanner').onclick = async () => {
+  const current = session;
+  if (!current?.addSeat || !draft?.file || busy || download || isStale() ||
+      snapshot.status === 'offline' || !snapshot.seats[3].enabled ||
+      draft.version !== snapshot.seats[3].version || draft.id !== snapshot.seats.length + 1) return;
+  const {id, file, version} = draft;
+  $('newScanner').close();
+  busy = true;
+  feedback = ['Creating Scanner ' + id + '…', '正在新增扫描员 ' + id + '…'];
+  render();
+  let result, bytes;
+  try {
+    bytes = await file.arrayBuffer();
+    if (current !== session) return;
+    if (snapshot.seats.length + 1 !== id || snapshot.seats[3].version !== version) result = {status:'conflict'};
+    else if (snapshot.status !== 'offline' && !isStale()) result = await current.addSeat(id, bytes);
+  } catch {
+    result = {status:'unknown'};
+  } finally {
+    if (bytes) new Uint8Array(bytes).fill(0);
+  }
+  if (session !== current) return;
+  busy = false;
+  const seat = snapshot.seats[id - 1];
+  if (result?.status === 'saved' && seat?.enabled && result.file?.byteLength) {
+    const link = $('saveScanner');
+    const url = URL.createObjectURL(new Blob([result.file], {type:'application/octet-stream'}));
+    download = {id, version:seat.version, url};
+    link.download = 'Scanner-' + id + '.scanner';
+    link.href = url;
+    $('scannerDownload').hidden = false;
+    feedback = null;
+    link.click();
+  } else if (result?.status === 'invalid') {
+    feedback = ['Could not verify the template. Select the original General.scanner file.',
+      '无法核验模板，请使用原始 General.scanner 文件。'];
+  } else if (result?.status === 'conflict') {
+    feedback = ['The workspace list changed. Check the latest status before trying again.',
+      '工作区列表已变更，请先核对最新状态。'];
+  } else {
+    feedback = ['Creation could not be confirmed. Refresh before trying again. If the new scanner appears without a file, revoke its access.',
+      '无法确认是否创建成功。请先刷新，如列表出现新扫描员但未收到文件，请撤销其访问权限。'];
+  }
+  render();
+};
 
 function confirmChange(id) {
   if (!session?.changeSeat || busy || isStale() || snapshot.status === 'offline') return;
@@ -233,6 +353,7 @@ function renderStatus() {
   $('export').disabled = busy || !counts || unreachable;
   for (const action of $('seatRows').querySelectorAll('.seatAction')) action.disabled = busy || unreachable;
   $('confirm').disabled = busy || unreachable;
+  renderProvisioning(unreachable);
   if (!counts) {
     $('emptyHeading').textContent = unreachable ? t('Totals unavailable', '暂时无法获取统计')
       : view === 'refreshing' ? t('Checking for updates…', '正在检查更新…')
@@ -247,7 +368,8 @@ function render() {
   const owner = !!snapshot.seats;
   $('team').hidden = $('legacy').hidden = !owner;
   $('scope').textContent = owner ?
-    t('Team totals · 3 scanners and General', '团队累计 · 3 个扫描员工作区和通用工作区') :
+    t('Team totals · ' + (snapshot.seats.length - 1) + ' scanners and General',
+      '团队累计 · ' + (snapshot.seats.length - 1) + ' 个扫描员工作区和通用工作区') :
     t('Legacy workspace · Read only', '旧工作区 · 只读');
   $('emailLabel').textContent = owner ? t('Emails processed','已处理邮件') : t('Unique emails','去重邮件');
   $('lastLabel').textContent = owner ? t('Last team update','上次团队更新') : t('Last sync','上次同步');
@@ -264,6 +386,11 @@ function lock(message) {
   session = null;
   snapshot = null;
   previous?.close();
+  $('newScanner').close();
+  clearDraft();
+  clearDownload();
+  $('addScanner').hidden = $('addHint').hidden = true;
+  $('addHint').textContent = '';
   $('confirmAccess').close();
   busy = false;
   feedback = accessChange = null;
@@ -371,7 +498,7 @@ $('export').onclick = async () => {
     if (!fresh) return;
   }
   const data = snapshot.seats ? teamCsv(snapshot) : [
-    'Auto Download v0.15.0,Supervisor',
+    'Auto Download v0.16.0,Supervisor',
     'Last sync UTC,' + new Date(snapshot.updatedAt).toISOString(),
     'Last successful check UTC,' + new Date(snapshot.checkedAt).toISOString(),
     'Metric,Count',

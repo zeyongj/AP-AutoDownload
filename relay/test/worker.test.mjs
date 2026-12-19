@@ -99,6 +99,7 @@ const revoke = {id:2, enabled:false, version:0};
 function managed(t) {
   const base = setup(t);
   base.db.exec(migration);
+  base.db.exec(readFileSync(new URL('../drizzle/0002_added_scanners.sql',import.meta.url),'utf8'));
   const token = () => randomBytes(32).toString('hex');
   const owner = token(), writers = [token(), token(), token(), token()];
   const seats = writers.map((key,i) => ({
@@ -239,4 +240,39 @@ test('ambiguous identities, invalid configuration and unavailable managed state 
   for(const token of [owner,writers[0],read]){
     assert.equal((await call('GET',token)).status,503);
   }
+});
+
+test('Owner can enrol, count, revoke and restore an independent fifth seat', async t=>{
+  const {call,view,owner,writers,seats,env}=managed(t);
+  const writer=randomBytes(32).toString('hex');
+  const add={id:5,hash:hash(writer),grant:randomBytes(156).toString('base64')};
+  assert.equal((await call('GET',writer)).status,401);
+  for (const bad of [{...add,id:4},{...add,id:101},{...add,hash:seats[2].hash},
+                     {...add,hash:env.AP_READ_HASH},{...add,hash:env.AP_OWNER_HASH},
+                     {...add,subject:'no'}, {...add,grant:'bad'}, {...add,id:'5'}])
+    assert.equal((await call('POST',owner,bad)).status,400);
+  assert.equal((await call('POST',writers[3],add)).status,400);
+  assert.equal((await call('POST',owner,{...add,id:6})).status,409);
+  assert.equal((await call('POST',owner,{...revoke,id:4})).status,200);
+  assert.equal((await call('POST',owner,add)).status,409);
+  assert.equal((await call('POST',owner,{id:4,enabled:true,version:1})).status,200);
+  assert.equal((await call('POST',owner,add)).status,200);
+  assert.equal((await call('POST',owner,add)).status,200);
+  assert.equal((await call('POST',owner,{...add,hash:hash('different')})).status,409);
+  assert.deepEqual(await (await call('GET',writer)).json(),{id:5,grant:add.grant});
+  assert.equal((await call('POST',writer,first)).status,200);
+  const report=await view();
+  assert.equal(report.seats.length,5);
+  assert.deepEqual(report.seats[4].counts,first);
+  assert.ok(report.seats.slice(0,4).every(s=>s.counts===null));
+  for (const x of [writer,add.hash,add.grant]) assert.ok(!JSON.stringify(report).includes(x));
+  assert.equal((await call('POST',owner,{...revoke,id:5})).status,200);
+  assert.equal((await call('POST',owner,add)).status,409);
+  assert.equal((await call('POST',owner,{...add,id:6})).status,409);
+  assert.equal((await call('GET',writer)).status,403);
+  assert.equal((await call('POST',writer,first)).status,403);
+  assert.equal((await call('GET',writers[1])).status,200);
+  assert.equal((await call('POST',owner,{id:5,version:1,enabled:true})).status,200);
+  assert.equal((await call('GET',writer)).status,200);
+  assert.deepEqual((await view()).seats[4].counts,first);
 });
