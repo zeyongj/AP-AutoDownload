@@ -4,7 +4,7 @@
 
 [Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [Supervisor](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [中文说明](#zh) · [Fictional demo](https://zeyongj.github.io/AP-AutoDownload/demo/) · [Private team setup](../docs/TEAM.md)
 
-## Assign the four managed seats
+## Assign the initial managed seats
 
 Use the hosted Scanner and Supervisor links above. Each page opens in English and can switch to Chinese. No application installation or mailbox connection is needed. An enabled file can be used by anyone with an exact copy. Deliver files separately through approved private channels, never in Git, a shared folder or a ticket. Keep the assignment record private.
 
@@ -20,6 +20,16 @@ Use the hosted Scanner and Supervisor links above. Each page opens in English an
 2. **Compare work.** On your own computer, choose `Owner.supervisor`. In **Work by scanner**, select a seat to view all 12 counters. The team total includes General and previous work from revoked seats. The separate legacy figure is excluded. Export the latest CSV for a cumulative comparison. Assign each email to one person. A message processed on two seats counts twice.
 3. **Read the timestamps.** The visible dashboard checks every ten seconds. The last report change and the last successful check can differ. Neither confirms presence or hours worked. Background tabs, suspended devices, connection loss and processing time can delay updates. Lock before leaving. The workspaces lock after 20 idle minutes.
 4. **Keep document access local.** The owner can see the reports and manage seats. Open Scanner with `General.scanner` for your own mail. This creates a separate archive. Owner access does not open anyone's mail or PDFs, release holds or change counts.
+
+<a id="add-scanner"></a>
+### Add a Scanner on the hosted site
+
+1. Open **Supervisor** with `Owner.supervisor`. Have your own enabled `General.scanner` file ready. The original read-only Supervisor cannot issue seats. Keep both Owner and General private.
+2. Select **Add scanner**, then **Choose General.scanner**. Choose your General file and select **Create & download**. The browser uses General as a local template, generates a separate credential and registers the new seat. No one needs to enter an employee name.
+3. Verify the file was saved. If the automatic download is blocked, use the save link before dismissing the result, locking the page or revoking the seat. The service cannot return a copy of the file. If you have no saved copy, refresh the dashboard and check for a new seat before trying again. Revoke any issued seat with a missing file.
+4. Send only the new file and the [Scanner link](https://zeyongj.github.io/AP-AutoDownload/pilot/) to the assigned person over an approved channel. Ask them to confirm the seat number. Record who received it and verify that their workload appears separately.
+
+Scanner 1 to 3 are the original seats. General occupies slot 4. The first additional file is `Scanner-5.scanner`. The pilot supports 100 slots including General. Revoked numbers remain reserved to preserve history. Restore an existing seat only if the original file is still under the assigned person's control.
 
 ### Revoke or restore one seat
 
@@ -38,7 +48,7 @@ Use the original private `.scanner` and its original browser profile to open the
 1. Unlock Scanner and drag a message from Outlook onto the workspace. The browser must provide the email file or the complete RFC 822 message. Scanner can also read some files that arrive late or lack an extension.
 2. If you get a link or no file, save the original message as `.eml` or `.msg`. Drop the saved file or select **Choose emails**. To paste, copy the file in File Explorer or Finder, click outside text fields in Scanner and press **Ctrl+V** or **Command+V**. The browser must supply the file. Copied text and links do not work. Scanner never follows a shortcut or fetches mail.
 3. Use up to 50 messages per batch and 32 MiB per message. Supported Unicode MSG files need a plain text or HTML body and attachments stored in the file. For RTF-only mail, export an EML with readable text. Obtain complete attachments if the email links to cloud files. Renaming the file cannot convert it.
-4. Keep the exact original for review or a later download. These Outlook options apply to the hosted and standalone Scanner. The desktop app and private team site still import EML files.
+4. Keep the exact original for review or a later download. These Outlook options apply to the hosted and standalone Scanner. Desktop and [private team](../docs/TEAM.md) imports also accept saved EML and supported Unicode MSG files. The private team site uses company sign-in and its own roster.
 
 <a id="compact"></a>
 ## Compact PDFs
@@ -124,7 +134,7 @@ The Scanner CSV includes local category totals and payroll holds. For workload r
 
 The Scanner downloads encrypted program components from fixed paths on the same site. These requests carry no email data. The browser checks each component against its SHA-256 digest before using it, including when reading a cached copy.
 
-The service accepts only the 12 defined integers in a workload report. It records the time of the most recent change per seat. A separate Owner action sends the seat number, requested access state and current access version. Requests use derived bearer values. A managed Scanner also requests its own encrypted access grant. Access files stay on the device. No email text, names, addresses, attachments, PDFs, invoice numbers, amounts, mail digests, file paths, payroll flags or categories enter the report. Providers can see ordinary network metadata, including addresses and timing. Limit access to small-group reports.
+The service accepts only the 12 defined integers in a workload report. It records the time of the most recent change per seat. Registration sends the new seat number, a verifier hash and an encrypted access grant. A separate Owner action sends the seat number, requested access state and current access version. Requests use derived bearer values. A managed Scanner also requests its own encrypted access grant. Access files stay on the device. No email text, names, addresses, attachments, PDFs, invoice numbers, amounts, mail digests, file paths, payroll flags or categories enter the report. Providers can see ordinary network metadata, including addresses and timing. Limit access to small-group reports.
 
 Identical retries do not add counts. A drop in cumulative activity is rejected. If the Scanner displays a conflict, use the original profile. Two profiles reporting for the same seat cannot be combined. Before changing computers, export the latest report and arrange a controlled transition with the service owner.
 
@@ -135,7 +145,7 @@ Disabling access, stopping legacy sharing or clearing site data leaves the lates
 The browser assets are built from this directory and [supervisor/](../supervisor). Review the [reporting service, installation and rotation procedure](../relay/README.md). Run a separate review build with a new fictional credential, never a production access file. For HTTPS deployment, include `pilot/dist/index.html` and the matching `pilot/dist/assets/` directory. Keep the standalone `pilot/dist/offline.html` separate. The sample demo contains only fictional mail. For shared PDFs, human approvals and corporate login use a separate [private team deployment](../docs/TEAM.md).
 
 <a id="zh"></a>
-## 分配四个受管席位
+## 分配初始受管席位
 
 使用[扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/)和[主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/)。无需安装程序或连接邮箱。页面默认英文，可切换中文。任何持有有效凭证副本的人都能使用该权限。通过获批的私密渠道分别交付原件，勿放入仓库、共享文件夹或工单。人员与席位对应表另行妥善保管。
 
@@ -152,6 +162,16 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 3. 仪表盘在前台每 10 秒检查一次。上次数据变化与上次成功检查时间可能不同。后台页面、电脑休眠或网络中断会延迟更新。这些时间不能证明员工在岗或实际工时。离开前请锁定，页面空闲 20 分钟后会自动锁定。
 4. 管理者自己导入邮件时，在 Scanner 用 `General.scanner` 打开独立档案。主管仪表盘无法读取原件、解除暂缓或改变计数。
 
+<a id="zh-add-scanner"></a>
+### 在外网新增扫描员
+
+1. 用 `Owner.supervisor` 打开主管仪表盘，备好自己已启用的 `General.scanner`。旧版只读主管无法发放席位。请单独保管 Owner 和 General 两份文件。
+2. 依次选择 **Add scanner** 和 **Choose General.scanner**。选取 General 文件后点 **Create & download**。浏览器以 General 为本机模板，为新席位生成独立凭证并登记。无需输入员工姓名。
+3. 检查文件已成功保存。若自动下载受阻，请在关闭结果、锁定页面或撤销席位前点保存链接。服务端无法补发原文件。若未保存，重试前先刷新主管仪表盘，核对是否已新增席位。对已发放但找不到文件的席位，请撤销访问。
+4. 通过获批的私密渠道，只将新文件和[扫描员网址](https://zeyongj.github.io/AP-AutoDownload/pilot/)交给指定人员。请对方核对席位编号。另行记录分配关系，并检查仪表盘能独立显示该席位的工作量。
+
+前 3 席为初始扫描员，General 占第 4 席。首份新增凭证为 `Scanner-5.scanner`。含 General 在内最多 100 席。为保留历史，已撤销的编号不会重新分配。仅在原文件仍受指定人员控制时恢复原席位。
+
 ### 单独撤销或恢复访问
 
 - 对照分配表核对席位，点 **Revoke**，在确认框核实席位后点 **Revoke access**。检查目标席位状态。其他席位继续工作。若有并发更改，请刷新后再判断。
@@ -165,7 +185,7 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 
 ### 数据范围与留存
 
-各席位上报 12 个整数，涵盖去重邮件、处理结果、未结复核、重复跳过、PDF、页数、极速副本和下载请求。管理者变更权限时仅提交席位号、访问状态及权限版本。受管席位用派生令牌请求自己的加密授权。凭证原件、邮件、姓名、附件、PDF、金额、发票编号、文档摘要、薪资标记及分类留在本机。扫描员本地 CSV 含额外的分类及薪资暂缓计数，对外汇报请用主管端 CSV。服务记录最后一次统计变化时间，托管平台可见网络地址、请求时间等常规连接信息。小样本统计也须保密。
+各席位上报 12 个整数，涵盖去重邮件、处理结果、未结复核、重复跳过、PDF、页数、极速副本和下载请求。新增席位时发送新席位号、校验哈希与加密授权。管理者变更权限时仅提交席位号、访问状态及权限版本。受管席位用派生令牌请求自己的加密授权。凭证原件、邮件、姓名、附件、PDF、金额、发票编号、文档摘要、薪资标记及分类留在本机。扫描员本地 CSV 含额外的分类及薪资暂缓计数，对外汇报请用主管端 CSV。服务记录最后一次统计变化时间，托管平台可见网络地址、请求时间等常规连接信息。小样本统计也须保密。
 
 重复上报不会累加，累计数回退会被拒绝。若有冲突，请回到原浏览器配置。撤销、关闭旧版共享或清理本机数据均不会删除已共享的快照。清理网站数据可能永久丢失本机加密档案。更换电脑或开始新一轮统计前，请联系负责人留存原汇总并安排切换。
 
@@ -183,7 +203,7 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 1. 解锁 Scanner，把 Outlook 邮件拖到工作区任意位置。浏览器须提供邮件文件或完整 RFC 822 原文。部分延迟到达或缺少扩展名的邮件文件也可导入。
 2. 若只收到链接或没收到文件，将原邮件另存为 `.eml` 或 `.msg`，再拖入或点 **Choose emails**。也可在文件资源管理器或 Finder 中复制该文件，在 Scanner 输入框以外的位置点击，再按 **Ctrl+V** 或 **Command+V**。浏览器须提供文件本身，复制文字或链接无效。Scanner 不跟随快捷方式，也不会连接邮箱取信。
 3. 每批最多 50 封，每封最多 32 MiB。支持的 Unicode MSG 须含纯文本或 HTML 正文，附件须保存在文件内。若只有 RTF 正文，请导出带可读正文的 EML。若只有云端链接，请取得完整附件。更改扩展名无法转换格式。
-4. 请保留当初导入的原始文件。同一封邮件导出为 EML 和 MSG 后，文件内容不同，可能计为两封。以上功能适用于外网及单文件 Scanner。本机和内网团队版仍只导入 EML。
+4. 请保留当初导入的原始文件。同一封邮件导出为 EML 和 MSG 后，文件内容不同，可能计为两封。以上功能适用于外网及单文件 Scanner。本机和[内网团队版](../docs/TEAM.md#zh)也可导入已保存的 EML 或受支持的 Unicode MSG。内网使用公司身份认证及独立的人员名单。
 
 <a id="zh-compact"></a>
 ### 紧凑排版

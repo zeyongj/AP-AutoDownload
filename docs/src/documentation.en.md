@@ -2,7 +2,7 @@
 %% How the trial works
 %%% Version {VERSION} · December 2026 · For accounts payable, managers and IT
 
-Auto Download creates local PDF packages for invoices and expense requests. On macOS or Windows, open the local app and drop exported .eml files into the browser. Connecting a mailbox is optional.
+Auto Download creates local PDF packages for invoices and expense requests. On macOS or Windows, open the local app and drop EML or supported MSG files into the browser. Connecting a mailbox is optional.
 
 > The trial never initiates a payment, posts to an accounting system or sends mail. An operator still needs to compare each file with the source and apply the organization's approval controls.
 
@@ -55,11 +55,12 @@ The **Review list** starts empty. Sample ER-102 demonstrates a hold with a ficti
 
 ## Express merge for evaluation
 
-On local and private team installations, Express applies only when an operator enables PDF creation and opts in before importing an .eml. It does not apply to Microsoft 365 reads or the sample batch. The external Scanner also offers Express for ordinary invoices. See the last page.
+On the local or private team site, enable PDF creation and **EXPRESS MODE** before file import. Microsoft 365 reads and samples always use regular checks.
 
 | Decision | Result |
 | --- | --- |
-| Eligible requests | All modes cover Petty Cash, Employee Reimbursement and Cheque Request with a readable PDF. Local and team Express cover only these three. |
+| Invoices | One copy per clear invoice group. Put the invoice first, supporting pages next and email last. |
+| Eligible requests | Petty Cash, Employee Reimbursement and Cheque Request need a readable PDF. |
 | Request page order | Combine all PDF pages and supported images in attachment order. Append the email last. A supporting page can precede the request form. |
 | Checks skipped | No OCR, receipt inventory, line matching or total calculation. Payroll screening uses readable text only. A name in an image can be missed. |
 | Reasons to stop | Payroll holds, detected bank changes and damaged or unsupported attachments block the copy. Review the original. Keep unresolved cases on hold. |
@@ -69,7 +70,7 @@ An **unverified** download lets the operator check page coverage and order. The 
 ## External pilot and Supervisor dashboard
 
 - **Scanner.** Use **https://zeyongj.github.io/AP-AutoDownload/pilot/** with the assigned file and one regular Chrome or Edge profile. The browser checks access online and processes mail locally. Only the original Scanner can use the standalone offline edition.
-- **Managed seats.** Scanner 1, 2, 3 and General each report 12 counts automatically. Messages, amounts, PDFs and payroll flags stay local. The host handles network and authentication metadata.
+- **Managed seats.** Each Scanner and General reports 12 counts automatically. Messages, amounts, PDFs and payroll flags stay local. The host handles network and authentication metadata.
 - **Owner.** Open **https://zeyongj.github.io/AP-AutoDownload/supervisor/** with **Owner.supervisor**. Compare work and revoke or restore one seat. The original read-only dashboard still shows only legacy totals.
 
 ---
@@ -102,29 +103,59 @@ See IT-Graph.md. Tests use synthetic messages and simulated Graph responses. Ver
 
 ---
 
-## Assign the four online seats
+## Assign online seats
 
-Assign one Chrome or Edge profile per seat. Keep a private record of assignments. Deliver each file separately and unchanged. Anyone with a copy can use its role.
+Use one regular Chrome or Edge profile per seat. Record each assignment privately. Anyone with a copy of an enabled file can use it.
 
-| Access file | Where to use it | What it does |
+| Access file | Open | Purpose |
 | --- | --- | --- |
-| Scanner-1.scanner, Scanner-2.scanner, Scanner-3.scanner | Scanner | Assign one file per operator. Each seat has its own local history and reports its own totals. |
-| General.scanner | Scanner | Reserve for the owner's own imports and downloads. These appear under General. |
-| Owner.supervisor | Supervisor | Compare the four seats, export a CSV and manage access. This file cannot import mail or open the operators' PDFs. |
+| Scanner-1.scanner, Scanner-2.scanner, Scanner-3.scanner | Scanner | Assign one per operator. Each has local files and reports separate counts. |
+| General.scanner | Scanner | Reserve for the owner's imports and downloads. |
+| Owner.supervisor | Supervisor | Add seats, compare work, export CSV and manage access. No access to mail or PDFs. |
+
+## Add an external Scanner
+
+1. Open Supervisor with **Owner.supervisor**. Select **Add scanner**, then **Choose General.scanner**. Choose your enabled General file and select **Create & download**.
+2. Verify the download before dismissing the notice. Select **Save** if needed. Give the assigned person only their new file and the Scanner link. Keep Owner and General private. If the new file is lost, revoke that seat.
+3. General occupies slot 4. New files start at **Scanner-5.scanner**. The limit is 100 slots including General and revoked seats.
 
 ## Read workload accurately
 
-- **Reporting.** Each seat reports automatically. Select a seat to see all 12. The visible dashboard checks every ten seconds. A change time cannot prove attendance.
-- **Totals.** General and past work from revoked seats count toward the team total. Legacy work stays separate. Use the latest cumulative CSV only.
-- **Example.** The same email on two seats counts twice. Assign each submission once and compare seat totals with actual assignments.
+Each seat automatically reports 12 counts. The visible page checks every ten seconds. The latest CSV includes General and past work on revoked seats. Legacy totals stay separate. Assign each email once. Importing it on two seats counts it twice.
 
 ## Stop access to one seat
 
-1. Open Supervisor with **Owner.supervisor**. In **Work by scanner**, check the seat, choose **Revoke** and confirm **Revoke access**. Check the new status.
-2. The service rejects new unlocks and reports for that seat immediately. The standard page checks every 30 seconds and before imports and downloads. If verification fails, reconnect before continuing. Other seats keep working.
-3. Select **Restore** and confirm **Restore access** to reuse the same file. If it was lost, leave access revoked and ask IT to replace it. Counts and downloaded copies remain.
+1. In **Work by scanner**, check the seat, choose **Revoke** and confirm **Revoke access**. New unlocks and reports are blocked. Scanner checks every 30 seconds and before imports and downloads. Other seats keep working.
+2. **Restore** and **Restore access** enable the same file and its copies. Leave lost files revoked. Counts and downloaded copies remain.
 
-> Legacy sharing stays optional. The old supervisor sees legacy counts only. This dashboard cannot revoke legacy offline copies.
+> Legacy sharing stays optional. The original Supervisor sees only legacy totals. Offline copies cannot be revoked remotely.
+
+---
+
+## Manage private team access
+
+Sign in at your internal site as a **Supervisor**. Open **Scanners**. The external pilot uses separate credentials. Its access files have no effect on company sign-in.
+
+1. **Add scanner.** Get the exact **Gateway user ID** from IT. Use a unique, permanent ID such as staff-003. Add only staff authorized to view the full workspace. Your identity gateway handles sign-in. IT controls Supervisor roles.
+2. **Revoke access.** Confirm the account. Further requests are blocked and its assigned reviews return to the queue. Other accounts, payroll holds, archived PDFs and counts remain in place. Content already seen or downloaded cannot be recalled.
+3. **Restore access.** Confirm the same ID and ask the operator to reopen the internal site. Reassign tasks as needed. If the row changed, refresh before retrying. Check the decision in **Audit log**.
+
+## Compare workload by Scanner
+
+| Measure | What counts |
+| --- | --- |
+| Emails and reimports | Count each distinct email once for its first importer. Count repeats separately for the person making them. |
+| PDFs and pages | Count output for the person generating the files. Express PDFs are included. Downloads count requests. |
+| Open reviews | Outstanding tasks on this person's imports, including those assigned to a colleague. |
+| Assigned | All active claims held by this person. A claim can also be an open review. |
+
+If A imports a message and B claims its review, A has one open review and B has one assignment. There is only one case. **Export CSV** covers all listed Scanners and uses operator aliases. Store exports privately. Workspace totals may also include Supervisor activity and unattributed historical records.
+
+> Before upgrades, back up the private ledger and archive together. After restoring data, verify current access before reopening the service.
+
+## Prepare an invoice on the private site
+
+Choose, drop or paste an EML or supported MSG file. For an unverified copy, enable PDF creation and **EXPRESS MODE** before import. The invoice comes first, then supporting pages such as photos, then the email. With a single invoice PDF, an attached conversation can follow the invoice and precede the covering email. Additional nested files or unclear grouping require review. An existing task still needs a Supervisor decision.
 
 ---
 
@@ -135,8 +166,8 @@ All members see active mail, attachments, the ledger and archived PDFs. Separate
 1. **Dashboard** shows cumulative mail, PDFs and pages. **Active reviews** counts open tasks. Assigned and held counts can overlap.
 2. In **Queue**, choose **Unassigned**, then **Claim**. Find work under **Mine**. Release it to hand it back. If someone else changed the case, refresh and check before retrying.
 3. Supervisors can assign, resolve with a reason or reopen. Resolution cannot clear a payroll hold, repair evidence or authorize payment.
-4. The visible dashboard, queue and audit log check for changes every five seconds when idle. Close dialogs or reconnect and refresh to resume.
-5. Keep original EML files. After a restart, reimport the original and choose **Re-analyze** if pages are missing.
+4. The visible dashboard, Scanners, queue and audit log check for changes every five seconds when idle. Close dialogs or reconnect and refresh to resume.
+5. Keep original mail files. After a restart, reimport the original and choose **Re-analyze** if pages are missing.
 
 ## Trace a decision
 
@@ -144,7 +175,7 @@ Supervisors can filter **Audit log** by operator ID, reference, action or result
 
 ## Download invoices in the external Scanner
 
-1. **Outlook.** Drop the message into Scanner. If no file arrives, save the .eml or .msg and drop or paste the file. Unicode MSG needs plain text or HTML and stored attachments. Use EML for RTF-only mail, desktop and team imports.
+1. **Outlook.** Drop the message into Scanner. If no file arrives, save the .eml or .msg and drop or paste the file. Unicode MSG needs plain text or HTML and stored attachments. Use EML for RTF-only mail.
 2. **Express merge.** Enable before import. In **Email history**, choose **Download PDF**. Each invoice comes first, followed by its supporting pages or attached conversation, then the email. Extra nested files need review.
 3. **Photos.** With one clear invoice PDF, Express puts each photo on its own page in attachment order. A single scanned page can qualify if the message identifies the invoice and photos. Check images against the originals.
 4. **Layout.** Use bookmarks and search email text. Eligible static invoices keep text. Other pages render as images. Scanner hides redundant tracking links.

@@ -2,6 +2,15 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.16.0] - 2026-12-18
+
+### Private team access and invoice processing / 内网人员管理及发票处理
+
+- [#45](https://github.com/zeyongj/AP-AutoDownload/issues/45) Supervisors can add an approved gateway ID as a Scanner, compare individual workloads, export a CSV, and revoke or restore one account. Revocation invalidates its session and releases its claimed reviews. Shared archives, holds and audit history remain. 主管可按网关 ID 新增扫描员、比较个人工作量、导出 CSV，并单独撤销或恢复访问。撤销后该账号会话失效，已领取待办归还队列。共享归档、暂缓及审计历史保留。
+- [#46](https://github.com/zeyongj/AP-AutoDownload/issues/46) Local and team users can import EML and supported Unicode MSG files. Express places an eligible invoice first, followed by supporting photos or one attached conversation, then the covering email. The copy is unverified. 本机及内网可导入 EML 和受支持的 Unicode MSG。极速合并先放符合条件的发票，再放支持照片或一封随附对话，最后附外层邮件。该副本未经核验。
+- [#47](https://github.com/zeyongj/AP-AutoDownload/issues/47) On the external Supervisor dashboard, the Owner can issue more Scanner files with an enabled General credential. New seats start at 5, with up to 100 seats including General. Existing credentials remain valid under their previous permissions. 外网 Owner 可在主管仪表盘使用有效的 General 凭证增发扫描员文件。新席位从 5 开始，含 General 在内最多 100 席。现有凭证权限保持不变。
+- Back up the private ledger and archive together. Individual totals exclude work without reliable attribution. 请一起备份内网台账和归档。无法可靠归属的工作不计入个人统计。
+
 ## [0.15.0] - 2026-12-18
 
 ### Managed Scanner seats and individual access / 扫描员分席位统计与独立权限
