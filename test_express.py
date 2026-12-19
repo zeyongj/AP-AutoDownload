@@ -142,12 +142,12 @@ class ExpressTests(unittest.TestCase):
     def test_other_modes_unchanged(self):
         report = self.trial.import_mail(app.examples()[0].read_bytes(), express=True)
         self.assertEqual(len(report['filesMade']), 2)
-        self.assertFalse(any(item['express'] for item in report['filesMade']))
+        self.assertTrue(all(item['express']=='INVOICE' for item in report['filesMade']))
         for n, kwargs in enumerate([dict(auto=False), dict(source='graph:synthetic'), dict(source='example')]):
             report = self.trial.import_mail(app.claim_examples()[3+n].read_bytes(), express=True, **kwargs)
             self.assertFalse(report['filesMade'])
             self.assertTrue(report['claim'])
-        self.assertEqual(self.trial.dashboard()['express'], 0)
+        self.assertEqual(self.trial.dashboard()['express'], 2)
 
     def test_scanner_can_download_but_cannot_release_or_publish(self):
         server = test_team_http.TeamHTTPTests()

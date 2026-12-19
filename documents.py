@@ -1,4 +1,5 @@
 """Bounded, offline MIME parsing and document rendering. Never opens a URL."""
+import base64
 import hashlib
 import io
 import os
@@ -18,8 +19,10 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
-from analyze import BANK_NOTICE, HISTORY, analyze, bank_alert
-from claims import TYPES, analyze_claim
+from analyze import BANK_NOTICE, analyze, bank_alert
+from claims import analyze_claim
+from pilot.bridge import parse_eml, plan
+from pilot.outlook_msg import parse_msg
 
 HERE = Path(__file__).resolve().parent
 MAX_MAIL = 32 * 1024**2
@@ -171,28 +174,160 @@ def image_for_page(cache, p, width=1450):
         return render(pdf, p['page']-1, width)
 
 
-def express_kind(subject, names, pages, body):
-    """Restrict the shortcut to request types. Never run receipt reconciliation here."""
-    fields = [subject, *(name.replace('_', ' ') for name in names)]
-    fields.extend('\n'.join(page['text'].splitlines()[:20]) for page in pages)
-    fields.append(HISTORY.split(body, 1)[0][:4000])
-    return next((kind for field in fields for kind, pattern in TYPES.items()
-                 if pattern.search(field)), None)
+def _read_pages(cache, part, name, data, is_pdf, offset, use_ocr, check_blank=False):
+    """Use the same bounded file conversion for both review and Express planning."""
+    if not data:
+        raise ValueError('文件为空')
+    batch = []
+    path = cache / str(part)
+    path.write_bytes(data)
+    part_hash = sha(data)
+
+    def add(index, content, weak, blank=False):
+        record = dict(id=offset+len(batch)+1, part=part, file=name, page=index,
+                      text=clean(content), image=not is_pdf, sha=part_hash, ocr=weak)
+        if blank:
+            record['blank'] = True
+        batch.append(record)
+
+    if is_pdf:
+        with pdfium.PdfDocument(str(path)) as pdf:
+            if not len(pdf) or len(pdf)+offset > MAX_PAGES:
+                raise OverflowError()
+            for idx in range(len(pdf)):
+                page = pdf[idx]
+                tp = page.get_textpage()
+                try:
+                    if tp.count_chars() > 110000:
+                        raise OverflowError()
+                    text = tp.get_text_range(errors='replace').replace('\r\n','\n')
+                finally:
+                    tp.close()
+                    page.close()
+                weak = len(re.sub(r'\W','',text)) < 26 or text.count('\ufffd') > 8
+                if weak and use_ocr:
+                    text = ocr_text(render(pdf,idx,1800)) or text
+                blank = (check_blank and not text.strip() and
+                         all(lo == 255 for lo, _ in render(pdf,idx,1720).getextrema()))
+                add(idx+1,text,weak,blank)
+    else:
+        if offset >= MAX_PAGES:
+            raise OverflowError()
+        im = read_image(data)
+        im.thumbnail((2100,2600))
+        add(1,ocr_text(im) if use_ocr else '',True)
+    return batch
+
+
+def _express_report(raw, cache):
+    """Use the browser scanner's bounded parser and grouping rules, with local rendering."""
+    mail = parse_eml(raw)
+    header, body = mail['headers'], mail['body']
+    attachments, thread = mail['attachments'], mail.get('thread')
+    photos = (not mail['kind'] and not thread
+              and sum(a['type']=='pdf' for a in attachments)==1
+              and any(a['type']=='image' and not a['inline'] for a in attachments))
+    pages, notes, warnings = [], [], []
+    art = {'body': [], 'thread': []}
+    for item in attachments:
+        name, part = item['file'], item['part']
+        data = base64.b64decode(item.pop('base64'), validate=True)
+        is_pdf = item['type']=='pdf'
+        try:
+            if item['inline']:
+                # Preserve small, referenced signature banners with the correct
+                # message. Never turn a freestanding photo into signature art.
+                w, h = read_image(data).size
+                if ((thread or photos) and item.get('embedded') and
+                        w <= 1024 and h <= 256 and w >= 2*h):
+                    (cache/str(part)).write_bytes(data)
+                    art[item['embedded']].append(item)
+                    continue
+                if max(w,h) <= 460 and min(w,h) <= 145:
+                    notes.append('小型内嵌图未装订，需对照原信 · '+name)
+                    continue
+            verify_white=bool(thread or photos or (not mail['kind'] and len(attachments)==1))
+            pages.extend(_read_pages(cache,part,name,data,is_pdf,len(pages),False,verify_white))
+        except OverflowError:
+            warnings.append(name+' 超出页数或文字上限，已跳过。')
+        except Exception:
+            warnings.append(name+' 无法读取，可能加密、损坏或格式不支持。')
+    decision = plan(mail,pages,express=True)
+    plans = decision['plans']
+    kind = plans[0]['label'] if plans else mail['kind']
+    if not plans and not kind:
+        # Retain the standard review UI and OCR for unrelated or ambiguous mail.
+        # The caller blocks normal automatic filing when Express rejected a package.
+        return None, decision['reason']
+    if not plans:
+        warnings.append('部分附件无法合并，已暂停极速出件。')
+    if decision['reason']=='bank':
+        warnings.append(BANK_NOTICE)
+    if kind=='INVOICE':
+        if not thread and any(page.get('blank') for page in pages):
+            warnings.append('部分附件无法合并，已暂停极速出件。')
+        # Recover each invoice/support boundary for the central ledger. Use
+        # only PDF pages here, exactly as the shared photo planner does.
+        src = [p for p in pages if not p['image'] and not p.get('blank')]
+        report = analyze(header['Subject'],body,src,header['From'])
+        groups = {i['pages'][0]: i for i in report['invoices'] if i['pages']}
+        for package in plans:
+            first = package['ids'][0]
+            invoice = groups.get(first, {})
+            package['invoice'] = invoice.get('pages', [first])
+            package['vendor'] = invoice.get('vendor','')
+            package['buyer'] = invoice.get('buyer','')
+            if package['ids'][:len(package['invoice'])] != package['invoice']:
+                raise ValueError('部分附件无法合并，已暂停极速出件。')
+    screen = []
+    if thread:
+        screen.extend([*thread['headers'].values(),thread['body']])
+    for page in pages:
+        text = page.pop('text')
+        screen.append(text)
+        page.update(sample=text[:650],kind='ATTACHMENT',ocr=False)
+    result = dict(headers=header,body=body,files=mail['names'],pages=pages,notes=notes,
+                  claim=None,expressKind=kind,screenText=screen,labels=decision['labels'],
+                  invoices=[],warnings=warnings,fatal=False,thread=thread,artwork=art,
+                  expressPlans=plans)
+    for letter in (result,thread):
+        if letter:
+            note = font_note(letter)
+            if note:
+                notes.append(note)
+    return result, ''
 
 
 def analyze_mail(raw, cache, use_ocr=True, express=False):
     if not 0 < len(raw) <= MAX_MAIL:
         raise ValueError('邮件为空或超过 32 MiB，已暂停。')
-    msg = BytesParser(policy=policy.default).parsebytes(raw)
+    cache.mkdir(parents=True, exist_ok=True, mode=0o700)
+    blocked = ''
+    if express:
+        result, blocked = _express_report(raw,cache)
+        if result:
+            return result
+    is_msg = raw.startswith(b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1')
+    if is_msg:
+        try:
+            msg = parse_msg(raw)
+        except Exception:
+            raise ValueError('邮件格式存在异常，请核对是否有缺失附件。') from None
+    else:
+        msg = BytesParser(policy=policy.default).parsebytes(raw)
     if not any(msg.get(x) for x in ['From','Subject','Message-ID','Date']):
         raise ValueError('无法识别邮件头，请提供原始 EML。')
-    cache.mkdir(parents=True, exist_ok=True, mode=0o700)
     headers = {k:clean(', '.join(str(v) for v in msg.get_all(k,[]))) for k in
                ('From', 'To', 'Cc', 'Date', 'Subject', 'Message-ID')}
     body, warnings, notes = parse_content(msg)
+    if is_msg and not body:
+        warnings.append('邮件正文无法解码，不生成成品。')
+    if blocked:
+        warnings.append(BANK_NOTICE if blocked=='bank' else '部分附件无法合并，已暂停极速出件。')
     if len(body) > 180_000 or sum(map(len,headers.values())) > 20000:
         raise ValueError('正文或邮件头过长，请人工检查。')
     pages, names, more, seen = [], [], set(), set()
+    has_thread = False
     if msg.defects:
         warnings.append('邮件格式存在异常，请核对是否有缺失附件。')
     def parts(m, depth=0):
@@ -219,6 +354,7 @@ def analyze_mail(raw, cache, use_ocr=True, express=False):
             notes.append('语音仅分类，未播放或转写。')
             continue
         if mime == 'message/rfc822':
+            has_thread = True
             warnings.append('含嵌套原信，需单独导入所附 EML。')
             names.append(name)
             continue
@@ -237,72 +373,13 @@ def analyze_mail(raw, cache, use_ocr=True, express=False):
             if not is_pdf and not is_picture:
                 warnings.append(name+' 暂不支持，请在本机安全转换后复核。')
                 continue
-            if not data:
-                raise ValueError('文件为空')
-            (cache / str(i)).write_bytes(data)
-            batch = []
-            part_hash=sha(data)
-            def add(index, content, ocr=False):
-                batch.append(dict(id=len(pages)+len(batch)+1, part=i, file=name, page=index,
-                                  text=clean(content), image=not is_pdf, sha=part_hash, ocr=ocr))
-            if is_pdf:
-                with pdfium.PdfDocument(str(cache/str(i))) as pdf:
-                    if not len(pdf) or len(pdf)+len(pages)>MAX_PAGES:
-                        raise OverflowError()
-                    for idx in range(len(pdf)):
-                        page = pdf[idx]
-                        tp=page.get_textpage()
-                        try:
-                            if tp.count_chars()>110000:
-                                raise OverflowError()
-                            text=tp.get_text_range(errors="replace").replace('\r\n','\n')
-                        finally:
-                            tp.close()
-                            page.close()
-                        weak = len(re.sub(r'\W','',text))<26 or text.count('\ufffd')>8
-                        if weak and use_ocr and not express:
-                            text=ocr_text(render(pdf,idx,1800)) or text
-                        add(idx+1,text,weak)
-            else:
-                if len(pages)>=MAX_PAGES:
-                    raise OverflowError()
-                im=read_image(data)
-                im.thumbnail((2100,2600))
-                add(1,ocr_text(im) if use_ocr and not express else '',True)
-            pages.extend(batch)
+            pages.extend(_read_pages(cache,i,name,data,is_pdf,len(pages),use_ocr))
         except OverflowError:
             warnings.append(name+' 超出页数或文字上限，已跳过。')
         except Exception:
             if name not in names:
                 names.append(name)
             warnings.append(name+' 无法读取，可能加密、损坏或格式不支持。')
-    if express:
-        kind = express_kind(headers['Subject'], names, pages, body)
-        if kind:
-            # Preserve the complete attachment order. Reject a partial or damaged package.
-            if not any(not p['image'] for p in pages):
-                warnings.append('极速合并需要至少一个可读取的 PDF 附件。')
-            if len({p['part'] for p in pages}) != len(names):
-                warnings.append('部分附件无法合并，已暂停极速出件。')
-            screen = [p['text'] for p in pages]
-            if (bank_alert(headers['Subject']) or bank_alert(body)
-                    or any(bank_alert(text, include_forms=False) for text in screen)):
-                warnings.append(BANK_NOTICE)
-            for p in pages:
-                p['sample'] = p.pop('text')[:650]
-                p['kind'] = 'ATTACHMENT'
-                p['ocr'] = False
-            result = dict(headers=headers, body=body, files=names, pages=pages, notes=notes,
-                          claim=None, expressKind=kind, screenText=screen, labels=sorted(more | {kind}),
-                          invoices=[], warnings=list(dict.fromkeys(warnings)),
-                          fatal=any('正文无法解码' in w for w in warnings))
-            note = font_note(result)
-            if note:
-                notes.append(note)
-            return result
-        # The flag does not turn off the normal OCR or review path for unrelated mail.
-        if use_ocr and any(p['ocr'] for p in pages):
-            return analyze_mail(raw, cache, use_ocr=True, express=False)
     if any(p['ocr'] for p in pages):
         warnings.append('存在扫描件或低文字量页面，请人工确认页码、字段和附件后再生成。')
     result = analyze(headers['Subject'], body, pages, headers['From'],
@@ -316,6 +393,15 @@ def analyze_mail(raw, cache, use_ocr=True, express=False):
         warnings.append('可能是外链发票，未访问任何链接。')
     # Keep full text for local name matching, even on pages with more than 650 characters.
     screen_text=[p['text'] for p in pages]
+    if has_thread:
+        # Preserve payroll screening on the review path too, even when a
+        # second concern (for example a bank alert) blocked Express filing.
+        try:
+            thread=parse_eml(raw).get('thread')
+        except ValueError:
+            thread=None
+        if thread:
+            screen_text.extend([*thread['headers'].values(),thread['body']])
     claim=analyze_claim(headers['Subject'],body,pages)
     if claim:
         labels.difference_update({'UNKNOWN','INVOICE','RECEIPT'})
@@ -409,7 +495,8 @@ def font_note(report):
     return f'正文有 {count} 个字符无法用当前字体显示，PDF 中以 □ 代替，请对照原信。' if count else ''
 
 
-def email_pdf(report, body_only=False, text_override=None):
+def email_pdf(report, body_only=False, text_override=None, *, title='SOURCE EMAIL', artwork=(), cache=None):
+    compact=report.get('expressKind')=='INVOICE'
     hdr=report['headers']
     text=report['body'] if text_override is None else text_override
     if not text and body_only:
@@ -434,7 +521,7 @@ def email_pdf(report, body_only=False, text_override=None):
             c.setFont('Helvetica-Bold',11)
             if report.get('expressKind'):
                 c.setFillColorRGB(.53,.26,.04)
-                c.drawString(42,751,'SOURCE EMAIL  /  EXPRESS MODE  /  NOT APPROVED FOR PAYMENT')
+                c.drawString(42,751,title+'  /  EXPRESS MODE  /  NOT APPROVED FOR PAYMENT')
             else:
                 c.drawString(42,751,'SOURCE EMAIL  /  Auto Download  /  LOCAL TRIAL')
             c.drawRightString(568,751,str(number))
@@ -443,9 +530,37 @@ def email_pdf(report, body_only=False, text_override=None):
         c.setFont(font,10)
         c.setFillColorRGB(.09,.17,.22)
         return 742 if body_only else 715
+    def signature(item,y):
+        data=(cache/str(item['part'])).read_bytes()
+        if sha(data)!=item['sha']:
+            raise ValueError('附件缓存已改变，请重新载入原信。')
+        image=read_image(data)
+        scale=min(.55,410/image.width,51/image.height)
+        w,h=image.width*scale,image.height*scale
+        if y-h<48:
+            y=new()
+        c.drawImage(ImageReader(image),42,y-h,w,h)
+        return y-h-6
+
     y=new()
     lines=[k+': '+v for k,v in fields]+([''] if fields else [])+(text or '[No message body]').expandtabs(4).splitlines()
+    remaining=list(artwork)
+    space=False
     for para in lines:
+        if compact:
+            para=para.strip()
+            if not para:
+                if not space:
+                    y-=3
+                space=True
+                continue
+            space=False
+            logo=next((a for a in remaining if para=='[cid:'+a['cid']+']'
+                       or a['alt'] and para=='['+a['alt']+']'),None)
+            if logo:
+                y=signature(logo,y)
+                remaining.remove(logo)
+                continue
         offsets=[0]
         x=0
         for n,ch in enumerate(para):
@@ -459,7 +574,9 @@ def email_pdf(report, body_only=False, text_override=None):
             if y<48:
                 y=new()
             c.drawString(42,y,para[a:b])
-            y-=14
+            y-=12.35 if compact else 14
+    for logo in remaining:
+        y=signature(logo,y)
     c.save()
     return stream.getvalue()
 
@@ -491,7 +608,18 @@ def make_package(report, cache, invoice_ids, supporting, body_invoice=''):
     expected=0
     if body_invoice:
         expected+=append(email_pdf(report, True, body_invoice))
+    thread=report.get('thread')
+    artwork=report.get('artwork',{})
+    sections=[]
+    if report.get('expressKind')=='INVOICE':
+        sections.append(('Invoice',0))
     for index in allids:
+        # Only the shared thread planner can allow a white trailing sheet.
+        # Its original ID still participates in source and duplicate checks.
+        if thread and lookup[index].get('blank'):
+            continue
+        if len(sections)==1 and lookup[index]['image']:
+            sections.append(('Supporting photos',expected))
         im=image_for_page(cache,lookup[index],1720)
         width,height=im.size
         scale=min(612/width,792/height) if height>=width else min(792/width,612/height)
@@ -511,7 +639,16 @@ def make_package(report, cache, invoice_ids, supporting, body_invoice=''):
         cv.showPage()
         cv.save()
         expected+=append(buf.getvalue())
-    expected+=append(email_pdf(report))
+    if thread:
+        sections.append(('Attached email thread',expected))
+        expected+=append(email_pdf(dict(thread,expressKind='INVOICE'), title='ATTACHED EMAIL THREAD',
+                                   artwork=artwork['thread'],cache=cache))
+    title='Covering email' if thread else 'Source email'
+    if sections:
+        sections.append((title,expected))
+    expected+=append(email_pdf(report,title=title.upper(),artwork=artwork.get('body',()),cache=cache))
+    for label,index in sections:
+        writer.add_outline_item(label,index)
     result=io.BytesIO()
     writer.write(result)
     data=result.getvalue()

@@ -116,7 +116,7 @@ class Trial(ReviewPolicy):
              key TEXT PRIMARY KEY, mid TEXT NOT NULL, base TEXT NOT NULL, inv_ids TEXT NOT NULL,
              support TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0);
           CREATE TABLE IF NOT EXISTS express_copies(
-             key TEXT PRIMARY KEY, mid TEXT UNIQUE NOT NULL, kind TEXT NOT NULL);
+             key TEXT PRIMARY KEY, mid TEXT NOT NULL, kind TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS claimed_pages(
              fingerprint TEXT PRIMARY KEY, business_key TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS seen_sources(
@@ -137,6 +137,18 @@ class Trial(ReviewPolicy):
              batch INTEGER PRIMARY KEY REFERENCES graph_batches(batch), scope TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS mailbox_state(key TEXT PRIMARY KEY, value TEXT NOT NULL);
         """)
+        # v0.15 allowed one request copy per email. Keep those rows and their
+        # archive keys, but let one email yield multiple distinct invoices.
+        if any(row['origin']=='u' for row in self.db.execute("PRAGMA index_list('express_copies')")):
+            with self.db:
+                self.db.executescript("""
+                  BEGIN IMMEDIATE;
+                  ALTER TABLE express_copies RENAME TO legacy_express_copies;
+                  CREATE TABLE express_copies(key TEXT PRIMARY KEY,mid TEXT NOT NULL,kind TEXT NOT NULL);
+                  INSERT INTO express_copies SELECT key,mid,kind FROM legacy_express_copies;
+                  DROP TABLE legacy_express_copies;
+                  COMMIT;
+                """)
         self.setup_review()
         self.ledger.recover()
 
@@ -442,7 +454,7 @@ class Trial(ReviewPolicy):
         mid,fresh=self.ledger.ingest(raw)
         with self.db:
             self.db.execute('INSERT OR IGNORE INTO seen_sources VALUES (?,?)',(digest(source),mid))
-        # Express applies only to explicit EML imports, never Graph, samples or Re-analyze.
+        # Express applies only to explicit EML/MSG imports, never Graph, samples or Re-analyze.
         express=express is True and auto is True and source=='eml' and not force
         prior_review=False
         retry_express=False
@@ -451,10 +463,17 @@ class Trial(ReviewPolicy):
                 "SELECT 1 FROM claim_cases WHERE mid=? AND status='review'",(mid,)).fetchone())
             released=bool(self.db.execute(
                 "SELECT 1 FROM payroll_cases WHERE mid=? AND held=0",(mid,)).fetchone())
-            # A new explicit request may create an unverified copy of a pending claim.
-            # Never retry a failed output job automatically.
-            retry_express=(prior_review or released) and not self.db.execute(
-                'SELECT 1 FROM jobs WHERE mail_id=?',(mid,)).fetchone()
+            saved=self.db.execute('SELECT info FROM summaries WHERE mid=?',(mid,)).fetchone()
+            standard=json.loads(saved[0]) if saved else {}
+            # One explicit Express attempt on an unfiled standard import.
+            # Never retry a job or override an existing review decision.
+            retry_express=bool(saved and not standard.get('expressAttempt') and
+                               (prior_review or released or standard.get('warnings') or
+                                'INVOICE' in standard.get('labels',[])))
+            if retry_express:
+                retry_express=not self.db.execute(
+                    'SELECT 1 FROM jobs WHERE mail_id=? UNION ALL SELECT 1 FROM decisions WHERE mail_id=?',
+                    (mid,mid)).fetchone()
         if mid in self.live and not force and not retry_express:
             r=self.get(mid)
             return dict(r,repeated=True)
@@ -485,6 +504,11 @@ class Trial(ReviewPolicy):
                    warnings=[str(exc)],labels=['UNKNOWN'],invoices=[],fatal=True)
         r.update(mid=mid,repeated=not fresh,errors=[],prior=False)
         r.pop('screenText',None)
+        # The worker uses the attached correspondence and binary references
+        # for rendering. Never include them in session or queue responses.
+        r.pop('thread',None)
+        r.pop('artwork',None)
+        plans=r.pop('expressPlans',[])
         if r.get('expressKind'):
             r['pendingCheck']=prior_review
         self._drafts.pop(mid,None)
@@ -507,7 +531,7 @@ class Trial(ReviewPolicy):
             self.register_claim(r,claim,'analysis')
         if express and r.get('expressKind') and not r.get('payrollHold') and not r['warnings']:
             try:
-                self._express_copy(r)
+                self._express_copy(r,plans)
                 r['repeated']=False  # An explicit retry created the first copy.
             except Problem as exc:
                 r['errors'].append(str(exc))
@@ -525,6 +549,7 @@ class Trial(ReviewPolicy):
                 except Problem as exc:
                     r['errors'].append(str(exc))
         status=info_for_record(r)
+        status['expressAttempt']=bool(express and not r['payrollHold'])
         status['warnings']+=len(r['errors'])+sum(bool(i['warnings']) for i in r['invoices'])
         if (claim or r['payrollHold'] or r.get('expressKind')) and needs_review(self.get(mid)):
             status['warnings']=max(1,status['warnings'])
@@ -647,6 +672,8 @@ class Trial(ReviewPolicy):
             identity=fingerprint(norm(claim['payee']))
             dups=[(k, v+'|'+identity if k=='amount' else v) for k,v in dups]
         for kind,value in dups:
+            if kind=='number' and not claim:
+                self._check_uncertain(number_norm(fields['number']))
             prior=self.db.execute("""SELECT x.name FROM dup_index x JOIN jobs j ON j.business_key=x.business_key
                        WHERE x.kind=? AND x.value=? AND x.business_key!=? AND j.phase='DONE'""",
                        (kind,value,key)).fetchone()
@@ -661,16 +688,60 @@ class Trial(ReviewPolicy):
         return self._save_output(r,key,evidence,target,inv,support,body,
                                  fingerprints=fingerprints,dups=dups,manual=manual,fields=fields)
 
-    def _express_copy(self,r):
-        # Bind all pages in MIME order under a separate key. No invoice claim or receipt verdict.
+    def _check_uncertain(self,number,unknown=False):
+        """A party-free Express scan cannot reliably disambiguate a reused number."""
+        if not number:
+            return
+        prior=self.db.execute("""
+            SELECT 1 FROM dup_index WHERE (kind='uncertain' AND value=?) OR
+                (? AND kind='number' AND substr(value,instr(value,'|')+1)=?) LIMIT 1
+        """,(number,unknown,number)).fetchone()
+        if prior:
+            raise Problem('同票号的证据有变化，已保留原版，请核对修订。')
+
+    def _express_copy(self,r,plans):
         mid=r['mid']
-        if (r.get('fatal') or r['warnings'] or self.payroll_held(mid) or not r['pages']
+        if (r.get('fatal') or r['warnings'] or self.payroll_held(mid) or not plans
                 or self.generated(mid,include_express=True)):
             raise Problem('部分附件无法合并，已暂停极速出件。')
-        key=digest('express-v1|'+mid)
-        target=self.out/f"EXPRESS_MODE_{r['expressKind']}_{mid[:16]}.pdf"
-        ids=[page['id'] for page in r['pages']]
-        self._save_output(r,key,mid,target,ids)
+        if r['expressKind']!='INVOICE':
+            # Expense requests remain single, unverified copies in MIME order.
+            key=digest('express-v1|'+mid)
+            target=self.out/f"EXPRESS_MODE_{r['expressKind']}_{mid[:16]}.pdf"
+            return self._save_output(r,key,mid,target,plans[0]['ids'])
+
+        # Validate the whole set against the central archive before writing the
+        # first file. Reusing a quote is permitted, reusing an invoice is not.
+        pending=[]
+        pages=set()
+        numbers=set()
+        for index,item in enumerate(plans,1):
+            inv=item['invoice']
+            support=item['ids'][len(inv):]
+            key=digest('express-invoice-v1|'+item['identity'])
+            fingerprints=[digest(r['pages'][v-1]['sha']+'|'+str(r['pages'][v-1]['page'])) for v in inv]
+            for fp in fingerprints:
+                if fp in pages or self.db.execute('SELECT 1 FROM claimed_pages WHERE fingerprint=?',(fp,)).fetchone():
+                    raise Problem('原始发票页或正文片段已有归档记录，不能更改票号重复发布。')
+                pages.add(fp)
+            dups=[]
+            number=number_norm(item['number'])
+            if number:
+                unknown=not item['partiesKnown']
+                self._check_uncertain(number,unknown)
+                value=vendor_norm(item['vendor'])+'|'+number
+                if number in numbers or self.db.execute(
+                        "SELECT 1 FROM dup_index WHERE kind='number' AND value=?",(value,)).fetchone():
+                    raise Problem('同票号的证据有变化，已保留原版，请核对修订。')
+                numbers.add(number)
+                dups.append(('number',value))
+                if unknown:
+                    dups.append(('uncertain',number))
+            ref=slug(item['number'],30)
+            target=self.out/f"EXPRESS_MODE_INVOICE_{ref}_{mid[:16]}_{index}.pdf"
+            pending.append((key,item['evidence'],target,inv,support,fingerprints,dups))
+        for key,evidence,target,inv,support,fingerprints,dups in pending:
+            self._save_output(r,key,evidence,target,inv,support,fingerprints=fingerprints,dups=dups)
 
     def _save_output(self,r,key,evidence,target,inv,support=(),body='',*,
                      fingerprints=(),dups=(),manual=False,fields=None):
