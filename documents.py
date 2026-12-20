@@ -21,7 +21,8 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from analyze import BANK_NOTICE, analyze, bank_alert
 from claims import analyze_claim
-from pilot.bridge import parse_eml, plan
+from pilot.bridge import body_conflict, parse_eml, plan, rich_message
+from pilot import office
 from pilot.outlook_msg import parse_msg
 
 HERE = Path(__file__).resolve().parent
@@ -29,6 +30,7 @@ MAX_MAIL = 32 * 1024**2
 MAX_PAGES = 80
 Image.MAX_IMAGE_PIXELS = 28_000_000
 MAX_PIXELS = 25_000_000
+BODY_CONFLICT = '邮件主题、正文版本或附件中的财务信息不一致，请核对原信。'
 
 
 def sha(data):
@@ -170,7 +172,7 @@ def image_for_page(cache, p, width=1450):
         image = read_image(path.read_bytes())
         image.thumbnail((width, width*2))
         return image
-    with pdfium.PdfDocument(str(path)) as pdf:
+    with pdfium.PdfDocument(_converted(cache,p) if p.get('office') else str(path)) as pdf:
         return render(pdf, p['page']-1, width)
 
 
@@ -219,21 +221,127 @@ def _read_pages(cache, part, name, data, is_pdf, offset, use_ocr, check_blank=Fa
     return batch
 
 
+def _render_layout(document, title, express=False):
+    """Print our own geometry only. Use native text and re-encode local bitmaps."""
+    from reportlab.lib.colors import HexColor
+    pages = document['pages']
+    font = choose_font(''.join(p['text'] for p in pages))
+    stream = io.BytesIO()
+    cv = canvas.Canvas(stream,invariant=1)
+    images = {}
+    for index, page in enumerate(pages,1):
+        w,h = page['width'],page['height']
+        cv.setPageSize((w,h))
+        cv.setFillColor(HexColor('#12655E'))
+        cv.setFont('Helvetica-Bold',10)
+        cv.drawString(38,h-34,title.upper())
+        if express:
+            cv.setFillColor(HexColor('#92430E'))
+            cv.setFont('Helvetica-Bold',8)
+            cv.drawRightString(w-38,h-34,'EXPRESS MODE  /  NOT APPROVED FOR PAYMENT')
+        cv.setFillColor(HexColor('#495C70'))
+        cv.setFont('Helvetica',8)
+        cv.drawString(38,22,'Auto Download')
+        cv.drawRightString(w-38,22,f'{index} / {len(pages)}')
+        cv.setStrokeColor(HexColor('#BFCDD9'))
+        cv.setLineWidth(.6)
+        cv.line(38,h-43,w-38,h-43)
+        cv.line(38,38,w-38,38)
+        next_x=0
+        for kind,x,top,a,b,*params in page['ops']:
+            y=h-top
+            if kind=='box':
+                color,border=params
+                if color:
+                    cv.setFillColor(HexColor(color))
+                if border or color:
+                    cv.rect(x,y-b,a,b,fill=int(bool(color)),stroke=int(border))
+            elif kind=='image':
+                key=params[0]
+                if key not in images:
+                    raw=base64.b64decode(document['images'][key],validate=True)
+                    im=read_image(raw)
+                    im.thumbnail((2000,2000))
+                    images[key]=ImageReader(im)
+                cv.drawImage(images[key],x,y-b,a,b)
+            elif kind=='text':
+                size,color,style=params
+                value=printable(font,b)[0]
+                width=pdfmetrics.stringWidth(value,font,size)
+                scale=min(1,a/(width or 1))
+                if style&8:
+                    x=next_x
+                next_x=x+width*scale
+                cv.saveState()
+                cv.setFillColor(HexColor(color))
+                cv.setStrokeColor(HexColor(color))
+                cv.setLineWidth(.026*size)
+                pen=cv.beginText()
+                pen.setTextTransform(scale,0,.18 if style&2 else 0,1,x,y)
+                pen.setFont(font,size)
+                pen.setTextRenderMode(2 if style&1 else 0)
+                pen.textOut(value)
+                cv.drawText(pen)
+                if style&4:
+                    cv.setLineWidth(.6)
+                    cv.line(x,y-1.5,x+scale*width,y-1.5)
+                cv.restoreState()
+            else:
+                raise ValueError('invalid')
+        cv.showPage()
+    cv.save()
+    return stream.getvalue()
+
+
+def _office_pages(cache,part,name,data,model,offset,express):
+    if len(model['pages'])+offset>MAX_PAGES:
+        raise OverflowError()
+    fmt=model['format']
+    raw_hash=sha(data)
+    rendered=_render_layout(model,'Word attachment' if fmt=='docx' else 'Excel attachment',express)
+    # Check the converted copy independently from the original attachment.
+    digest=sha(rendered)
+    (cache/str(part)).write_bytes(data)
+    (cache/(str(part)+'.converted')).write_bytes(rendered)
+    with pdfium.PdfDocument(rendered) as pdf:
+        if len(pdf)!=len(model['pages']):
+            raise ValueError('转换后页数不符。')
+    return [dict(part=part,page=i,id=offset+i,file=name,text=page['text'],office=fmt,
+                 sha=raw_hash,converted=digest,image=False,ocr=False)
+            for i,page in enumerate(model['pages'],1)]
+
+
+def _converted(cache, page):
+    data=(cache/(str(page['part'])+'.converted')).read_bytes()
+    if sha(data)!=page['converted']:
+        raise ValueError('附件缓存已改变，请重新载入原信。')
+    return data
+
+
 def _express_report(raw, cache):
     """Use the browser scanner's bounded parser and grouping rules, with local rendering."""
     mail = parse_eml(raw)
-    header, body = mail['headers'], mail['body']
+    header, body = mail['headers'], mail.get('printedBody', mail['body'])
     attachments, thread = mail['attachments'], mail.get('thread')
     photos = (not mail['kind'] and not thread
               and sum(a['type']=='pdf' for a in attachments)==1
               and any(a['type']=='image' and not a['inline'] for a in attachments))
     pages, notes, warnings = [], [], []
     art = {'body': [], 'thread': []}
+    if 'office' in mail['flags']:
+        warnings.append('Word 或 Excel 文件未能完整转换，请核对原件。')
+    if 'layout' in mail['flags']:
+        warnings.append('HTML 正文未能完整排版，请核对原信。')
     for item in attachments:
+        if item.get('inLetter'):
+            continue
         name, part = item['file'], item['part']
         data = base64.b64decode(item.pop('base64'), validate=True)
         is_pdf = item['type']=='pdf'
         try:
+            if item.get('office'):
+                pages.extend(_office_pages(cache,part,name,data,item['office'],len(pages),True))
+                continue
             if item['inline']:
                 # Preserve small, referenced signature banners with the correct
                 # message. Never turn a freestanding photo into signature art.
@@ -263,6 +371,8 @@ def _express_report(raw, cache):
         warnings.append('部分附件无法合并，已暂停极速出件。')
     if decision['reason']=='bank':
         warnings.append(BANK_NOTICE)
+    if decision['reason']=='conflict':
+        warnings.append(BODY_CONFLICT)
     if kind=='INVOICE':
         if not thread and any(page.get('blank') for page in pages):
             warnings.append('部分附件无法合并，已暂停极速出件。')
@@ -279,7 +389,9 @@ def _express_report(raw, cache):
             package['buyer'] = invoice.get('buyer','')
             if package['ids'][:len(package['invoice'])] != package['invoice']:
                 raise ValueError('部分附件无法合并，已暂停极速出件。')
-    screen = []
+    screen = [p['text'] for letter in (mail,thread or {}) for p in letter.get('rich',{}).get('pages',[])]
+    if 'printedBody' in mail:
+        screen.append(mail['body'])
     if thread:
         screen.extend([*thread['headers'].values(),thread['body']])
     for page in pages:
@@ -289,7 +401,7 @@ def _express_report(raw, cache):
     result = dict(headers=header,body=body,files=mail['names'],pages=pages,notes=notes,
                   claim=None,expressKind=kind,screenText=screen,labels=decision['labels'],
                   invoices=[],warnings=warnings,fatal=False,thread=thread,artwork=art,
-                  expressPlans=plans)
+                  expressPlans=plans,rich=mail.get('rich'))
     for letter in (result,thread):
         if letter:
             note = font_note(letter)
@@ -323,7 +435,8 @@ def analyze_mail(raw, cache, use_ocr=True, express=False):
     if is_msg and not body:
         warnings.append('邮件正文无法解码，不生成成品。')
     if blocked:
-        warnings.append(BANK_NOTICE if blocked=='bank' else '部分附件无法合并，已暂停极速出件。')
+        warnings.append(BANK_NOTICE if blocked=='bank' else
+                        BODY_CONFLICT if blocked=='conflict' else '部分附件无法合并，已暂停极速出件。')
     if len(body) > 180_000 or sum(map(len,headers.values())) > 20000:
         raise ValueError('正文或邮件头过长，请人工检查。')
     pages, names, more, seen = [], [], set(), set()
@@ -340,7 +453,27 @@ def analyze_mail(raw, cache, use_ocr=True, express=False):
                 yield from parts(sub,depth+1)
         elif m.get_content_disposition()=='attachment' or m.get_filename() or m.get_content_maintype() not in ('text','multipart'):
             yield m
-    for i, part in enumerate(parts(msg), 1):
+    rich=None
+    try:
+        source_parts=[]
+        for part in parts(msg):
+            if len(source_parts)>=60:
+                raise ValueError('附件超过 60 个，请分批核实。')
+            source_parts.append(part)
+    except RecursionError:
+        raise ValueError('邮件嵌套过深。') from None
+    def cid_for(part):
+        if part.get_content_maintype()=='image' and part.get_content_disposition() in (None,'inline'):
+            return str(part.get('Content-ID','')).strip().strip('<>').lower()
+        return ''
+    try:
+        rich=rich_message(msg.get_body(preferencelist=('html',)),headers,
+                          ((cid_for(p),p.get_payload(decode=True)) for p in source_parts if cid_for(p)))
+    except Exception:
+        warnings.append('HTML 正文未能完整排版，请核对原信。')
+    for i, part in enumerate(source_parts, 1):
+        if rich and cid_for(part) and cid_for(part) in rich['cids']:
+            continue
         if i>60:
             raise ValueError('附件超过 60 个，请分批核实。')
         mime = part.get_content_type()
@@ -370,6 +503,14 @@ def analyze_mail(raw, cache, use_ocr=True, express=False):
                         notes.append('小型内嵌图未装订，需对照原信 · '+name)
                         continue
             names.append(name)
+            fmt=office.kind(name,mime)
+            if fmt:
+                try:
+                    converted=office.convert(data,fmt)
+                    pages.extend(_office_pages(cache,i,name,data,converted,len(pages),False))
+                except Exception:
+                    warnings.append('Word 或 Excel 文件未能完整转换，请核对原件。')
+                continue
             if not is_pdf and not is_picture:
                 warnings.append(name+' 暂不支持，请在本机安全转换后复核。')
                 continue
@@ -382,6 +523,13 @@ def analyze_mail(raw, cache, use_ocr=True, express=False):
             warnings.append(name+' 无法读取，可能加密、损坏或格式不支持。')
     if any(p['ocr'] for p in pages):
         warnings.append('存在扫描件或低文字量页面，请人工确认页码、字段和附件后再生成。')
+    original_body = body
+    if rich:
+        body = rich.pop('bodyText')
+        if bank_alert(original_body):
+            warnings.append(BANK_NOTICE)
+        if body_conflict(headers['Subject'], original_body, body, pages):
+            warnings.append(BODY_CONFLICT)
     result = analyze(headers['Subject'], body, pages, headers['From'],
                      alternate_bank_alert=BANK_NOTICE in warnings)
     labels=set(result['labels'])|more
@@ -393,6 +541,9 @@ def analyze_mail(raw, cache, use_ocr=True, express=False):
         warnings.append('可能是外链发票，未访问任何链接。')
     # Keep full text for local name matching, even on pages with more than 650 characters.
     screen_text=[p['text'] for p in pages]
+    if rich:
+        screen_text.append(original_body)
+        screen_text.extend(p['text'] for p in rich['pages'])
     if has_thread:
         # Preserve payroll screening on the review path too, even when a
         # second concern (for example a bank alert) blocked Express filing.
@@ -402,6 +553,7 @@ def analyze_mail(raw, cache, use_ocr=True, express=False):
             thread=None
         if thread:
             screen_text.extend([*thread['headers'].values(),thread['body']])
+            screen_text.extend(p['text'] for p in thread.get('rich',{}).get('pages',[]))
     claim=analyze_claim(headers['Subject'],body,pages)
     if claim:
         labels.difference_update({'UNKNOWN','INVOICE','RECEIPT'})
@@ -421,7 +573,7 @@ def analyze_mail(raw, cache, use_ocr=True, express=False):
     report_note = font_note(dict(headers=headers, body=body))
     if report_note:
         notes.append(report_note)
-    return dict(headers=headers,body=body,files=names,pages=pages,notes=notes,
+    return dict(headers=headers,body=body,files=names,pages=pages,notes=notes,rich=rich,
                 claim=claim,screenText=screen_text,
                 warnings=list(dict.fromkeys(warnings+result['warnings'])),labels=sorted(labels),
                 invoices=result['invoices'], fatal=any('正文无法解码' in w for w in warnings))
@@ -496,6 +648,8 @@ def font_note(report):
 
 
 def email_pdf(report, body_only=False, text_override=None, *, title='SOURCE EMAIL', artwork=(), cache=None):
+    if report.get('rich') and not body_only and text_override is None:
+        return _render_layout(report['rich'],title,bool(report.get('expressKind')))
     compact=report.get('expressKind')=='INVOICE'
     hdr=report['headers']
     text=report['body'] if text_override is None else text_override
@@ -613,6 +767,7 @@ def make_package(report, cache, invoice_ids, supporting, body_invoice=''):
     sections=[]
     if report.get('expressKind')=='INVOICE':
         sections.append(('Invoice',0))
+    conversions={}
     for index in allids:
         # Only the shared thread planner can allow a white trailing sheet.
         # Its original ID still participates in source and duplicate checks.
@@ -620,6 +775,15 @@ def make_package(report, cache, invoice_ids, supporting, body_invoice=''):
             continue
         if len(sections)==1 and lookup[index]['image']:
             sections.append(('Supporting photos',expected))
+        source=lookup[index]
+        if source.get('office'):
+            # Only our inert, newly generated PDFs can follow this vector path.
+            key=source['part']
+            if key not in conversions:
+                conversions[key]=PdfReader(io.BytesIO(_converted(cache,source)))
+            writer.add_page(conversions[key].pages[source['page']-1])
+            expected+=1
+            continue
         im=image_for_page(cache,lookup[index],1720)
         width,height=im.size
         scale=min(612/width,792/height) if height>=width else min(792/width,612/height)

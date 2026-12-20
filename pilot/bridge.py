@@ -14,8 +14,12 @@ import json
 import re
 
 from analyze import (CODE, HISTORY, INV, MARK, NUM_DATE, STMT, SUPPORT, UNKNOWN,
-                     analyze, bank_alert, clean)
+                     analyze, bank_alert, clean, get_money, page_info)
 from claims import TYPES, analyze_claim
+if __package__:
+    from . import office, rich_html, rich_layout
+else:
+    import office, rich_html, rich_layout
 
 MAX_MAIL = 32 * 1024**2
 MAX_PAGES = 80
@@ -95,7 +99,7 @@ def _body(msg, flags):
         body = body or visible
     if len(body) > 180_000 or '\ufffd' in body:
         flags.add('invalid')
-    return body, (plain, html), cids
+    return body, (plain, html), {key.lower(): value for key,value in cids.items()}
 
 
 def _parts(msg, bodies, flags, depth=0):
@@ -129,6 +133,35 @@ def _letter(msg, flags):
     return dict(headers=headers, body=body), bodies, cids
 
 
+def rich_message(html_part, headers, pictures):
+    """Generate a static drawing list. Keep only referenced, inline raster art."""
+    if html_part is None:
+        return None
+    html = html_part.get_content()
+    if not isinstance(html,str) or not rich_html.wants_html(html):
+        return None
+    images = {}
+    for cid,data in pictures:
+        if cid.lower() in images:
+            raise ValueError('invalid')
+        images[cid.lower()]=data
+    blocks = rich_html.parse_html(html,images)
+    if not blocks:
+        return None
+    # Read the exact paragraphs and rows chosen for printing, without
+    # generated headers, repeated table headings or visual line wrapping.
+    rows = []
+    for block in blocks:
+        if block['type'] == 'table':
+            rows.extend(' '.join(map(rich_layout.plain, row)) for row in block['rows'])
+        else:
+            rows.append(rich_layout.plain(block))
+    text = _plain('\n'.join(rows))
+    if len(text) > 180_000:
+        raise ValueError('invalid')
+    return dict(rich_layout.letter_layout(blocks,headers), bodyText=text)
+
+
 def _parse(raw):
     if not raw or len(raw) > MAX_MAIL:
         raise ValueError('invalid')
@@ -143,6 +176,7 @@ def _parse(raw):
         msg = BytesParser(policy=policy.default).parsebytes(bytes(raw))
     flags = set()
     mail, bodies, refs = _letter(msg, flags)
+    rich_parts = {'body': (mail,bodies[1])}
     if is_msg and not mail['body']:
         flags.add('invalid')
     parts = [(part, 'body', refs) for part in islice(_parts(msg, bodies, flags), MAX_PARTS + 1)]
@@ -165,12 +199,14 @@ def _parse(raw):
             if not thread['body'] or len(mail['body']) + len(thread['body']) > 180_000 or header_size > 20_000:
                 flags.add('invalid')
             mail['thread'] = thread
+            rich_parts['thread'] = (thread,bodies[1])
             nested_parts = islice(_parts(nested, bodies, flags), MAX_PARTS + 1 - len(parts))
             parts.extend((part, 'thread', refs) for part in nested_parts)
             if len(parts) > MAX_PARTS:
                 raise ValueError('invalid')
 
     attachments, names, seen = [], [], set()
+    converted_pages = converted_size = 0
     embedded = set()
     for n, (part, scope, refs) in enumerate(parts, 1):
         name = _plain(part.get_filename())[:160] or f'part-{n}'
@@ -193,7 +229,23 @@ def _parse(raw):
         if part.defects or not data:
             flags.add('invalid')
             continue
-        if b'%PDF-' in data[:1024]:
+        conversion = None
+        fmt = office.kind(name,mime)
+        if fmt:
+            if 'office' in flags or converted_pages>=MAX_PAGES:
+                flags.add('office')
+                continue
+            try:
+                conversion = office.convert(data,fmt)
+                converted_pages += len(conversion['pages'])
+                converted_size += len(json.dumps(conversion,ensure_ascii=False))
+                if converted_pages > MAX_PAGES or converted_size > 26000000:
+                    raise ValueError('limit')
+            except Exception:
+                flags.add('office')
+                continue
+            media = 'pdf'
+        elif b'%PDF-' in data[:1024]:
             # Avoid letting the renderer repair a truncated PDF and silently
             # publish only its surviving pages.
             if not data.rstrip().endswith(b'%%EOF'):
@@ -212,23 +264,39 @@ def _parse(raw):
         item = dict(part=n, file=name, type=media, inline=inline,
                     base64=base64.b64encode(data).decode('ascii'),
                     sha=hashlib.sha256(data).hexdigest())
+        if conversion:
+            item.update(office=conversion,convertedPages=len(conversion['pages']))
         cid = str(part.get('Content-ID', '')).strip()
         if cid.startswith('<') and cid.endswith('>'):
             cid = cid[1:-1]
-        if (inline and mime.startswith('image/') and cid in refs
+        if (inline and mime.startswith('image/') and cid.lower() in refs
                 and re.fullmatch(r'[^\s<>\[\]]{1,255}', cid)):
-            if (scope, cid) in embedded:
+            if (scope, cid.lower()) in embedded:
                 flags.add('invalid')
-            embedded.add((scope, cid))
-            item.update(embedded=scope, cid=cid, alt=refs[cid] or '')
+            embedded.add((scope, cid.lower()))
+            item.update(embedded=scope, cid=cid, alt=refs[cid.lower()] or '')
         elif scope == 'thread':
             flags.add('unsupported')
             continue
         attachments.append(item)
+    for scope,(letter,html_part) in rich_parts.items():
+        try:
+            rich = rich_message(html_part,letter['headers'],(
+                (a['cid'],base64.b64decode(a['base64'])) for a in attachments if a.get('embedded')==scope))
+            if rich:
+                letter['printedBody'] = rich.pop('bodyText')
+                if bank_alert(letter['printedBody']):
+                    flags.add('bank')
+                letter['rich'] = rich
+                for item in attachments:
+                    if item.get('embedded')==scope and item['cid'].lower() in rich['cids']:
+                        item['inLetter'] = True
+        except Exception:
+            flags.add('layout')
     # An attached discussion or signature must not select an expense workflow.
     filenames = (a['file'] for a in attachments if 'embedded' not in a) if 'thread' in mail else names
     filename_kinds = (_kind(clean(name.replace('_', ' '))) for name in filenames)
-    headers, body = mail['headers'], mail['body']
+    headers, body = mail['headers'], mail.get('printedBody', mail['body'])
     kind = (_kind(clean(headers['Subject'])) or next(filter(None, filename_kinds), '')
             or _kind(HISTORY.split(clean(body), 1)[0][:4000]))
     return dict(mail, attachments=attachments, names=names, kind=kind, flags=sorted(flags))
@@ -258,7 +326,8 @@ def _intact(mail, pages):
         previous = part
         counts[part] = p['page']
     # Inline art may be placed with a letter instead of receiving a page ID.
-    return all(a['part'] in counts or (a['type'] == 'image' and a['inline'])
+    return all((a['part'] in counts and counts[a['part']] == a.get('convertedPages',counts[a['part']]))
+               or (a['type'] == 'image' and a['inline'])
                for a in attachments.values())
 
 
@@ -369,6 +438,65 @@ def _invoice_refs(*titles):
     return {n.casefold(): n for title in titles for token in _SUBJECT_NUMBER.findall(title)
             for n in (token.rstrip('.'),)
             if re.search(r'\d', n) and not re.fullmatch(NUM_DATE + r'|\d+\.\d{2}', n)}
+
+
+def body_conflict(subject, original, printed, pages):
+    """A harmless MIME alternative must not mask a contradictory payable."""
+    subject = clean(subject)
+    current = list(dict.fromkeys(HISTORY.split(clean(s), 1)[0] for s in (original, printed)))
+    # A plain-only claim label must not change the printed invoice into an
+    # unchecked Express request. Keep quotes and forwarded history separate.
+    kinds = {_kind(t[:4000]) for t in [subject, *current]} - {''}
+    forms = {_kind('\n'.join(clean(p['text']).splitlines()[:20])) for p in pages} - {''}
+    refs = _invoice_refs(subject, *current)
+    if len((kinds | forms) - {'CHEQUE_REQUEST'}) > 1:
+        return True
+    amounts = set()
+    currencies = set()
+    for t in [subject, *current]:
+        # Use the invoice money parser for both channels, normalizing only
+        # explicit claim-total labels. Never treat an arbitrary price as a sum.
+        normalized = re.sub(r'(?im)^(?:total reimbursement(?: amount)?|reimbursement total|'
+                            r'claim total|amount requested|total claimed|报销总额|报销金额)\b', 'Total', t)
+        amount, currency, warning = get_money(normalized)
+        if warning:
+            return True
+        if amount:
+            amounts.add(amount)
+        if currency:
+            currencies.add(currency)
+    if len(amounts) > 1 or len(currencies) > 1:
+        return True
+    if not (kinds or forms or refs or amounts):
+        return False
+    invoices = [info for p in pages if (info := page_info(p))['kind'] == INV]
+    if kinds or forms:
+        if invoices and not forms:
+            return True
+        if not forms or not amounts:
+            return False
+        claim = analyze_claim(subject, printed, pages)
+        comparisons = [claim] if claim else []
+    else:
+        known = {i['number'].casefold() for i in invoices if i['number']}
+        if known and refs.keys() - known:
+            return True
+        # Preserve the plain invoice's party and date checks even when the
+        # selected HTML body is just a covering note.
+        if len(current) == 2 and refs:
+            alt = page_info(dict(id=0, file='', page=1, text=current[0]))
+            if alt['kind'] == INV and alt['number'] and (alt['amount'] or alt['warnings']):
+                matches = [i for i in invoices if i['number'].casefold() == alt['number'].casefold()]
+                if not matches or alt['warnings'] or any(
+                        alt[k] and i[k] and alt[k].casefold() != i[k].casefold()
+                        for i in matches for k in ('vendor', 'buyer', 'property', 'date')):
+                    return True
+        comparisons = [i for i in invoices if not refs or i['number'].casefold() in refs]
+        if len({i['number'].casefold() for i in comparisons}) > 1:
+            return False  # A combined total cannot be assigned to one invoice.
+    return any((amounts and (v := i.get('amount', i.get('total'))) and v not in amounts)
+               or (currencies and i['currency'] and i['currency'] not in currencies)
+               for i in comparisons)
 
 
 def _scan_invoice(mail, page, *, photos=(), current=''):
@@ -504,9 +632,14 @@ def plan(mail, pages, express=False):
             flags.add('unsupported')
     if any(bank_alert(p['text'], include_forms=False) for p in pages):
         flags.add('bank')
-    for reason in ('invalid', 'unsupported', 'bank'):
+    for reason in ('bank', 'office', 'layout', 'invalid', 'unsupported'):
         if reason in flags:
             return _result(labels, reason)
+    if 'printedBody' in mail:
+        if body_conflict(headers['Subject'], body, mail['printedBody'], pages):
+            return _result(labels or [UNKNOWN], 'conflict')
+        body = mail['printedBody']
+        mail = dict(mail, body=body)
 
     if 'thread' in mail:
         if kind:

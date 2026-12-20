@@ -11,6 +11,10 @@ def held(mail, pages, policy):
                *(p['text'] for p in pages)]
     if thread := mail.get('thread'):
         sources.extend([*thread['headers'].values(), thread['body']])
+    for letter in (mail,mail.get('thread') or {}):
+        sources.extend(p['text'] for p in letter.get('rich',{}).get('pages',[]))
+        if letter.get('richText'):
+            sources.append(letter['richText'])
     for source in sources:
         tokens = _words(source)
         for size in policy['sizes']:

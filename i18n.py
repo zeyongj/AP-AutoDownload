@@ -39,6 +39,13 @@ EN = {
     '正文与附件中的同号发票信息不一致，请核对原件': 'The same invoice number has conflicting details in the email and attachment. Compare the originals.',
     '发票合计与待付余额不同，请核实已付款项及抵扣': 'Invoice total and balance due differ. Verify any prior payments or credits.',
     '过去 7 天的邮件超过回扫上限，下次将继续回扫未处理的邮件。': 'The seven-day scan reached its limit. The next read will continue with unprocessed email.',
+    'Word 或 Excel 文件未能完整转换，请核对原件。':
+        'Word or Excel conversion was incomplete. Check for protected files, unsupported content or missing formula results.',
+    'HTML 正文未能完整排版，请核对原信。':
+        'The HTML email could not be printed completely. Check the original before filing.',
+    '邮件主题、正文版本或附件中的财务信息不一致，请核对原信。':
+        'Financial details conflict across the subject, email versions or attachments. Check the original.',
+    '转换后页数不符。': 'The page count changed during conversion.',
     '成品核验失败': 'PDF verification failed',
     '成品不可用，请核实原归档件。': 'PDF unavailable. Check the original archive file.',
     '预览页码无效。': 'Invalid preview page.',

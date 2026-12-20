@@ -211,6 +211,9 @@ def get_vendor(lines, headline):
 def page_info(page):
     text = clean(page['text'])
     lines = text.splitlines()
+    # The renderer's sheet banner is neither a supplier nor a document title.
+    if page.get('office')=='xlsx' and lines and re.match(r'^Worksheet [0-9]+ · ',lines[0]):
+        lines = lines[1:]
     top = lines[:32]
     markers = []
     for i,line in enumerate(top):
@@ -286,8 +289,18 @@ def page_info(page):
         why.append(f'合计 {currency} {amount}'.strip())
     if ven:
         why.append(f'供应商来自{source}')
-    return dict(id=page['id'], file=page['file'], page=page['page'], text=text, kind=kind, number=number,
+    return dict(id=page['id'], part=page.get('part'), office=page.get('office'), file=page['file'], page=page['page'], text=text, kind=kind, number=number,
                 date=dt, amount=amount, currency=currency, vendor=ven, buyer=buyer, property=prop, pn=pn, total=total, why=why, warnings=warning)
+
+
+def neutral_office(p):
+    # No payment document, second invoice reference or standalone claim may
+    # pass as a generic worksheet. Only our static converter sets office.
+    content = re.sub(r'^Worksheet [0-9]+ · [^\n]*\n', '', p['text']) if p['office']=='xlsx' else p['text']
+    return (p['office'] in ('docx','xlsx') and re.search(r'\w', content)
+            and not re.search(r'(?i)\b(?:invoices?|inv\.?|quotes?|quotation|estimate|statement|'
+                              r'credit|receipt|cheque|reimbursement|petty cash|(?:service|work|purchase) order)\b|'
+                              r'发票|收据|对账单|报价|工单|报销|备用金|支票', content))
 
 
 def group(pages):
@@ -296,16 +309,22 @@ def group(pages):
     for p in pages:
         last = bundles[-1] if bundles else []
         prev = last[-1] if last else None
-        same_file = prev and prev['file']==p['file'] and p['page']==prev['page']+1
+        same_file = prev and prev['part']==p['part'] and prev['file']==p['file'] and p['page']==prev['page']+1
         if same_file and prev['kind'] in (INV,*SUPPORT,STMT):
             same_number = (p['number'] and prev['number'] and canonical(p['number'])==canonical(prev['number']))
             n = next((v['number'] for v in last if v['number']), '')
             no_conflict = not (n and p['number'] and canonical(p['number']) != canonical(n))
             continuous = (p['pn']>1 and p['pn']==prev['pn']+1 and prev['total']==p['total'])
             same_kind = p['kind']==prev['kind']
-            if p['text'] and no_conflict and ((continuous and (same_kind or p['kind']==UNKNOWN)) or
+            # A flowing Office document has physical page breaks inserted by
+            # our renderer. Only carry its title across neutral continuation
+            # pages. Explicit pagination and competing document headers win.
+            flowing = (same_file and p['office'] and p['office']==prev['office'] and
+                       p['kind']==UNKNOWN and not p['pn'] and not prev['pn'] and
+                       not p['warnings'] and neutral_office(p))
+            if p['text'] and no_conflict and (flowing or (continuous and (same_kind or p['kind']==UNKNOWN)) or
                                        (same_kind and same_number and not p['pn'] and not prev['pn'])):
-                if not continuous:
+                if not continuous and not flowing:
                     p['warnings'].append('同号相邻页无连续页码，须核实属于续页还是重复副本')
                 if p['kind']==UNKNOWN:
                     p['kind'] = prev['kind']
@@ -414,13 +433,27 @@ def analyze(subject: str, body: str, pages: list[dict], sender: str='', *,
     notices, invs, src = [],[],[]
     infos = [page_info(p) for p in pages]
     batches = group(infos)
-    labels = {p['kind'] for p in infos}
+    # A separate passive schedule may accompany a single identified
+    # invoice. Never share it across invoices or override explicit references.
+    schedules = []
+    if sum(b[0]['kind']==INV for b in batches)==1:
+        candidates = defaultdict(list)
+        for p in infos:
+            if p['office']:
+                candidates[p['part']].append(p)
+        for part in candidates.values():
+            if all(p['kind']==UNKNOWN and not p['pn'] and not p['warnings']
+                   and not p['amount'] and neutral_office(p) for p in part):
+                schedules.extend(part)
+    labels = {p['kind'] for p in infos if p not in schedules}
     for b in batches:
         if b[0]['kind']==INV:
             invs.append(invoice(b,sender))
             src.append('\n'.join(p['text'] for p in b))
         else:
             for p in b:
+                if p in schedules:
+                    continue
                 for warning in p['warnings'] or (['无法识别文种或续页归属'] if p['kind']==UNKNOWN else []):
                     notices.append(f"{p['file']} 第{p['page']}页：{warning}")
     mail_doc = page_info(dict(id=0,file='',page=1,text=current))
@@ -480,6 +513,13 @@ def analyze(subject: str, body: str, pages: list[dict], sender: str='', *,
         if seen[canonical(i['number'])]>1:
             i['warnings'].append('同一封邮件出现多个相同主票号，请核实副本或分组')
     associate(batches,invs,src,current,notices)
+    if schedules:
+        if (len(invs)!=1 or not invs[0]['number'] or any(
+                p[k] and canonical(p[k])!=canonical(invs[0][k])
+                for p in schedules for k in ('vendor','buyer','property'))):
+            notices.append('无法识别文种或续页归属')
+        else:
+            invs[0]['support'].extend(p['id'] for p in schedules)
     return dict(labels=sorted(labels), warnings=unique(notices), invoices=invs,
                 kinds={p['id']:p['kind'] for p in infos},
                 evidence={p['id']:p['why'] for p in infos})
