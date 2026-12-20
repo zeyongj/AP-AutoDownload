@@ -504,6 +504,7 @@ class Trial(ReviewPolicy):
                    warnings=[str(exc)],labels=['UNKNOWN'],invoices=[],fatal=True)
         r.update(mid=mid,repeated=not fresh,errors=[],prior=False)
         r.pop('screenText',None)
+        r.pop('rich',None)
         # The worker uses the attached correspondence and binary references
         # for rendering. Never include them in session or queue responses.
         r.pop('thread',None)

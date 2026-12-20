@@ -72,15 +72,15 @@ export async function letterFont(pdf) {
     for (const c of text) w += glyph(c,bold).advance
     return w*size
   }
-  function draw(page,text,x,y,size,color,bold=false) {
+  function draw(page,text,x,y,size,color,bold=false,scale=1,italic=false) {
     let active, encoded='',advance=0
     function flush() {
       if (!encoded) return
       const key = active.key || PDFName.of(bold?'LetterBold':'Letter')
       page.node.setFontDictionary(key,active.ref)
       page.pushOperators(beginText(),setFillingColor(color),setFontAndSize(key,size),
-        setTextMatrix(1,0,0,1,x,y),showText(PDFHexString.of(encoded)),endText())
-      x+=advance*size
+        setTextMatrix(scale,0,italic?.18:0,1,x,y),showText(PDFHexString.of(encoded)),endText())
+      x+=advance*size*scale
       encoded=''; advance=0
     }
     for (const c of text) {

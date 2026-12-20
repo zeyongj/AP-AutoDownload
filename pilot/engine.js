@@ -32,7 +32,9 @@ export async function makeEngine(runtime, resources, sources, screen){
     const parts=mail.attachments.map(a=>{
       const data=decode(a.base64);
       delete a.base64;
-      return {...a,bytes:data};
+      const office=a.office;
+      delete a.office;
+      return {...a,bytes:data,office};
     });
     let page=0;
     const readScan=recognize&&!express?canvas=>{
@@ -44,7 +46,13 @@ export async function makeEngine(runtime, resources, sources, screen){
       parts.some(a=>a.type==='image'&&!a.inline) && parts.filter(a=>a.type==='pdf').length===1;
     const packet=await inspect(parts,false,readScan,Boolean(express && mail.thread),photos);
     try{
-      const plan=await request('plan',JSON.stringify([mail,packet.pages,express]));
+      // Drawing commands and inline graphics stay in this renderer. Only
+      // the screening text needs to make the round trip to the AP planner.
+      const forRules=({rich,...letter})=>rich?
+        {...letter,richText:rich.pages.map(p=>p.text).join('\n')}:letter;
+      const input=forRules(mail);
+      if(mail.thread)input.thread=forRules(mail.thread);
+      const plan=await request('plan',JSON.stringify([input,packet.pages,express]));
       const record={subject:mail.headers.Subject, ...plan};
       if(readScan){
         // A bounded excerpt lives only in the encrypted local row. Never

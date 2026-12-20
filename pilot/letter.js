@@ -166,8 +166,8 @@ function bookmarks(pdf,sections) {
   pdf.catalog.set(PDFName.of('Outlines'),root)
 }
 
-export async function appendLetters(pdf,mail,mode,label,artwork,bitmap,photoStart) {
-  const font=await letterFont(pdf),express=mode==='express'
+export async function appendLetters(pdf,mail,mode,label,artwork,bitmap,photoStart,writer) {
+  const font=writer?.font||await letterFont(pdf),express=mode==='express'
   const docs=[]
   if (mail.thread) docs.push(['Attached email thread',mail.thread,artwork.thread])
   docs.push([mail.thread?'Covering email':'Source email',mail,artwork?.body])
@@ -176,6 +176,10 @@ export async function appendLetters(pdf,mail,mode,label,artwork,bitmap,photoStar
   if (photoStart) entries.push(['Supporting photos',photoStart])
   for (const [title,letter,art] of docs) {
     entries.push([title,pdf.getPageCount()])
+    if (letter.rich && writer) {
+      for(let i=0;i<letter.rich.pages.length;i++) await writer.append(letter.rich,i,express,title)
+      continue
+    }
     const items=await embedArt(pdf,art,bitmap)
     const subject=(letter.headers.Subject||'(No subject)').trim()||'(No subject)'
     const lines=wrap(subject,font.width,17,true,right-left)

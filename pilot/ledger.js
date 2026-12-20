@@ -30,7 +30,7 @@ export function stats(rows){
 
 export function csv(rows){
   const snapshot=stats(rows);
-  const result=['Auto Download v0.16.0,Single browser pilot','Export UTC,'+new Date().toISOString(),
+  const result=['Auto Download v0.17.0,Single browser pilot','Export UTC,'+new Date().toISOString(),
                 'Metric,Count',...Object.entries(snapshot).map(([k,v])=>k+','+v)];
   // Fixed labels only. Never include any value copied from a message.
   for(const k of ['PETTY_CASH','EMPLOYEE_REIMBURSEMENT','CHEQUE_REQUEST','INVOICE','STATEMENT','INQUIRY']){
@@ -219,17 +219,23 @@ export async function ingest(file,express,vault,process,useOCR=false,onProgress,
   const retryThread=express&&expectedRow===undefined&&old?.status==='review'&&
     old.reason==='unsupported'&&!old.files.length&&!old.priorReview&&
     old.labels.length===1&&old.labels[0]==='UNKNOWN'&&!old.threadAttempt;
-  const retryInvoice=express&&(retryThread||invoiceRetry(old,true));
+  // Revisit an unsupported, unfiled pre-0.17 row once on an explicit
+  // import of the exact same bytes. The regular parser and holds run again.
+  const retryOffice=expectedRow===undefined&&old?.status==='review'&&
+    old.reason==='unsupported'&&!old.files.length&&!old.priorReview&&!old.officeAttempt&&
+    /\.(?:docx|xlsx)\b|officedocument\.(?:wordprocessingml|spreadsheetml)\./i.test(
+      new TextDecoder('latin1').decode(bytes).replaceAll('\0',''));
+  const retryInvoice=express&&(retryThread||retryOffice||invoiceRetry(old,true));
   const retry=old && !old.files.length && (old.status==='error' ||
     (useOCR && !express && !old.ocrAttempt && ['scan','claim'].includes(old.reason)) ||
-    retryInvoice ||
+    retryInvoice || retryOffice ||
     (express && !old.expressAttempt && ['claim','scan','missing','ambiguous'].includes(old.reason)));
   if(old&&!retry){
     await save({...old,skips:old.skips+1});
     if(old.status==='review'||old.priorReview)onReview?.(old.id,file);
     return 'duplicate';
   }
-  const meta={id:old?.id||uid(),hash,at:old?.at||Date.now(),skips:old?.skips||0,
+  const meta={id:old?.id||uid(),hash,officeAttempt:true,at:old?.at||Date.now(),skips:old?.skips||0,
               invoiceExpressVersion:express?invoiceExpressVersion:old?.invoiceExpressVersion??0,
               expressAttempt:express||!!old?.expressAttempt,ocrAttempt:(useOCR&&!express)||!!old?.ocrAttempt,labels:[],files:[],subject:'',checks:null};
   if(retryThread||old?.threadAttempt)meta.threadAttempt=true;

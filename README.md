@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.16.0][version-shield]][version-url]
+[![Version 0.17.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
@@ -42,7 +42,7 @@
 
 **[Private team guide](docs/TEAM.md) · [External Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [External Supervisor dashboard](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [Pilot guide](pilot/README.md)**
 
-**[Download v0.16.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.16.0/Auto-Download-v0.16.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
+**[Download v0.17.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.17.0/Auto-Download-v0.17.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
 
 ![Auto Download dashboard with synthetic data](docs/dashboard.png)
 
@@ -70,6 +70,7 @@
     <li>
       <a href="#en-usage">Usage</a>
       <ul>
+        <li><a href="#en-conversion">HTML, Word and Excel</a></li>
         <li><a href="#en-claims">Request and receipt checks</a>
         <li><a href="#en-payroll">Payroll review list</a>
         <li><a href="#en-team">Browser access without Microsoft 365</a>
@@ -209,12 +210,12 @@ Standard review cannot release scans, conflicting or unclear pages, revisions, c
 
 **Express limits.** Express skips OCR, field completion, receipt matching and amount checks. New copies display **EXPRESS MODE** and use `EXPRESS_MODE_*.pdf` filenames. They count toward PDF totals and remain unverified. Damaged or missing pages, unclear grouping, conflicting revisions, payroll holds and detected bank changes still block output. Names and payment instructions in images may go undetected. A copy grants no payment approval.
 
-**Expense requests.** The local app, private team site and Scanner all support Express for Petty Cash, Employee Reimbursement and Cheque Request. Include at least one readable PDF. Request attachments stay in their original order, followed by the email. Earlier claim reviews stay open.
+**Expense requests.** The local app, private team site and Scanner all support Express for Petty Cash, Employee Reimbursement and Cheque Request. Include a readable PDF or a supported DOCX or XLSX file. Request attachments stay in their original order, followed by the email. Earlier claim reviews stay open.
 
 <a id="en-demo"></a>
 ## Demo
 
-[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.16.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
+[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.17.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
 
 1. Select **Run 26 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
 2. In **PDF library**, search for `000817`. Different suppliers used the same number, one in EUR and one in CAD. Select either file and use the arrow keys or page controls to inspect the invoice and the email at the end.
@@ -257,6 +258,21 @@ The sources are in `docs/src/`. After changing them or the version, rebuild with
 **Express on desktop and private team sites.** Before importing files, enable PDF creation and **EXPRESS MODE**. For ordinary invoices, expect one PDF per clear invoice group, with supporting pages next and the covering email last. A single invoice PDF can be followed by photos in attachment order or one attached email conversation without further documents. Keep the original if grouping is unclear. For the three expense requests, attachments stay in their original order.
 
 Express skips OCR and financial checks. A copy does not authorize payment. Payroll holds, flagged bank changes and damaged evidence can block output. Mailbox reads and samples use regular checks. The shared queue still requires a Supervisor to close outstanding tasks.
+
+<a id="en-conversion"></a>
+### HTML, Word and Excel
+
+Save the full message with its attachments and import the EML or supported MSG as usual. Standard and Express modes automatically convert supported content on the desktop, on the private team host or inside the external Scanner browser. File import needs no Graph permission, Office installation or cloud converter. In the external pilot, shared statistics still contain counts only.
+
+| Source | What appears in the PDF | What to check |
+|---|---|---|
+| HTML email | Supported styles, tables, lists, quoted replies and inline images referenced by content ID (CID) | Compare row labels and amounts. Scripts stay inactive and remote images, fonts and styles are blocked. |
+| Word `.docx` | Paragraphs, lists, tables, explicit page breaks and embedded PNG or JPEG images | A simple header and footer appear once each. Pagination and text wrapping may change. |
+| Excel `.xlsx` | Visible sheets in order, merged cells, common number formats and supported static logos | Check dates, currency, signs and decimals. Formulas display saved results only. They may be out of date. Verify totals independently. |
+
+For one invoice and a clearly linked quote, check the invoice first, the quote next and the covering email last. Regular checks still apply. Express skips financial checks. Keep the original and review unclear matches, legacy `.doc` or `.xls` files, macros, encrypted documents, missing formula results and unsupported objects. For incomplete evidence, request a readable PDF or a complete supported file.
+
+See the [external Scanner guide](pilot/README.md#conversion) and [private team procedure](docs/TEAM.md#conversion).
 
 <a id="en-claims"></a>
 ### Check the request and receipts
@@ -311,8 +327,8 @@ In team mode the visible dashboard, queue, scanner list and audit log check for 
 * **Ledger.** `.state/history.sqlite3` is the permanent ledger: email digests, actions, archive paths, file fingerprints, page numbers and status. It does not store full email text or attachments. Do not delete or reset `.state` to "fix" duplicates. Protect and back it up together with the PDFs. The program does not encrypt the disk itself; use an approved restricted location and device encryption. Review list names and release references are stored in plain text in the ledger. Keep the ledger, actual rosters and downloads out of the repository.
 * **Duplicates.** Checks across emails use the buyer, vendor, invoice number and attachment and page evidence. Emails with identical bytes skip automatic analysis. A resent old invoice keeps its own email record and links to the original file when the evidence matches; conflicting content is paused. Near-duplicates such as rescans or different short company names may still need a manual check.
 * **Errors and fixes.** The program never overwrites existing files and does not re-run paused items after a restart. When something goes wrong, click **Hold this email**. After fixing it, import the original email again, click **Re-analyze**, check, then choose **Check and generate** for the single invoice. If the original itself is damaged or encrypted, supply a complete, authorized, readable replacement. If an output file is missing or changed, check the original archive record first. A corrected invoice with the same number is only flagged as a conflict in this version; it cannot overwrite or create a new version automatically.
-* **Desktop and private team PDFs.** Each invoice PDF contains the invoice pages, then the quote and service order, then the email body. Attachment pages are rendered as images so active content is not carried over; digital signatures, interactive forms and text selection from the source are not kept. The email body is re-typeset as selectable text, preferring plain text; HTML is reduced to text and external images are never loaded, so complex tables, signatures and inline images may not be fully reproduced. If characters are missing or key information is absent, check the original email and wait for the vendor to send it.
-* **Supported input and OCR.** Text PDFs and common single-frame images. On macOS the launcher compiles an Apple Vision OCR helper when developer tools exist. On Windows an installed `tesseract` command is used (`AP_OCR_LANG`, default `eng`). Scanned results always need a person to check. Voice messages are classified, not transcribed. Except for a supported Express conversation, nested emails, password protection, oversized items and Office attachments go to manual handling. Each email is limited to 60 attachments and 80 source pages, with conversion time and size limits.
+* **Desktop and private team PDFs.** Invoice pages come first, followed by linked quotes and service orders, then the email. Keep the originals for digital signatures, interactive forms and source text. Check the final layout and any missing characters against the original.
+* **Supported input and OCR.** Text PDFs, common single-frame images and supported Word and Excel attachments. On macOS the launcher compiles an Apple Vision OCR helper when developer tools exist. On Windows an installed `tesseract` command is used (`AP_OCR_LANG`, default `eng`). Scanned results always need a person to check. Voice messages are classified, not transcribed. Except for a supported Express conversation, nested emails, password protection, oversized items and unsupported Office attachments go to manual handling. Each email is limited to 60 attachments and 80 source pages, with conversion time and size limits.
 
 <a id="en-m365"></a>
 ### Microsoft 365 (later)
@@ -371,14 +387,14 @@ Run `python docs/count_lines.py` in a Git checkout to count the current sources.
 
 | Kind | Files | Lines | Non-blank |
 | --- | ---: | ---: | ---: |
-| Program (Python) | 17 | 6,307 | 5,772 |
-| Interface (HTML, CSS, JavaScript) | 40 | 8,694 | 8,429 |
+| Program (Python) | 22 | 8,612 | 7,881 |
+| Interface (HTML, CSS, JavaScript) | 41 | 8,885 | 8,615 |
 | macOS text recognition (Objective-C) | 1 | 21 | 21 |
 | Launchers (macOS, Windows) | 2 | 115 | 113 |
-| Automatic tests (Python) | 24 | 4,827 | 4,303 |
+| Automatic tests (Python) | 29 | 5,496 | 4,898 |
 | PDF, demo and sample builders (Python) | 7 | 1,019 | 899 |
-| Documentation (Markdown) | 14 | 2,999 | 2,075 |
-| **Program total** | **60** | **15,137** | **14,335** |
+| Documentation (Markdown) | 14 | 3,195 | 2,196 |
+| **Program total** | **66** | **17,633** | **16,630** |
 
 ---
 
@@ -420,6 +436,7 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 | `i18n.py` | Chinese/English messages for the interface and console |
 | `documents.py` | Email parsing, attachments, OCR, PDF building |
 | `analyze.py` | Classification, invoice grouping, quote and service order matching |
+| `pilot/rich_html.py`, `pilot/office.py`, `pilot/docx.py`, `pilot/xlsx.py`, `pilot/rich_layout.py` | Shared email and attachment parsing and print layout |
 | `claims.py`, `review.py` | Request detection, receipt reconciliation and manual review |
 | `payroll.py` | Payroll review list and name matching |
 | `team_scanners.py` | Private Scanner access, activity and workload |
@@ -459,7 +476,9 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 - [ ] Test with real vendor layouts
 - [ ] Test Microsoft 365 sign-in with a real tenant
 - [ ] Test Windows on a real machine
-- [ ] Handle complex HTML, Office attachments and encrypted files without manual steps
+- [x] Render supported HTML layouts and embedded images without loading remote resources
+- [x] Convert supported DOCX and XLSX attachments and merge them into the PDF
+- [ ] Extend support to legacy Office formats and authorized encrypted files
 - [ ] Create new versions for corrected invoices with the same number
 
 For the first real batch, turn off **Create trial PDFs**, review the suggestions, then generate invoices one by one.
@@ -496,8 +515,8 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.16.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.16.0
+[version-shield]: https://img.shields.io/badge/version-0.17.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.17.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

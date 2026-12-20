@@ -27,6 +27,26 @@ Auto Download creates local PDF packages for invoices and expense requests. On m
 
 ---
 
+## How document conversion works
+
+The desktop app, the private team service and the external Scanner use the same print layout for supported content. The desktop runs it locally, the team service runs it on the internal host and Scanner runs it inside the browser. No Office installation, Graph permission or remote conversion service is required for file import.
+
+## What the PDF preserves
+
+- **HTML body.** Supported formatting includes table rows, alignment, lists, quoted replies and pictures referenced by content ID (CID) in the message. Scripts stay inactive. The renderer never requests remote styles, fonts or images.
+- **Word (.docx).** Paragraphs, lists, tables, explicit page breaks and embedded PNG or JPEG pictures flow into the PDF. Simple headers and footers appear once each.
+- **Excel (.xlsx).** Visible sheets print in order with supported number formats, merged cells and static logos. Formula cells use their stored values. Conversion never recalculates a workbook or refreshes a data connection.
+
+> Keep the original. Fonts, page breaks and image placement can change. A saved formula result can be stale even when the PDF matches the workbook exactly.
+
+## How exceptions are handled
+
+1. **Check the review reason.** Password protection, macro content, older .doc or .xls files, missing formula results, hidden financial data and unsupported objects can stop automatic output.
+2. **Obtain complete evidence.** Request a readable PDF export or supported file from the sender. Confirm the supplier, invoice number, allocation and total against the original.
+3. **Retain the trail.** Keep prior records and check for a resend or revision. A new file can carry an old invoice number. Express copies still require independent payment approval.
+
+---
+
 ## Regular checks for expense requests
 
 Auto Download recognizes **Petty Cash**, **Employee Reimbursement** and **Cheque Request**. The request form identifies what was claimed. Receipts document what was spent. Compare both sources even when the requested total seems plausible.
@@ -47,7 +67,7 @@ The **Review list** starts empty. Sample ER-102 demonstrates a hold with a ficti
 
 ## What the browser does
 
-- **Local app.** Each workstation runs its own process and SQLite ledger. The dashboard, duplicate history and review list belong to that ledger. For Express and the external Scanner pilot, see page 3.
+- **Local app.** Each workstation runs its own process and SQLite ledger. The dashboard, duplicate history and review list belong to that ledger. For Express and the external Scanner pilot, see page 4.
 - **Public demo.** Only fictional messages are visible. File imports, PDF downloads and list management are disabled.
 - **Private team pilot.** Use the approved internal site. Staff share mail, PDFs and a live review queue. Only supervisors can edit the list, release holds, file manually or export audit events. See the final page for handoffs.
 
@@ -60,8 +80,8 @@ On the local or private team site, enable PDF creation and **EXPRESS MODE** befo
 | Decision | Result |
 | --- | --- |
 | Invoices | One copy per clear invoice group. Put the invoice first, supporting pages next and email last. |
-| Eligible requests | Petty Cash, Employee Reimbursement and Cheque Request need a readable PDF. |
-| Request page order | Combine all PDF pages and supported images in attachment order. Append the email last. A supporting page can precede the request form. |
+| Eligible requests | Petty Cash, Employee Reimbursement and Cheque Request need a readable PDF or supported DOCX or XLSX. |
+| Request page order | Combine all supported documents and images in attachment order. Append the email last. A supporting page can precede the request form. |
 | Checks skipped | No OCR, receipt inventory, line matching or total calculation. Payroll screening uses readable text only. A name in an image can be missed. |
 | Reasons to stop | Payroll holds, detected bank changes and damaged or unsupported attachments block the copy. Review the original. Keep unresolved cases on hold. |
 

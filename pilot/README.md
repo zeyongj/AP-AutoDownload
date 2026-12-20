@@ -50,6 +50,19 @@ Use the original private `.scanner` and its original browser profile to open the
 3. Use up to 50 messages per batch and 32 MiB per message. Supported Unicode MSG files need a plain text or HTML body and attachments stored in the file. For RTF-only mail, export an EML with readable text. Obtain complete attachments if the email links to cloud files. Renaming the file cannot convert it.
 4. Keep the exact original for review or a later download. These Outlook options apply to the hosted and standalone Scanner. Desktop and [private team](../docs/TEAM.md) imports also accept saved EML and supported Unicode MSG files. The private team site uses company sign-in and its own roster.
 
+<a id="conversion"></a>
+## Convert HTML, Word and Excel in Scanner
+
+Open **Automatic conversion · HTML, DOCX and XLSX** in the import area for details. Drop or choose the exported EML or supported MSG. Include the actual attachments in the message. A sharing link alone cannot supply a document. Standard and Express modes both convert automatically.
+
+- HTML tables, lists, quoted replies and supported CID images print with the covering email. Remote images, fonts and styles stay blocked.
+- Word `.docx` supports lists, tables, explicit page breaks and embedded PNG or JPEG images. Simple headers and footers appear once each.
+- Excel `.xlsx` preserves visible sheet order, merged cells, supported numeric formats and static logos. Verify totals independently. Saved formula results can be stale and the renderer never recalculates them.
+
+Use **Email history** to preview the PDF or open **Review**. For legacy `.doc` and `.xls`, protected files, macros, missing results or unsupported objects, obtain a complete readable replacement. Keep the original file for comparison.
+
+The hosted Scanner and standalone build process files inside the browser. They need neither a Graph connection nor an Office installation. Existing seat checks still apply. Sharing sends counts only.
+
 <a id="compact"></a>
 ## Compact PDFs
 
@@ -111,7 +124,7 @@ If standard creation is blocked, keep the evidence and follow your organization'
 1. Have the pilot owner deliver one private `.scanner` file directly to the designated scanner through an approved channel. Keep this file private and unchanged. Never put it in Git, a public link, a screenshot or a ticket. Anyone with a copy can use that credential while enabled. It does not establish a person's identity or enforce a single device.
 2. Use an approved device and one regular Chrome or Edge profile. Open the exact HTTPS pilot URL above and choose the file. Keep only one pilot tab open. The browser unlocks the workspace and processes mail locally. Use a separate test deployment for file-based practice. Managed files report automatically even in a new profile.
 3. Drop authorized emails or use **Choose emails**. Up to 50 files per batch, 32 MiB each and 80 attachment pages per message. The browser reads text PDFs and supported single-frame images. It never connects to a mailbox. For [Outlook messages](#outlook), keep an export of each original file. Encrypted PDFs and unsupported image formats need separate handling.
-4. Standard processing splits clearly identified invoices and checks eligible claims. For a quick copy, [use Express for invoices](#express) or turn it on for **Petty Cash**, **Employee Reimbursement** and **Cheque Request**. Requests need at least one readable PDF. Express combines their attachment pages in message order and appends the email headers and visible body text.
+4. Standard processing splits clearly identified invoices and checks eligible claims. For a quick copy, [use Express for invoices](#express) or turn it on for **Petty Cash**, **Employee Reimbursement** and **Cheque Request**. Requests need a readable PDF or a supported DOCX or XLSX file. Express combines their attachment pages in message order and appends the email headers and visible body text.
 5. Use **Download PDF** to save a local copy. Keep the original email and attachments for signatures, source text and audit. If the app detects a payroll hold, changed payment instructions or an incomplete attachment, ask the supervisor to check the original in a separate approved workspace. No supervisor controls are available here.
 6. **Export summary CSV** before ending the evaluation. Lock when leaving. After 20 idle minutes the page reloads and requires the access file again. Clearing browser site data removes the pilot ledger and archived PDFs in this profile. It leaves the original messages and previously downloaded files in place.
 
@@ -195,7 +208,7 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 
 如需练习 OCR，请使用隔离测试部署，或关闭共享的旧版练习配置。在已安装 Python 依赖的项目中运行 `python tools/build_ocr_sample.py OCR-Test.eml` 可生成虚构扫描件。
 
-扫描员[从 Outlook 或电脑拖入邮件](#zh-outlook)，每批最多 50 封，每封 32 MiB，附件合计最多 80 页。常规模式检查收据。可用[极速合并](#zh-express)处理普通发票及三类申请。零用金、员工报销和支票申请须含至少一份可读 PDF，附件按原顺序合并，最后附邮件正文。申请原有复核保留。请保留原件，妥善保管下载的 PDF。
+扫描员[从 Outlook 或电脑拖入邮件](#zh-outlook)，每批最多 50 封，每封 32 MiB，附件合计最多 80 页。常规模式检查收据。可用[极速合并](#zh-express)处理普通发票及三类申请。零用金、员工报销和支票申请须含至少一份可读 PDF 或受支持的 DOCX、XLSX 文件，附件按原顺序合并，最后附邮件正文。申请原有复核保留。请保留原件，妥善保管下载的 PDF。
 
 <a id="zh-outlook"></a>
 ### 从 Outlook 拖入邮件
@@ -204,6 +217,19 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 2. 若只收到链接或没收到文件，将原邮件另存为 `.eml` 或 `.msg`，再拖入或点 **Choose emails**。也可在文件资源管理器或 Finder 中复制该文件，在 Scanner 输入框以外的位置点击，再按 **Ctrl+V** 或 **Command+V**。浏览器须提供文件本身，复制文字或链接无效。Scanner 不跟随快捷方式，也不会连接邮箱取信。
 3. 每批最多 50 封，每封最多 32 MiB。支持的 Unicode MSG 须含纯文本或 HTML 正文，附件须保存在文件内。若只有 RTF 正文，请导出带可读正文的 EML。若只有云端链接，请取得完整附件。更改扩展名无法转换格式。
 4. 请保留当初导入的原始文件。同一封邮件导出为 EML 和 MSG 后，文件内容不同，可能计为两封。以上功能适用于外网及单文件 Scanner。本机和[内网团队版](../docs/TEAM.md#zh)也可导入已保存的 EML 或受支持的 Unicode MSG。内网使用公司身份认证及独立的人员名单。
+
+<a id="zh-conversion"></a>
+### 在 Scanner 转换 HTML、Word 和 Excel
+
+在导入区展开 **自动转换 HTML 正文及 DOCX、XLSX 附件** 可查看说明。拖入或选择完整的 EML 或支持的 MSG，确保附件保存在邮件内。仅有共享链接时请先取得完整文件。常规和极速模式均自动转换。
+
+- HTML 表格、列表、引用回复和支持的 CID 图片随邮件正文排版。程序不加载远程图片、字体或样式。
+- Word `.docx` 支持列表、表格、显式分页符及内嵌 PNG 或 JPEG 图片。简单页眉、页脚各显示一次。
+- Excel `.xlsx` 保留可见工作表顺序、合并单元格、支持的数字格式和静态标志图。公式只显示上次保存的结果，可能过时。程序不重算，请独立核对总额。
+
+在 **邮件历史** 预览 PDF 或打开 **复核**。遇到旧版 `.doc` 和 `.xls`、受保护文件、宏、缺少公式结果或不支持的对象，请索取可读的完整补件，并保留原件核对。
+
+外网及单文件 Scanner 都在浏览器内转换，无需接入 Graph 或安装 Office。原有席位验证照常生效。共享统计只发送计数。
 
 <a id="zh-compact"></a>
 ### 紧凑排版

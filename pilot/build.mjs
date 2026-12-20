@@ -34,7 +34,8 @@ async function compile(entry,define={},format='esm'){
   return js.outputFiles[0].text;
 }
 const py='node_modules/pyodide/';
-const sources=Object.fromEntries(['../analyze.py','../claims.py','../payroll.py','screen.py','outlook_msg.py','bridge.py']
+const sources=Object.fromEntries(['../analyze.py','../claims.py','../payroll.py','screen.py','outlook_msg.py','bridge.py',
+  'office.py','docx.py','xlsx.py','rich_html.py','rich_layout.py']
   .map(file=>[file.split('/').pop(),read(file)]));
 const resources={lock:JSON.parse(read(py+'pyodide-lock.json'))};
 for(const name of ['pyodide.asm.wasm','python_stdlib.zip'])resources[name]=readFileSync(py+name).toString('base64');

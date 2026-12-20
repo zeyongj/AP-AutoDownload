@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.16.0][version-shield]][version-url]
+[![Version 0.17.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
@@ -42,7 +42,7 @@
 
 **[内网团队指南](docs/TEAM.md#zh) · [外网扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [外网主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [使用与交接说明](pilot/README.md#zh)**
 
-**[下载 v0.16.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.16.0/Auto-Download-v0.16.0.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
+**[下载 v0.17.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.17.0/Auto-Download-v0.17.0.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
 
 ![使用虚构样本的 Auto Download 仪表盘](docs/dashboard.zh-CN.png)
 
@@ -70,6 +70,7 @@
     <li>
       <a href="#zh-usage">使用方法</a>
       <ul>
+        <li><a href="#zh-conversion">HTML、Word 和 Excel</a></li>
         <li><a href="#zh-claims">核对申请表与收据</a>
         <li><a href="#zh-payroll">薪资复核名单</a>
         <li><a href="#zh-team">不接入 Microsoft 365 时使用网页版</a>
@@ -209,12 +210,12 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 
 **极速合并的限制。** 极速模式跳过 OCR、字段完整性检查、收据匹配和金额核算。新副本注明 **EXPRESS MODE**，文件名为 `EXPRESS_MODE_*.pdf`，仍属未核验副本，单列统计并计入 PDF 总数。若页面损坏或缺失、归属不明、同号修订内容冲突、命中薪资暂缓或检测到收款资料变更，仍会暂停出件。图片中的姓名和付款指示可能漏检。生成副本不代表批准付款。
 
-**费用申请。** 本机版、内网团队版和外网 Scanner 均支持零用金、员工报销和支票申请的极速合并。须至少附一份可读取的 PDF。按原顺序合并申请附件，最后附邮件正文。原有申请复核保持待处理。
+**费用申请。** 本机版、内网团队版和外网 Scanner 均支持零用金、员工报销和支票申请的极速合并。须至少附一份可读 PDF 或受支持的 DOCX、XLSX 文件。按原顺序合并申请附件，最后附邮件正文。原有申请复核保持待处理。
 
 <a id="zh-demo"></a>
 ## 演示
 
-[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.16.0/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
+[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.17.0/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
 
 1. 运行 26 封样本，比较左侧复核数和仪表盘。累计邮件和 PDF 来自完整台账。本次待核仅统计当前会话。分类标签可重叠。
 2. 在 **PDF 文件库** 搜索 `000817`。两家不同供应商用了同一票号，一张欧元，一张加元。点开后用左右键或翻页按钮查看原件和最后的邮件正文。
@@ -257,6 +258,21 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 **本机及内网极速合并。** 导入前先启用 PDF 生成并勾选 **EXPRESS MODE**。普通发票按归属明确的票据分件，先放发票，再放支持页，最后附外层邮件正文。一份发票 PDF 可附多张照片，也可附一封不含其他单据的邮件对话。照片按附件顺序排列。归属不明时请保留原件待复核。三类费用申请保持原附件顺序。
 
 极速合并跳过 OCR 和财务核对，副本不代表付款获批。薪资暂缓、识别到的收款变更及受损凭据可能阻止出件。邮箱读取和样本仍按常规流程处理。共享复核队列内的待办仍须主管办结。
+
+<a id="zh-conversion"></a>
+### HTML、Word 和 Excel
+
+将邮件连同附件完整保存，照常导入 EML 或支持的 MSG 即可。常规和极速模式都会自动转换支持的格式。本机在电脑上处理，内网由内部主机处理，外网在 Scanner 浏览器内处理。文件导入无需 Graph 授权、安装 Office 或使用云端转换服务。外网统计仍只共享计数。
+
+| 来源 | PDF 保留的内容 | 核对重点 |
+|---|---|---|
+| HTML 邮件 | 支持的样式、表格、列表、引用回复和通过内容标识符 (CID) 关联的信内图片 | 对照表头和金额。程序不会执行邮件脚本，也不会加载远程图片、字体或样式。 |
+| Word `.docx` | 段落、列表、表格、显式分页符及内嵌 PNG 或 JPEG 图片 | 简单页眉和页脚各显示一次。分页和换行位置可能变化。 |
+| Excel `.xlsx` | 按顺序排入可见工作表，保留合并单元格、常用数字格式及支持的静态标志图 | 检查日期、币种、正负号和小数位。公式仅显示上次保存的结果，该结果可能过时，请独立验算总额。 |
+
+例如，一张发票附有明确对应的报价单，请核对成品依次为发票、报价单和邮件正文。常规核对照旧，极速模式跳过财务核对。请保留原件。归属不明、旧版 `.doc` 或 `.xls`、含宏或加密的文件、缺少公式结果及不支持的对象均需复核。凭据不完整时，请索取可读 PDF 或受支持的完整文件。
+
+详见[外网 Scanner 说明](pilot/README.md#zh-conversion)和[内网团队流程](docs/TEAM.md#zh-conversion)。
 
 <a id="zh-claims"></a>
 ### 核对申请表与收据
@@ -311,8 +327,8 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 * **台账。** `.state/history.sqlite3` 是持久台账，保留原信摘要、处理动作、归档路径、文件指纹、页码及状态，不会将完整原文和附件存入台账。不要删除或重置 `.state` 来解决重复问题。需连同 PDF 一并保护和备份。程序未自行加密磁盘，请使用组织批准的受限位置和设备加密。 复核名单姓名和解除暂缓的核对编号以明文存入台账。请勿将台账、真实名单或下载件提交至代码仓库。
 * **防重。** 跨信防重使用购方、供应商、票号及附件和页次证据。字节相同的原信跳过自动分析。重发旧票会保留独立的邮件记录，证据一致时关联原文件，内容冲突暂停。重新扫描、不同法人简称等近似重发仍可能需要人工核查。
 * **出错与修复。** 程序不会覆盖现有文件，不会在重启后自动重跑暂停项。出现错误可点“暂缓此信”。修复后重新导入原信，点“重新分析”，检查后对单票选择“核对与生成”。原件本身损坏或加密时请提供完整、经授权可读的替换件。成品丢失或被修改时请先核查原归档记录。同号更正版在本版仅提示冲突，不能自动覆盖或生成新版本。
-* **本机及内网团队版的 PDF。** 发票 PDF 先按顺序放入发票原页、报价、工单，再附邮件正文。输入附件按页渲染成图像，防止将源附件的活动内容带入成品，原附件的数字签名、交互表单和文字可选性不会保留。邮件正文用可选文字重新排版，优先用纯文本，HTML 仅提取文字，不加载外链图片，复杂表格、签名和内嵌图片可能无法完整还原。遇到缺字或关键资料缺失应核对原信并等候补件。
-* **支持的输入与文字识别。** 支持文本 PDF、常见单帧图片。Mac 有本地开发工具时启动器会编译 Apple Vision 识别助手。Windows 如已有可用的 `tesseract` 命令则调用该本机程序，缺省语言 `eng`，可设置 `AP_OCR_LANG`。识别扫描件时仍需人工确认。语音仅分类，不转写。除极速合并可处理的随附对话外，嵌套邮件、口令保护、超限、Office 附件等交人工处理。每封上限 60 个附件、80 张源页，有转换时间和尺寸上限。
+* **本机及内网团队版的 PDF。** 发票在前，随后放入对应的报价、工单，最后附邮件正文。请保留源文件以便核对数字签名、交互表单和原文，并对照原信检查排版及缺字。
+* **支持的输入与文字识别。** 支持文本 PDF、常见单帧图片及符合条件的 Word 和 Excel 附件。Mac 有本地开发工具时启动器会编译 Apple Vision 识别助手。Windows 如已有可用的 `tesseract` 命令则调用该本机程序，缺省语言 `eng`，可设置 `AP_OCR_LANG`。识别扫描件时仍需人工确认。语音仅分类，不转写。除极速合并可处理的随附对话外，嵌套邮件、口令保护、超限、不支持的 Office 附件等交人工处理。每封上限 60 个附件、80 张源页，有转换时间和尺寸上限。
 
 <a id="zh-m365"></a>
 ### 稍后接入 Microsoft 365
@@ -371,14 +387,14 @@ Windows PowerShell：
 
 | 类别 | 文件 | 行数 | 不含空行 |
 | --- | ---: | ---: | ---: |
-| 程序（Python） | 17 | 6,307 | 5,772 |
-| 界面（HTML、CSS、JavaScript） | 40 | 8,694 | 8,429 |
+| 程序（Python） | 22 | 8,612 | 7,881 |
+| 界面（HTML、CSS、JavaScript） | 41 | 8,885 | 8,615 |
 | macOS 文字识别（Objective-C） | 1 | 21 | 21 |
 | 启动器（macOS、Windows） | 2 | 115 | 113 |
-| 自动测试（Python） | 24 | 4,827 | 4,303 |
+| 自动测试（Python） | 29 | 5,496 | 4,898 |
 | PDF、演示和样本生成（Python） | 7 | 1,019 | 899 |
-| 文档（Markdown） | 14 | 2,999 | 2,075 |
-| **程序合计** | **60** | **15,137** | **14,335** |
+| 文档（Markdown） | 14 | 3,195 | 2,196 |
+| **程序合计** | **66** | **17,633** | **16,630** |
 
 ---
 
@@ -420,6 +436,7 @@ Windows PowerShell：
 | `i18n.py` | 界面和终端的中英文提示 |
 | `documents.py` | 邮件解析、附件、OCR、PDF 装订 |
 | `analyze.py` | 分类、分票、报价和工单匹配 |
+| `pilot/rich_html.py`、`pilot/office.py`、`pilot/docx.py`、`pilot/xlsx.py`、`pilot/rich_layout.py` | 各版本共用的邮件与附件解析、打印排版 |
 | `claims.py`、`review.py` | 识别申请、核对收据、处理人工复核 |
 | `payroll.py` | 薪资复核名单和姓名匹配 |
 | `team_scanners.py` | 内网扫描员权限及工作量统计 |
@@ -459,7 +476,9 @@ Windows PowerShell：
 - [ ] 用真实供应商版式测试
 - [ ] 用真实租户测试 Microsoft 365 登录
 - [ ] Windows 实机验收
-- [ ] 复杂 HTML、Office 附件和加密文件无需人工处理
+- [x] 还原支持的 HTML 版式及信内图片，不加载远程资源
+- [x] 自动转换支持的 DOCX 和 XLSX 附件并合并到 PDF
+- [ ] 扩展旧版 Office 格式和已获授权的加密文件支持
 - [ ] 同号更正版自动生成新版本
 
 首批真实邮件建议先关闭“生成试用 PDF”，核对建议后再逐张生成。
@@ -496,8 +515,8 @@ Windows PowerShell：
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.16.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.16.0
+[version-shield]: https://img.shields.io/badge/version-0.17.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.17.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

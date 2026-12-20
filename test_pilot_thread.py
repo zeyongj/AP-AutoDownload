@@ -1,5 +1,7 @@
 """Synthetic, in-memory MIME and screening checks for attached correspondence."""
 import base64
+from io import BytesIO
+from PIL import Image
 from email.message import EmailMessage
 import json
 import unittest
@@ -47,11 +49,16 @@ class AttachedCorrespondence(unittest.TestCase):
 
     def test_referenced_inline_art_is_scoped_to_its_own_letter(self):
         outer = letter('Invoice attached\n[cid:signature@example.invalid]')
-        inline(outer, b'outer art')
+        def png(color):
+            stream = BytesIO()
+            Image.new('RGB',(24,24),color).save(stream,format='PNG')
+            return stream.getvalue()
+        outside, inside = png('red'), png('blue')
+        inline(outer, outside)
         thread = letter()
         thread.set_content('<p>Earlier reply</p><img src="cid:signature@example.invalid" alt="logo">'
                            '<script>hidden</script>', subtype='html')
-        inline(thread, b'inner art')
+        inline(thread, inside)
         single, = parse_eml(outer.as_bytes())['attachments']
         self.assertEqual((single['embedded'], single['cid']), ('body', 'signature@example.invalid'))
         outer.add_attachment(thread)
@@ -60,7 +67,7 @@ class AttachedCorrespondence(unittest.TestCase):
         self.assertEqual(mail['thread']['body'], 'Earlier reply\n[logo]')
         images = mail['attachments']
         self.assertEqual([a['embedded'] for a in images], ['body', 'thread'])
-        self.assertEqual([base64.b64decode(a['base64']) for a in images], [b'outer art', b'inner art'])
+        self.assertEqual([base64.b64decode(a['base64']) for a in images], [outside, inside])
         self.assertTrue(all(a['inline'] and a['cid'] == 'signature@example.invalid' for a in images))
         self.assertNotEqual(images[0]['part'], images[1]['part'])
 

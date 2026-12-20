@@ -25,6 +25,9 @@ const labels={
 const messages={
   invalid:['Invalid or incomplete email or PDF.','邮件或 PDF 不完整，无法处理。'],
   thread:['An email is attached. Turn on Express merge and choose Express PDF to include both messages with one invoice.','附有邮件往来。开启极速合并，点击极速出件，即可将两封邮件与一份发票合并。'],
+  office:['Word or Excel could not be converted completely. Check for protected files, missing formula results or unsupported content.','Word 或 Excel 未能完整转换，请检查文件保护、缺失的公式结果或不支持的内容。'],
+  layout:['The HTML email could not be printed completely. Check the original before filing.','HTML 邮件未能完整排版，请核对原信后再归档。'],
+  conflict:['Financial details conflict across the subject, email versions or attachments. Check the original.','邮件主题、正文版本或附件中的财务信息不一致，请核对原信。'],
   unsupported:['Unsupported attachment. Use the local review workspace.','存在不支持的附件，请用本机版复核。'],
   missing:['Incomplete evidence or no PDF.','缺少凭证或没有 PDF 附件。'],
   bank:['Payment detail change detected. Refer to a supervisor.','检测到收款资料变更，请联系主管。'],
@@ -363,10 +366,15 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
           <p>${t('Up to 50 emails · 32 MiB each · No uploads','每批最多 50 封 · 每封 32 MiB · 文件不上传')}</p></div>
           <button id="choose" class="primary">${t('Choose emails','选择邮件')}</button>
           <input type="file" accept="${mailAccept}" id="mail" multiple hidden>
-        </div></div>
+        </div>
+        <details class="conversionNote">
+          <summary>${t('Automatic conversion · HTML, DOCX and XLSX','自动转换 HTML 正文及 DOCX、XLSX 附件')}</summary>
+          <p>${t('Standard and Express modes preserve supported HTML formatting and include Word and Excel attachments in the PDF.','常规与极速模式均可保留支持的 HTML 格式，并将 Word 和 Excel 附件合并到 PDF。')}</p>
+          <p>${t('Excel uses saved formula results. Macros stay disabled and remote images are blocked. Protected files and unsupported content need review.','Excel 仅使用已保存的公式结果。程序不会执行宏或加载远程图片。受保护的文件及不支持的内容需人工复核。')}</p>
+        </details></div>
         <div class="options">
           <label><span>${icon('bolt')}${t('Express merge','极速合并')}</span><input id="express" type="checkbox" role="switch"></label>
-          <p>${t('Invoices, Petty Cash, Employee Reimbursement and Cheque Requests. One PDF per invoice. Invoice first, supporting photos next, email last. Skips field and amount checks.','适用于发票、零用金、员工报销和支票申请。每张发票一份 PDF，依次放发票、现场照片和邮件正文。跳过字段和金额核验。')}</p>
+          <p>${t('Invoices, Petty Cash, Employee Reimbursement and Cheque Requests. One PDF per invoice. Invoice first, supporting documents and photos next, email last. Skips field and amount checks.','适用于发票、零用金、员工报销和支票申请。每张发票一份 PDF，依次放发票、佐证文件及照片、邮件正文。跳过字段和金额核验。')}</p>
           <div class="ocrOption">
             <label for="ocr"><span>${icon('file')}${t('On-device OCR','本机 OCR')}</span><input id="ocr" type="checkbox" role="switch" aria-describedby="ocrNote"></label>
             <p id="ocrNote"></p>

@@ -271,3 +271,25 @@ test('A legacy Express scan may retry once in place without reopening unrelated 
   assert.equal(canExpressInvoice(db.rows[0]),false);
   assert.equal(await ingest(mail(9),true,db,assert.fail),'duplicate');
 });
+
+test('Reimporting previously unsupported Office originals reuses one unfiled row once',async()=>{
+  for(const express of [false,true]){
+    const db=setup();db.save=db.save.bind(db);
+    const file=mail(' filename="Invoice.docx"');
+    await ingest(file,false,db,pending('unsupported'));
+    const old=db.rows[0];
+    delete old.officeAttempt;
+    assert.equal(await ingest(file,express,db,fake('invoice','same')),'ready');
+    assert.equal(db.rows[0].id,old.id);
+    assert.equal(await ingest(file,express,db,assert.fail),'duplicate');
+    const s=stats(db.rows);
+    assert.deepEqual([s.unique_emails,s.pdfs_created,s.needs_review],[1,1,0]);
+  }
+  const db=setup();db.save=db.save.bind(db);
+  const file=mail(' filename="Costs.xlsx"');
+  await ingest(file,false,db,pending('unsupported'));
+  delete db.rows[0].officeAttempt;
+  assert.equal(await ingest(file,false,db,pending('payroll')),'review');
+  assert.equal(await ingest(file,false,db,assert.fail),'duplicate');
+  assert.equal(db.rows[0].reason,'payroll');
+});

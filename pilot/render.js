@@ -1,5 +1,6 @@
 // Static invoice pages preserve native text. Other documents are flattened
 // through the local renderer before they enter the new PDF.
+import { previewOffice, richWriter } from './rich-pages.js'
 import { appendLetters } from './letter.js'
 import { appendSourcePage } from './source-pages.js'
 import { getDocument, GlobalWorkerOptions, PDFWorker } from 'pdfjs-dist/build/pdf.mjs'
@@ -135,7 +136,17 @@ function fit(width, height, scale) {
   return [w, h, factor]
 }
 
+const decodePicture=bytes=>bitmap(imageType(bytes))
 async function drawSource(source, index, append) {
+  if (source.office) {
+    const {width,height}=source.office.pages[index-1]
+    const ctx=surface(width*2,height*2)
+    try{
+      await previewOffice(source.office,index-1,ctx,decodePicture)
+      await append(ctx.canvas)
+    }finally{ctx.canvas.width=0}
+    return
+  }
   if (source.image) {
     const im = await bitmap(source.image)
     try {
@@ -241,9 +252,14 @@ async function assemble(ids, lookup, mail, mode, label, artwork) {
       canvas.width = 0
     }
   }
+  const writer = await richWriter(pdf,decodePicture)
   for (const id of ids) {
     const { source, index, blank } = lookup.get(id)
     if (mail.thread && blank) continue
+    if (source.office) {
+      await writer.append(source.office,index-1,mode==='express')
+      continue
+    }
     // Render first even on a native-text path so a decode failure still
     // prevents filing. The original message stays off the network.
     await drawSource(source, index, async canvas => {
@@ -252,7 +268,7 @@ async function assemble(ids, lookup, mail, mode, label, artwork) {
     })
   }
   check(pdf.getPageCount() > 0, 'INCOMPLETE')
-  await appendLetters(pdf, mail, mode, label, artwork, bitmap, photoStart)
+  await appendLetters(pdf, mail, mode, label, artwork, bitmap, photoStart, writer)
   const bytes = await pdf.save()
   check(bytes.length <= MAX_BYTES)
   return { bytes, pages: pdf.getPageCount() }
@@ -324,13 +340,17 @@ export async function inspect(attachments, express = false, recognize = null, th
   try {
     check(Array.isArray(attachments) && attachments.length <= 60)
     const seen = new Set()
-    for (const { bytes, type, part, file, sha, inline, embedded, cid, alt } of attachments) {
+    for (const { bytes, type, part, file, sha, inline, embedded, cid, alt, office, inLetter } of attachments) {
       check(!seen.has(part) && Number.isInteger(part) && part > 0, 'INCOMPLETE')
       seen.add(part)
       check(bytes instanceof Uint8Array && bytes.length > 0, 'INCOMPLETE')
       check((inputSize += bytes.length) <= 32 * 1024 ** 2)
       const source = {}
-      if (type === 'pdf') {
+      if (inLetter && inline && type==='image') continue
+      if (office) {
+        check(type==='pdf' && office.pages?.length && office.pages.length<=MAX_PAGES,'INCOMPLETE')
+        source.office=office
+      } else if (type === 'pdf') {
         failure = 'PDF'
         source.bytes = bytes
         if (!worker) {
@@ -365,10 +385,10 @@ export async function inspect(attachments, express = false, recognize = null, th
         }
         if (inline && Math.max(width, height) <= 460 && Math.min(width, height) <= 145) continue
       }
-      const count = source.pdf?.numPages ?? 1
+      const count = source.office?.pages.length ?? source.pdf?.numPages ?? 1
       check(pages.length + count <= MAX_PAGES)
       for (let page = 1; page <= count; ++page) {
-        let text = ''
+        let text = source.office?.pages[page-1].text ?? ''
         if (source.pdf && !express) {
           const original = await bounded(source.pdf.getPage(page))
           try { text = await extract(original) } finally { original.cleanup() }
@@ -376,12 +396,16 @@ export async function inspect(attachments, express = false, recognize = null, th
         const id = pages.length + 1
         const ocr = text.replace(/[^\p{L}\p{N}]/gu, '').length < 26 || (text.match(/\ufffd/g) || []).length > 8
         const record = { id, part, file, page, text, ocr, sha, image: !!source.image }
+        if (source.office) {
+          record.office = source.office.format
+          record.ocr = false
+        }
         if (((thread && page > 1) || photoPacket) && source.pdf && !express && !text) {
           await drawSource(source, page, canvas => {
             if (allWhite(canvas)) record.blank = true
           })
         }
-        if (!express && recognize && ocr) {
+        if (!source.office && !express && recognize && ocr) {
           // Bound work per EML without dropping attachment pages or evidence.
           if (scans++ < 8) await readScan(source, page, recognize, record)
           else record.ocrSkipped = true

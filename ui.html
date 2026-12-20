@@ -65,6 +65,9 @@ h2{font-size:17px;letter-spacing:-.25px}
 .reviewbox{background:#eff5fe}
 .detail .call{padding:17px}
 summary{padding:4px 0}
+.conversionNote{margin-top:10px;padding:0;border:0}
+.conversionNote summary{color:#1956bf;cursor:pointer;font-size:14px;font-weight:600;padding:5px 0}
+.conversionNote p{color:var(--muted);font-size:14px;line-height:1.55;margin:4px 0 8px}
 /* Dashboard */
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .metric{background:white;border:1px solid var(--line);display:grid;gap:4px;padding:18px 20px}
@@ -497,6 +500,10 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
 <button class="primary" onclick="$('files').click()" data-i18n="pickFiles"></button><small data-i18n="pickNote"></small>
 <input type="file" accept=".eml,.msg,message/rfc822,application/vnd.ms-outlook,application/x-msg,application/x-ms-outlook" id="files" multiple hidden>
 </div>
+<details class="conversionNote">
+ <summary data-i18n="conversionTitle"></summary>
+ <p data-i18n="conversionBody"></p><p data-i18n="conversionLimits"></p>
+</details>
 <div id="sampleRow" class="row"><div><h3 data-i18n="sampleTitle"></h3><p class="muted" data-i18n="sampleSub"></p></div><button id="sample" onclick="loadFiles(null)" data-i18n="runSample"></button></div>
 </div>
 <div class="panel padded"><h2 data-i18n="settingsTitle"></h2>
@@ -765,6 +772,9 @@ zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导�
  librarySub:'选择文件逐页查看，已完成的归档在重启后仍可查阅。',findPdf:'搜索文件名、供应商或票号',prev:'上一页',next:'下一页',hasPdf:'已生成 PDF',emails:'封邮件',
  totalMail:'邮件总数',totalPdf:'生成 PDF',totalPages:'归档总页数',unique:'累计去重原信',allTime:'台账累计',
  heldFiles:'累计件数包含 {0} 份待核实的成品。请检查本机原归档件，预览已暂停。',noFiles:'没有匹配的文件',emptyPdfs:'生成的发票 PDF 将显示在这里。',pdfRange:'第 {0}–{1} 项，共 {2} 份',zoom:'缩放',openingPage:'正在核验并渲染本机 PDF…',pageDescription:'{0} 第 {1} 页',
+ conversionTitle:'自动转换 HTML 正文及 DOCX、XLSX 附件',
+ conversionBody:'常规与极速模式均可保留支持的 HTML 格式，并将 Word 和 Excel 附件合并到 PDF。',
+ conversionLimits:'Excel 仅使用已保存的公式结果。程序不会执行宏或加载远程图片。受保护的文件及不支持的内容需人工复核。',
  startTitle:'从本地邮件开始',startSub:'导入发票、零用金、员工报销或支票申请，核对凭证并生成 PDF。',dropTitle:'拖入或粘贴 .eml 或 .msg 文件',dropLimit:'一次最多 50 封，每封不超过 32 MiB',pickFiles:'选择本地邮件',pickNote:'若 Outlook 只传链接，请先另存邮件。原始文件保持不变。',
  sampleTitle:'先用 26 封虚构邮件试跑',sampleSub:'包括一信多票、重发、缺少收据和报销金额错配。',runSample:'运行样本',settingsTitle:'本次处理设置',autoTitle:'生成试用 PDF',autoSub:'自动处理信息完整的发票及通过全部检查的申请。关闭后先核对再生成。',
  ocrTitle:'按需使用本地 OCR',ocrChecking:'检查本机识别组件…',ocrOn:'仅在文本不足时识别。扫描结果必须人工复核。',ocrOff:'未找到本地识别组件。扫描件仍可手工核对并分组。',
@@ -922,7 +932,7 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  teamRange:"{0}–{1} of {2} entries",
  teamEmailDetails:"Archived PDFs",
  expressTitle:"EXPRESS MODE",
- expressSub:"Place invoices before supporting photos and the email body. For petty cash, reimbursements and cheque requests, keep attachment order. Skip standard checks. Payroll holds still apply based on readable text.",
+ expressSub:"Each PDF starts with the invoice, followed by supporting documents and photos, then the email. For petty cash, reimbursements and cheque requests, keep attachment order. Skip standard checks. Payroll holds still apply based on readable text.",
  expressLabel:"EXPRESS MODE",
  expressCount:"Express PDFs included in the total. Receipts and amounts were not verified.",
  expressWarning:"This copy has no receipt or amount checks and gives no payment approval. Choose Re-analyze for normal checks.",
@@ -1024,6 +1034,9 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  librarySub:'Select an archived file to preview its pages, even after a restart.',findPdf:'Search file, vendor or invoice #',prev:'Previous page',next:'Next page',hasPdf:'With PDF',emails:'Emails',
  totalMail:'Total emails',totalPdf:'PDFs generated',totalPages:'Archived pages',unique:'All time · Unique emails',allTime:'All time',
  heldFiles:'Totals include {0} files awaiting verification. Check the original archive. Preview is paused for those files.',noFiles:'No files match your search.',emptyPdfs:'Your invoice PDFs will appear here.',pdfRange:'{0}–{1} of {2} PDFs',zoom:'Zoom',openingPage:'Checking and rendering your local PDF…',pageDescription:'{0}, page {1}',
+ conversionTitle:'Automatic conversion · HTML, DOCX and XLSX',
+ conversionBody:'Standard and Express modes preserve supported HTML formatting and include Word and Excel attachments in the PDF.',
+ conversionLimits:'Excel uses saved formula results. Macros stay disabled and remote images are blocked. Protected files and unsupported content need review.',
  startTitle:'Start with local email',startSub:'Drop invoices, petty cash claims, employee reimbursements or cheque requests to check the evidence and create PDFs.',dropTitle:'Drop or paste .eml or .msg files',dropLimit:'Up to 50 emails at a time, 32 MiB each',pickFiles:'Choose local email',pickNote:'If Outlook only shares a link, save the email first. Originals stay unchanged.',
  sampleTitle:'Try 26 fictional emails',sampleSub:'Includes split invoices, resends, missing receipts and mismatched claims.',runSample:'Run samples',settingsTitle:'Settings for this run',autoTitle:'Create trial PDFs',autoSub:'Only unambiguous invoices and requests passing all checks qualify. Turn off to review before filing.',
  ocrTitle:'Use local OCR when needed',ocrChecking:'Checking the local OCR component…',ocrOn:'Runs only when a page has too little text. Scanned results must be reviewed by a person.',ocrOff:'No local OCR component found. Scanned pages can still be checked and grouped by hand.',

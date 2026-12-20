@@ -12,7 +12,7 @@
 
 ## Import and download without a mailbox connection
 
-1. Check the output folder on **Import email**. See page 2 for Express and the Scanner pilot.
+1. Check the output folder on **Import email**. See page 3 for Express and the Scanner pilot.
 2. Choose, drop or paste up to 50 **.eml** or supported **.msg** files. Each file can be up to 32 MiB. Turn off PDF creation to inspect suggestions first.
 3. Preview files in **Review** or **PDF library**. Click **Download PDF**. Protect all copies.
 
@@ -34,6 +34,28 @@ Expect 26 emails, 10 PDFs, 29 pages and 11 emails for review, including one payr
 
 ---
 
+## Import a formatted email with Word or Excel files
+
+1. **Save the complete message.** Attachments must be in the exported EML or supported MSG. A sharing link alone cannot supply a document. Keep the original for comparison.
+2. **Import as usual.** Choose the file or drop it into the import area. Conversion runs automatically in regular and Express modes. Leave Express off for normal checks.
+3. **Preview the result.** For one invoice with a clearly linked quote, look for the invoice first, the quote next and the covering email last. Compare amounts and references with the original.
+
+## What to look for
+
+- **HTML email.** Check the table headings, amounts, lists, quoted replies and embedded images. The reader uses supported styles and local content IDs. Remote images stay blocked.
+- **Word (.docx).** Check paragraph order, lists, table rows, page breaks and embedded PNG or JPEG images. A simple header and footer appear once each. Page numbers and line breaks can differ from Word.
+- **Excel (.xlsx).** Match the visible sheets in order. Check merged cells, dates, decimals, percentages, currency and negative amounts. Check that any supported logo belongs to the right sheet.
+
+> Excel totals reflect the last saved formula results. Those results can be out of date. Compare line items and recalculate the total independently before relying on the figure.
+
+## If conversion stops
+
+Keep the email on hold. Ask for a readable PDF or a supported document with all values saved. Check the replacement against the original before proceeding. Changing a filename extension cannot convert a file.
+
+Legacy .doc and .xls files, macros, encrypted attachments, missing formula results and unsupported objects need review. Express cannot repair a damaged document.
+
+---
+
 ## Choose regular review or Express
 
 For normal checks, leave Express off. To try Express locally or on the private site, enable PDF creation and **EXPRESS MODE** on **Import email** before importing. Mailbox reads and samples always use regular checks.
@@ -41,8 +63,8 @@ For normal checks, leave Express off. To try Express locally or on the private s
 | What to check | Express behaviour |
 | --- | --- |
 | Invoices | One copy per clear invoice group. Put the invoice first, supporting pages next and email last. |
-| Eligible requests | Petty Cash, Employee Reimbursement and Cheque Request need a readable PDF. |
-| Request page order | All attached PDF pages and supported images appear in attachment order, followed by the email. Check the order yourself. The form may appear after a receipt. |
+| Eligible requests | Petty Cash, Employee Reimbursement and Cheque Request need a readable PDF or supported DOCX or XLSX. |
+| Request page order | All supported documents and images appear in attachment order, followed by the email. Check the order yourself. The form may appear after a receipt. |
 | Safety holds | A payroll match, a detected bank change or a damaged attachment can block generation. Only readable text can be screened. Check images yourself. |
 
 Select **Download PDF** to inspect the copy. Express skips OCR and all three financial checks. On the local or team site, use **Re-analyze** for normal review.
