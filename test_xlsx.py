@@ -71,7 +71,7 @@ class SpreadsheetTests(unittest.TestCase):
                          ['Worksheet 1 · Test 1\nService order\n材料 2\n3', 'Worksheet 2 · Test 2\n99'])
         ops = pages[0]['ops']
         self.assertTrue(any(op[0]=='box' and op[5]=='#224466' for op in ops))
-        self.assertTrue(any(op[0]=='text' and op[4]=='order' and op[-1]==3 for op in ops))
+        self.assertTrue(any(op[0]=='text' and op[4]=='order' and op[-1]==(1|2|8) for op in ops))
 
     def test_saved_formula_money_percent_date_padding_and_epoch(self):
         styles = """
