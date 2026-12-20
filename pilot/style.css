@@ -118,6 +118,9 @@ article{display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,auto) minm
 /* Keep access and archive controls usable during the first download. */
 .intakeColumn{display:flex;flex-direction:column;min-width:0}
 .intakeColumn #drop{flex:1}
+.conversionNote{margin-top:10px;padding:0;border:0}
+.conversionNote summary{color:#1956bf;cursor:pointer;font-size:14px;font-weight:600;padding:5px 0}
+.conversionNote p{color:var(--muted);font-size:14px;line-height:1.55;margin:4px 0 8px}
 #loading{margin-top:16px;color:var(--muted);font-size:13px}
 .loadLine{display:flex;align-items:center;gap:8px;min-height:22px}
 .loadLine strong{font-variant-numeric:tabular-nums;margin-left:auto;color:var(--blue)}

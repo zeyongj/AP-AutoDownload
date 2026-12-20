@@ -2,6 +2,14 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.17.0] - 2026-12-20
+
+### Formatted email and Office attachments / 复杂邮件排版及 Office 附件
+
+- [#49](https://github.com/zeyongj/AP-AutoDownload/issues/49) Preserve supported HTML styles, tables, lists, quoted replies and embedded CID images in PDFs. Remote content stays blocked. 在 PDF 内保留支持的 HTML 样式、表格、列表、引用回复和信内 CID 图片，不加载远程资源。
+- [#50](https://github.com/zeyongj/AP-AutoDownload/issues/50) Automatically convert supported Word DOCX and Excel XLSX attachments in regular and Express modes. Excel uses saved results only. Verify totals independently. 常规和极速模式均自动转换支持的 Word DOCX 和 Excel XLSX 附件。Excel 只显示已保存的公式结果，请独立验算总额。
+- Desktop, private team and external Scanner use the same layout rules. File imports require no Graph connection or Office installation. Review protected files, macros, missing formula results and unsupported objects. 本机、内网和外网 Scanner 共用排版规则。导入文件无需接入 Graph 或安装 Office。受保护的文件、宏、缺失公式结果和不支持的对象需复核。
+
 ## [0.16.0] - 2026-12-18
 
 ### Private team access and invoice processing / 内网人员管理及发票处理

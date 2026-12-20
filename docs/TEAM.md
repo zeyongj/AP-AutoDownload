@@ -47,6 +47,15 @@ For example, if Scanner A imports an email and Scanner B claims the resulting re
 
 Choose, drop or paste the exported EML or supported Unicode MSG. Save the original first when Outlook supplies only a link. MSG needs a text or HTML body and stored attachments. Keep the exact file for later review. Enable PDF creation and **EXPRESS MODE** before importing to make unverified copies. For a single eligible invoice PDF, supporting photos follow the invoice in attachment order, or a single attached conversation without further documents follows it. The covering email comes last. Express skips OCR and financial checks. Check unclear groupings, payment changes, damaged evidence and holds. For a pending standard import that has no filing, hold or assignment, reimport the same file with Express enabled to try once. Existing review tasks still require a Supervisor decision.
 
+<a id="conversion"></a>
+### Review converted evidence on the private site
+
+Import the complete EML or supported MSG. The team host converts formatted HTML, supported Word `.docx` and Excel `.xlsx` attachments with the shared renderer. Conversion runs automatically in regular and Express modes. No Office application or Graph permission is needed for these file imports.
+
+Compare the invoice and supporting pages with the source. Check table labels, embedded images and workbook totals. Excel displays the last saved formula results, which can be stale. The renderer never runs macros or retrieves remote email content.
+
+When protected files, missing results or unclear relationships prevent a complete copy, leave the task in the shared queue. Obtain a readable replacement and compare it with the prior evidence during review. Supervisor controls, centralized filing and the audit log still apply.
+
 ## Work together
 
 1. Use **Dashboard** for whole-workspace totals. While visible, the dashboard, review queue, Scanners and audit views check every five seconds. A slow import, open dialog, background tab or interrupted connection can delay updates. Check the status before deciding.
@@ -147,6 +156,15 @@ The app uses pseudonyms to link work, queue assignments and audit events. Changi
 ### 邮件导入与极速合并
 
 选择、拖入或粘贴已导出的 EML 或受支持的 Unicode MSG。若 Outlook 只传来链接，请先保存原信。MSG 须含文本或 HTML 正文及完整附件。请保留原始文件以备核对。导入前启用 PDF 生成并勾选 **EXPRESS MODE**，可直接生成未核验副本。一份符合条件的发票 PDF 在最前，随后按附件顺序放支持照片，或放一封不含其他单据的随附对话，最后附外层邮件。极速合并跳过 OCR 和财务核对。遇到归属不明、收款变更、受损文件及暂缓时请核实。若常规导入待复核且未出件、未暂缓、未分配，可开启极速合并后重新导入同一原件尝试一次。已有待办仍须主管办结。
+
+<a id="zh-conversion"></a>
+### 在内网复核转换后的凭据
+
+导入完整 EML 或支持的 MSG。内网主机使用共用排版程序转换复杂 HTML 正文、支持的 Word `.docx` 和 Excel `.xlsx` 附件。常规与极速模式都会自动转换。导入文件无需安装 Office 或取得 Graph 权限。
+
+对照原件检查发票及支持页，留意表头、信内图片和工作簿总额。Excel 仅显示上次保存的公式结果，可能已过时。程序不执行宏或加载远程邮件内容。
+
+遇到受保护文件、缺少公式结果或归属不明时，将任务留在共享队列。请先取得可读补件，再按原复核流程与先前凭据核对。主管权限、集中归档和操作审计继续生效。
 
 ### 多人复核
 

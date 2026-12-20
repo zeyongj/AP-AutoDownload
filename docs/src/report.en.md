@@ -32,6 +32,28 @@ Separate unverified Express copies from reviewed files. Reconcile liabilities by
 
 ---
 
+## Evaluate automatic document conversion
+
+A Scanner can drop an exported email into the existing workspace. Formatting and file conversion run automatically without a Microsoft 365 connection or a separate Office installation. The external pilot processes the message inside the browser. Its Supervisor dashboard continues to receive counts only.
+
+## Run three checks with fictional evidence
+
+1. **HTML correspondence.** Include a quoted reply, a table of amounts and an embedded image. Compare the PDF against the original, especially the row labels and currency. Remote images should stay blocked.
+2. **Word invoice.** Use a .docx with a table, a logo and an explicit page break. Check that the invoice precedes the email. A simple header and footer appear once each. Pagination can change.
+3. **Excel evidence.** Use a .xlsx with two visible sheets, a credit and a saved total. Compare the sheet order, sign and decimals. Independently calculate the total and compare it with the saved figure.
+
+> Formula results can be stale. Auto Download prints the values saved in the workbook. It never recalculates formulas, runs macros or refreshes linked data.
+
+## Measure the benefit and the exceptions
+
+Record the time from import to a complete, checked PDF. Count incomplete files and corrections separately. Compare with the current manual process on the same set of messages. Keep this acceptance log separately from the Supervisor totals.
+
+Include a workbook with a missing formula result as a negative test. Expect review and obtain a readable replacement. Legacy .doc and .xls files, encrypted attachments, macros and unsupported objects also need review.
+
+Keep approval and payment controls in place for both regular and Express output.
+
+---
+
 ## Choose a pilot
 
 | Operating model | Data location and control |
