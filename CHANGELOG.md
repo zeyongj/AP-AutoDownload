@@ -2,6 +2,13 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.17.1] - 2026-12-24
+
+### Review copies in the external Scanner / 外网 Scanner 核对副本
+
+- [#52](https://github.com/zeyongj/AP-AutoDownload/issues/52) Open **Review** to download a marked copy of an eligible invoice, estimate and attached email, including an optional PDF inside that email. If the subject and invoice numbers differ, check the original and any separate submission. 外网 Scanner 可在**复核**中下载带标记的核对副本，依次保留发票、估价单、随附邮件内的可选 PDF 和两封邮件。主题与发票票号不一致时，请核对原件及可能另发的发票。
+- Reopen an earlier unsupported record with the same original file. Even in Express, the review stays open. The download does not approve payment, create an archive entry or change dashboard counts. 旧版记录可用同一原件重新打开。即使已开启极速模式，核对副本也不会解除复核、批准付款、归档或更改仪表盘计数。
+
 ## [0.17.0] - 2026-12-20
 
 ### Formatted email and Office attachments / 复杂邮件排版及 Office 附件
