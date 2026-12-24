@@ -179,3 +179,96 @@ class ThreadInvoicePlan(unittest.TestCase):
         self.assertEqual(plan(mail, [], True)['reason'], 'missing')
         pages[0]['text'] += '\nPage 1 of 2'
         self.assertFalse(plan(mail, pages, True)['plans'])
+
+
+class ReviewCopyTests(unittest.TestCase):
+    """The review packet has no path into an archive job or payment release."""
+
+    @staticmethod
+    def make_mail(*, binary=True, reports=1, subject='FW: Invoice TR-501- Maintenance',
+                  body='Notes on site conditions', other=None):
+        nested = letter(body, subject='Earlier site correspondence')
+        for index in range(reports):
+            nested.add_attachment(b'%PDF-report\n%%EOF', maintype='application', subtype='pdf',
+                                  filename=f'report-{index}.pdf')
+        if other:
+            nested.add_attachment(other)
+        outer = letter('Attached are the maintenance records.', subject=subject)
+        if binary:
+            outer.add_attachment(nested.as_bytes(), maintype='application', subtype='octet-stream',
+                                 filename='conversation.EML')
+        else:
+            outer.add_attachment(nested)
+        for label in ('summary', 'billing'):
+            outer.add_attachment(b'%PDF-'+label.encode()+b'\n%%EOF', maintype='application',
+                                 subtype='pdf', filename=label+'.pdf')
+        return outer
+
+    @staticmethod
+    def read(message):
+        mail = parse_eml(message.as_bytes())
+        chapters = {'summary.pdf': ['ESTIMATE # E-301\nTotal $80.00', 'Site photo'],
+                    'billing.pdf': ['INVOICE # TR-502\nTotal $125.00', 'Work details', ''],
+                    'report-0.pdf': ['Field inspection', 'Supporting details']}
+        pages = []
+        for part in mail['attachments']:
+            for i,text in enumerate(chapters[part['file']], 1):
+                pages.append(dict(id=len(pages)+1,part=part['part'],file=part['file'],page=i,
+                                  text=text,image=False,sha=part['sha'],blank=not text))
+        return mail,pages
+
+    def test_reference_mismatch_only_offers_a_complete_copy(self):
+        for binary in (False, True):
+            mail,pages = self.read(self.make_mail(binary=binary))
+            self.assertEqual(mail['flags'],[])
+            self.assertTrue(mail['reviewPacket'])
+            self.assertTrue(mail['attachments'][-1]['nested'])
+            for express in (False, True):
+                result = plan(mail,pages,express)
+                self.assertEqual((result['status'],result['reason'],result['plans']),
+                                 ('review','referenceConflict',[]))
+                self.assertEqual(result['review'],dict(copyIds=[3,4,5,1,2,6,7],
+                                                        subjectNumber='TR-501',invoiceNumber='TR-502'))
+
+    def test_matching_subject_does_not_authorize_filing(self):
+        mail,pages = self.read(self.make_mail(subject='Invoice TR-502',reports=0))
+        for fast in (False,True):
+            result = plan(mail,pages,fast)
+            self.assertEqual(result['reason'],'packet')
+            self.assertEqual(result['review']['copyIds'],[3,4,5,1,2])
+            self.assertFalse(result['plans'])
+
+    def test_never_drops_or_reassigns_unaccounted_sources(self):
+        mail,pages = self.read(self.make_mail())
+        for altered in (pages[:-2], [dict(p,sha='changed') for p in pages],
+                        [dict(p,text='INVOICE TR-999') if p['id']==6 else p for p in pages],
+                        [dict(p,text='Not a quote') if p['id']==1 else p for p in pages]):
+            self.assertNotIn('review',plan(mail,altered,True))
+        for outer in (self.make_mail(reports=2),self.make_mail(other=letter())):
+            mail,pages = self.read(outer)
+            self.assertIn('unsupported',mail['flags'])
+            self.assertNotIn('review',plan(mail,pages,False))
+
+    def test_malformed_attached_binary_email_remains_blocked(self):
+        outer = self.make_mail()
+        part = next(outer.iter_attachments())
+        self.assertTrue(part.get_filename().endswith('.EML'))
+        part.set_payload(base64.b64encode(b'not a message').decode())
+        mail,pages = self.read(outer)
+        self.assertIn('unsupported',mail['flags'])
+        self.assertNotIn('review',plan(mail,pages,True))
+
+    def test_nested_screening_covers_report_and_correspondence(self):
+        for body in ('Updated bank details','Earlier site correspondence'):
+            mail,pages = self.read(self.make_mail(body=body))
+            if 'bank' not in body:
+                pages[-1]['text']='Updated bank details'
+            result = plan(mail,pages,True)
+            self.assertEqual(result['reason'],'bank')
+            self.assertNotIn('review',result)
+        policy = issue(['Sunpetal-Wren, Riley Clare'])['screen']
+        mail,pages = self.read(self.make_mail(body='Contact Riley Sunpetal-Wren'))
+        self.assertTrue(held(mail,pages,policy))
+        mail,pages = self.read(self.make_mail())
+        pages[-1]['text'] = 'Riley Sunpetal-Wren'
+        self.assertTrue(held(mail,pages,policy))

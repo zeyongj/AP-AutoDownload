@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.17.0][version-shield]][version-url]
+[![Version 0.17.1][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
@@ -42,7 +42,7 @@
 
 **[内网团队指南](docs/TEAM.md#zh) · [外网扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [外网主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [使用与交接说明](pilot/README.md#zh)**
 
-**[下载 v0.17.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.17.0/Auto-Download-v0.17.0.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
+**[下载 v0.17.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.17.1/Auto-Download-v0.17.1.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
 
 ![使用虚构样本的 Auto Download 仪表盘](docs/dashboard.zh-CN.png)
 
@@ -192,6 +192,8 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 
 **发票和邮件对话都是附件。** 请保留两个附件，直接拖入外层原始邮件一次。极速合并会按发票、随附邮件中的对话、外层邮件正文的顺序生成一份 PDF。[查看支持的格式和限制](pilot/README.md#zh-thread)。
 
+**同一封邮件附有发票、估价单和另一封邮件。** 在 **Email history（邮件历史）** 找到原记录，点 **Review（复核）**。旧版提示格式不支持的记录也可这样打开。如有提示，请选择当初导入的原始邮件文件。符合条件时点 **Download review copy（下载核对副本）**。即使开启极速模式，[核对副本](pilot/README.md#zh-review-copy)也不会解除复核。请核对主题和附件票号是否一致，检查发票是否已另发，切勿把估价金额加到应付额中。
+
 **紧凑排版。** 新版 Scanner PDF 带有书签，可搜索邮件正文。系统隐藏重复的跟踪链接，保留符合条件的静态发票页文字，其他页转为图像。页数按内容变化。在符合条件的旧极速记录点 **Compact PDF（紧凑版 PDF）** 并选择原来导入的同一文件，即可下载新版式。仅增加下载计数，归档原件和原页数不变。
 
 **已有待复核记录。** 请保留原浏览器配置、站点数据和 `.scanner` 文件。即使旧版已试过极速合并，也可打开开关后重新拖入完全相同的原邮件。若该条记录出现 **Express PDF（极速出件）**，也可直接点击，按提示选择原件。发票出件成功后更新原记录，待复核数相应减少。已有 PDF 时请从记录中直接下载。
@@ -215,7 +217,7 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 <a id="zh-demo"></a>
 ## 演示
 
-[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.17.0/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
+[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.17.1/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
 
 1. 运行 26 封样本，比较左侧复核数和仪表盘。累计邮件和 PDF 来自完整台账。本次待核仅统计当前会话。分类标签可重叠。
 2. 在 **PDF 文件库** 搜索 `000817`。两家不同供应商用了同一票号，一张欧元，一张加元。点开后用左右键或翻页按钮查看原件和最后的邮件正文。
@@ -387,14 +389,14 @@ Windows PowerShell：
 
 | 类别 | 文件 | 行数 | 不含空行 |
 | --- | ---: | ---: | ---: |
-| 程序（Python） | 22 | 8,612 | 7,881 |
-| 界面（HTML、CSS、JavaScript） | 41 | 8,885 | 8,615 |
+| 程序（Python） | 22 | 8,704 | 7,964 |
+| 界面（HTML、CSS、JavaScript） | 41 | 9,164 | 8,887 |
 | macOS 文字识别（Objective-C） | 1 | 21 | 21 |
 | 启动器（macOS、Windows） | 2 | 115 | 113 |
-| 自动测试（Python） | 29 | 5,496 | 4,898 |
+| 自动测试（Python） | 29 | 5,589 | 4,982 |
 | PDF、演示和样本生成（Python） | 7 | 1,019 | 899 |
-| 文档（Markdown） | 14 | 3,195 | 2,196 |
-| **程序合计** | **66** | **17,633** | **16,630** |
+| 文档（Markdown） | 14 | 3,233 | 2,221 |
+| **程序合计** | **66** | **18,004** | **16,985** |
 
 ---
 
@@ -515,8 +517,8 @@ Windows PowerShell：
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.17.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.17.0
+[version-shield]: https://img.shields.io/badge/version-0.17.1-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.17.1
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

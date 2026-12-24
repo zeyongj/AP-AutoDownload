@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.17.0][version-shield]][version-url]
+[![Version 0.17.1][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
@@ -42,7 +42,7 @@
 
 **[Private team guide](docs/TEAM.md) · [External Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [External Supervisor dashboard](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [Pilot guide](pilot/README.md)**
 
-**[Download v0.17.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.17.0/Auto-Download-v0.17.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
+**[Download v0.17.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.17.1/Auto-Download-v0.17.1.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
 
 ![Auto Download dashboard with synthetic data](docs/dashboard.png)
 
@@ -192,6 +192,8 @@ Assign one private file per scanner and keep **General** for your own imports. U
 
 **Invoice with an attached email.** Drop the original covering email once, with its invoice PDF and the attached email still inside. Express places the invoice first, the attached conversation next and the covering email last. [See supported formats and limits](pilot/README.md#thread).
 
+**Invoice, estimate and attached email.** In **Email history**, choose **Review** on the existing row, even if an older version marked the format unsupported. If prompted, select the exact original email. Choose **Download review copy** when available. The [review copy](pilot/README.md#review-copy) keeps the case open even in Express. Check any invoice number mismatch and look for a separate submission before filing. Exclude the estimate from the amount due.
+
 **Compact PDFs.** New Scanner PDFs include bookmarks and searchable email text. Scanner hides redundant tracking links, preserves text on eligible static invoice pages and renders other pages as images. Page counts vary with the contents. For an eligible older Express copy, choose **Compact PDF** and select the exact original. Only the download count increases. The archived PDF and its recorded page count stay unchanged.
 
 **Already in review?** Keep the same browser profile, site data and `.scanner` file. Turn on Express and drop the exact original again, even if you tried Express in an earlier version. You can also choose **Express PDF** on an eligible row and supply the original if prompted. A successful retry updates the existing invoice entry and removes it from the review count. If the PDF already exists, download it from history.
@@ -215,7 +217,7 @@ Standard review cannot release scans, conflicting or unclear pages, revisions, c
 <a id="en-demo"></a>
 ## Demo
 
-[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.17.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
+[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.17.1/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
 
 1. Select **Run 26 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
 2. In **PDF library**, search for `000817`. Different suppliers used the same number, one in EUR and one in CAD. Select either file and use the arrow keys or page controls to inspect the invoice and the email at the end.
@@ -387,14 +389,14 @@ Run `python docs/count_lines.py` in a Git checkout to count the current sources.
 
 | Kind | Files | Lines | Non-blank |
 | --- | ---: | ---: | ---: |
-| Program (Python) | 22 | 8,612 | 7,881 |
-| Interface (HTML, CSS, JavaScript) | 41 | 8,885 | 8,615 |
+| Program (Python) | 22 | 8,704 | 7,964 |
+| Interface (HTML, CSS, JavaScript) | 41 | 9,164 | 8,887 |
 | macOS text recognition (Objective-C) | 1 | 21 | 21 |
 | Launchers (macOS, Windows) | 2 | 115 | 113 |
-| Automatic tests (Python) | 29 | 5,496 | 4,898 |
+| Automatic tests (Python) | 29 | 5,589 | 4,982 |
 | PDF, demo and sample builders (Python) | 7 | 1,019 | 899 |
-| Documentation (Markdown) | 14 | 3,195 | 2,196 |
-| **Program total** | **66** | **17,633** | **16,630** |
+| Documentation (Markdown) | 14 | 3,233 | 2,221 |
+| **Program total** | **66** | **18,004** | **16,985** |
 
 ---
 
@@ -515,8 +517,8 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.17.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.17.0
+[version-shield]: https://img.shields.io/badge/version-0.17.1-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.17.1
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

@@ -93,6 +93,17 @@ A single image-only PDF page can qualify when its subject or file name clearly i
 
 New Express copies display **EXPRESS MODE** and use `EXPRESS_MODE_*.pdf` filenames. They remain unverified. Express skips OCR, field completion, receipt matching and amount checks. It cannot reliably detect names or payment instructions in images. Damaged or missing pages, unclear grouping, conflicting revisions, payroll holds and detected bank changes still block output. Keep the originals. Copies do not authorize posting or payment.
 
+<a id="review-copy"></a>
+## Compare an invoice, estimate and attached email
+
+Use this option in the external Scanner when one email contains one invoice PDF, one estimate or quote PDF and one attached email. The attached email may itself contain one PDF. Scanner checks messages attached as `message/rfc822` or as an `.eml` file labelled `application/octet-stream`.
+
+1. In **Email history**, open **Review** on the existing row. This works for older unsupported records too. If prompted, select the exact original covering email with all attachments. Do not import a new copy.
+2. Choose **Download review copy** if available. The PDF contains the full invoice, the estimate, the enclosed report if present, the attached conversation and finally the covering email. A warning on every page identifies the copy as unsuitable for payment.
+3. If the subject and invoice numbers differ, verify the reference with the sender. Check whether the invoice was also sent separately. Keep the estimate out of the payable total.
+
+Review stays open in both modes. Scanner neither files this copy nor counts it as a PDF or download on the dashboard. Protect the file in your downloads folder. If the button is unavailable, keep the originals and follow your review process. Bank or payroll holds, unreadable files and unsupported combinations can block the copy.
+
 <a id="review"></a>
 ## Standard import and review
 
@@ -140,7 +151,7 @@ The Scanner CSV includes local category totals and payroll holds. For workload r
 | PDF and page counts | New packages and output pages, including the email. One email may yield several PDFs. |
 | Express | A subset of PDF count. Successful Express invoice retries leave the review queue. Earlier reviews for expense requests stay open. |
 | Needs attention | Current reviews, retained prior reviews and processing errors. A fresh Express copy skips receipt checks and remains unverified, even when no review was opened. |
-| Downloads | Requests initiated, including repeated downloads and **Compact PDF** copies. The browser cannot confirm that the operator kept or opened the file. |
+| Downloads | Requests for filed PDFs, including repeat downloads and **Compact PDF** copies. **Download review copy** is excluded. The browser cannot confirm that the operator kept or opened the file. |
 | Categories and payroll holds | Only in the Scanner’s local CSV. Excluded from the Supervisor API and CSV. |
 
 ## What crosses the network
@@ -200,7 +211,7 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 
 各席位上报 12 个整数，涵盖去重邮件、处理结果、未结复核、重复跳过、PDF、页数、极速副本和下载请求。新增席位时发送新席位号、校验哈希与加密授权。管理者变更权限时仅提交席位号、访问状态及权限版本。受管席位用派生令牌请求自己的加密授权。凭证原件、邮件、姓名、附件、PDF、金额、发票编号、文档摘要、薪资标记及分类留在本机。扫描员本地 CSV 含额外的分类及薪资暂缓计数，对外汇报请用主管端 CSV。服务记录最后一次统计变化时间，托管平台可见网络地址、请求时间等常规连接信息。小样本统计也须保密。
 
-重复上报不会累加，累计数回退会被拒绝。若有冲突，请回到原浏览器配置。撤销、关闭旧版共享或清理本机数据均不会删除已共享的快照。清理网站数据可能永久丢失本机加密档案。更换电脑或开始新一轮统计前，请联系负责人留存原汇总并安排切换。
+核对副本不计入 PDF 数、页数或下载请求。重复上报不会累加，累计数回退会被拒绝。若有冲突，请回到原浏览器配置。撤销、关闭旧版共享或清理本机数据均不会删除已共享的快照。清理网站数据可能永久丢失本机加密档案。更换电脑或开始新一轮统计前，请联系负责人留存原汇总并安排切换。
 
 ### 本机 OCR 和工作流程
 
@@ -260,6 +271,17 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 纯图片 PDF 只有一页且主题或文件名明确标示为发票时，也可能直接出件。极速模式无法拆分多页扫描件。
 
 新极速副本标示 **EXPRESS MODE**，文件名为 `EXPRESS_MODE_*.pdf`，仍属未核验副本。极速模式跳过 OCR、字段完整性检查、收据匹配及金额核算。图片中的姓名和付款指示可能漏检。页面损坏或缺失、归属不明、同号修订内容冲突、薪资暂缓或检测到收款资料变更时仍会暂停出件。请保留原件。副本不能用作入账或付款批准。
+
+<a id="zh-review-copy"></a>
+### 核对发票、估价单和随附邮件
+
+外网 Scanner 可核对同一封原信中的一份发票 PDF、一份估价或报价 PDF 和一封随附邮件。随附邮件内还可包含一份 PDF。支持 `message/rfc822` 邮件及标为 `application/octet-stream` 的 `.eml` 文件。
+
+1. 在 **Email history（邮件历史）** 的原记录旁点 **Review（复核）**。旧版提示不支持的记录也可打开。若有提示，选择当初导入的外层原信，保留全部附件，无需重新导入。
+2. 符合条件时点 **Download review copy（下载核对副本）**。PDF 依次包含完整发票、估价单、随附邮件中的报告（如有）、随附邮件对话及外层邮件正文。每页均标明不得用于付款。
+3. 若主题与发票票号不同，请向发件人核实，并确认同一发票是否已另发。估价单金额不能计入应付总额。
+
+常规和极速模式都会保留待复核状态。核对副本不归档，不增加仪表盘的 PDF 或下载计数。请妥善保管下载文件。薪资暂缓、收款变更警告、文件无法读取或附件组合不受支持时可能没有下载按钮，请保留原件并按公司流程复核。
 
 <a id="zh-review"></a>
 ### 常规导入、复核与下载

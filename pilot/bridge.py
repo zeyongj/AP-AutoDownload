@@ -13,7 +13,7 @@ from itertools import islice
 import json
 import re
 
-from analyze import (CODE, HISTORY, INV, MARK, NUM_DATE, STMT, SUPPORT, UNKNOWN,
+from analyze import (CODE, HISTORY, INV, MARK, NUM_DATE, QUOTE, STMT, SUPPORT, UNKNOWN,
                      analyze, bank_alert, clean, get_money, page_info)
 from claims import TYPES, analyze_claim
 if __package__:
@@ -162,6 +162,33 @@ def rich_message(html_part, headers, pictures):
     return dict(rich_layout.letter_layout(blocks,headers), bodyText=text)
 
 
+def _pdf_part(part):
+    mime = part.get_content_type()
+    return (mime == 'application/pdf' or (mime == 'application/octet-stream'
+            and (part.get_filename() or '').lower().endswith('.pdf')))
+
+
+def _binary_eml(part):
+    return (part.get_content_type() == 'application/octet-stream'
+            and (part.get_filename() or '').lower().endswith('.eml'))
+
+
+def _attached_letter(part):
+    if _binary_eml(part):
+        data = part.get_payload(decode=True)
+        if not data or len(data) > MAX_MAIL or part.defects:
+            return None
+        nested = BytesParser(policy=policy.default).parsebytes(data)
+        if nested.defects or not nested.get('From') or not (nested.get('Subject') or nested.get('Date')):
+            return None
+        return nested
+    # Never guess at encoded message/rfc822 payloads.
+    if (part.is_multipart() and len(part.get_payload()) == 1
+            and part.get('Content-Transfer-Encoding', '7bit').lower() in ('7bit', '8bit', 'binary')):
+        return part.get_payload(0)
+    return None
+
+
 def _parse(raw):
     if not raw or len(raw) > MAX_MAIL:
         raise ValueError('invalid')
@@ -182,23 +209,26 @@ def _parse(raw):
     parts = [(part, 'body', refs) for part in islice(_parts(msg, bodies, flags), MAX_PARTS + 1)]
     if len(parts) > MAX_PARTS:
         raise ValueError('invalid')
-    wrappers = [part for part, _, _ in parts if part.get_content_type() == 'message/rfc822']
+    # Some mail exporters put the attached RFC 822 bytes in a generic
+    # binary part. Only expand that form inside a review-only two-PDF packet.
+    two_pdfs = sum(_pdf_part(p) for p, _, _ in parts) == 2
+    wrappers = [p for p, _, _ in parts if p.get_content_type() == 'message/rfc822'
+                or (two_pdfs and _binary_eml(p))]
+    packet = two_pdfs and len(wrappers) == 1
     if len(wrappers) > 1:
         flags.add('unsupported')
     elif wrappers:
-        wrapper = wrappers[0]
-        # RFC 822 messages have a single parsed payload. Never guess at encoded
-        # blobs or silently skip an additional attachment inside the thread.
-        if (not wrapper.is_multipart() or len(wrapper.get_payload()) != 1
-                or wrapper.get('Content-Transfer-Encoding', '7bit').lower() not in ('7bit', '8bit', 'binary')):
+        nested = _attached_letter(wrappers[0])
+        if nested is None:
             flags.add('unsupported')
         else:
-            nested = wrapper.get_payload(0)
             thread, bodies, refs = _letter(nested, flags)
             header_size = sum(len(v) for m in (mail, thread) for v in m['headers'].values())
             if not thread['body'] or len(mail['body']) + len(thread['body']) > 180_000 or header_size > 20_000:
                 flags.add('invalid')
             mail['thread'] = thread
+            if packet:
+                mail['reviewPacket'] = True
             rich_parts['thread'] = (thread,bodies[1])
             nested_parts = islice(_parts(nested, bodies, flags), MAX_PARTS + 1 - len(parts))
             parts.extend((part, 'thread', refs) for part in nested_parts)
@@ -208,6 +238,7 @@ def _parse(raw):
     attachments, names, seen = [], [], set()
     converted_pages = converted_size = 0
     embedded = set()
+    has_nested_pdf = False
     for n, (part, scope, refs) in enumerate(parts, 1):
         name = _plain(part.get_filename())[:160] or f'part-{n}'
         if name.casefold() in seen:
@@ -215,11 +246,15 @@ def _parse(raw):
         names.append(name)
         seen.add(name.casefold())
         mime = part.get_content_type()
-        if mime == 'message/rfc822':
+        if mime == 'message/rfc822' or (packet and _binary_eml(part)):
             if scope == 'thread':
                 flags.add('unsupported')
             continue
-        if scope == 'thread' and not mime.startswith('image/'):
+        nested_pdf = packet and scope == 'thread' and _pdf_part(part)
+        if nested_pdf and has_nested_pdf:
+            flags.add('unsupported')
+            continue
+        if scope == 'thread' and not (mime.startswith('image/') or nested_pdf):
             flags.add('unsupported')
             continue
         if mime.startswith('audio/'):
@@ -264,6 +299,11 @@ def _parse(raw):
         item = dict(part=n, file=name, type=media, inline=inline,
                     base64=base64.b64encode(data).decode('ascii'),
                     sha=hashlib.sha256(data).hexdigest())
+        if nested_pdf:
+            if media != 'pdf' or conversion:
+                flags.add('unsupported')
+                continue
+            item['nested'] = has_nested_pdf = True
         if conversion:
             item.update(office=conversion,convertedPages=len(conversion['pages']))
         cid = str(part.get('Content-ID', '')).strip()
@@ -275,7 +315,7 @@ def _parse(raw):
                 flags.add('invalid')
             embedded.add((scope, cid.lower()))
             item.update(embedded=scope, cid=cid, alt=refs[cid.lower()] or '')
-        elif scope == 'thread':
+        elif scope == 'thread' and not nested_pdf:
             flags.add('unsupported')
             continue
         attachments.append(item)
@@ -583,6 +623,52 @@ def _photo_invoice(mail, pages):
     return result
 
 
+def _correspondence_review(mail, pages):
+    """Order whole PDFs for an unposted copy, never for an invoice job.
+
+    The first page identifies each outer file. Supporting report and photo
+    pages need not repeat a document number. Never infer an allocation from
+    an amount or use a thread to approve a second invoice.
+    """
+    blocked = _result([], 'unsupported')
+    if 'thread' not in mail or mail['flags'] or any(p.get('image') or p.get('office') for p in pages):
+        return blocked
+    docs = [a for a in mail['attachments'] if a['type'] == 'pdf']
+    if (len(docs) not in (2, 3) or sum(not a.get('nested') for a in docs) != 2
+            or any(a.get('convertedPages') for a in docs)
+            or any(a['type'] == 'image' and not a.get('embedded') for a in mail['attachments'])):
+        return blocked
+    outer = {}
+    report = []
+    for doc in docs:
+        group = [p for p in pages if p['part'] == doc['part']]
+        if not group:
+            return blocked
+        if doc.get('nested'):
+            report = group
+            continue
+        head = page_info(group[0])
+        if head['kind'] not in (INV, QUOTE) or head['kind'] in outer:
+            return blocked
+        outer[head['kind']] = (head, group)
+    invoice, invoice_pages = outer[INV]
+    _, estimate_pages = outer[QUOTE]
+    number = invoice['number']
+    if not number:
+        return blocked
+    for p in estimate_pages + report + invoice_pages[1:]:
+        info = page_info(p)
+        if info['kind'] == INV and (p not in invoice_pages or info['number'] != number):
+            return blocked
+    refs = {n.rstrip('-.') for n in _invoice_refs(mail['headers']['Subject']).values()}
+    subject = next(iter(refs)) if len(refs) == 1 else ''
+    mismatch = bool(subject and subject.casefold() != number.casefold())
+    reason = 'referenceConflict' if mismatch else 'packet'
+    ordered = [p['id'] for p in invoice_pages + estimate_pages + report]
+    return dict(_result([INV, QUOTE], reason), review=dict(
+        copyIds=ordered, invoiceNumber=number, subjectNumber=subject))
+
+
 def _thread_invoice(mail, pages, express):
     """Bind one correspondence attachment to one unambiguous invoice PDF."""
     parts = [a['part'] for a in mail['attachments'] if a['type'] == 'pdf']
@@ -635,6 +721,12 @@ def plan(mail, pages, express=False):
     for reason in ('bank', 'office', 'layout', 'invalid', 'unsupported'):
         if reason in flags:
             return _result(labels, reason)
+    # A review copy is neither an Express retry nor a manual override.
+    # The worker still applies payroll screening before exposing the offer.
+    if mail.get('reviewPacket'):
+        if kind:
+            return _result(labels, 'unsupported')
+        return _correspondence_review(mail, pages)
     if 'printedBody' in mail:
         if body_conflict(headers['Subject'], body, mail['printedBody'], pages):
             return _result(labels or [UNKNOWN], 'conflict')

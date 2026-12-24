@@ -44,7 +44,7 @@ export async function makeEngine(runtime, resources, sources, screen){
     // Express still reads native text for bank and payroll warnings.
     const photos=express && !mail.thread && !mail.kind &&
       parts.some(a=>a.type==='image'&&!a.inline) && parts.filter(a=>a.type==='pdf').length===1;
-    const packet=await inspect(parts,false,readScan,Boolean(express && mail.thread),photos);
+    const packet=await inspect(parts,false,readScan,Boolean(mail.thread && (express||mail.reviewPacket)),photos);
     try{
       // Drawing commands and inline graphics stay in this renderer. Only
       // the screening text needs to make the round trip to the AP planner.
@@ -67,9 +67,13 @@ export async function makeEngine(runtime, resources, sources, screen){
       // result. Never persist a plan, email body or preview in the history row.
       const proposal=record.review;
       delete record.review;
-      if(proposal)record.missing=proposal.missing;
+      if(proposal?.missing)record.missing=proposal.missing;
       if(review){
-        const accepted=await review({record,proposal,mail,pages:packet.pages,preview:packet.preview});
+        // A review copy is transient. Its builder expires with this preview,
+        // and is never put on an archive plan or a saved history record.
+        const buildCopy=mail.reviewPacket===true && mail.thread && Array.isArray(proposal?.copyIds)
+          ? ()=>packet.build(proposal.copyIds,mail,'review-copy','INVOICE') : null;
+        const accepted=await review({record,proposal,mail,pages:packet.pages,preview:packet.preview,buildCopy});
         if(!accepted)return null;
       }else await prepare(record);
       const outputs=[];

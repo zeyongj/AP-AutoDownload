@@ -166,12 +166,15 @@ function bookmarks(pdf,sections) {
   pdf.catalog.set(PDFName.of('Outlines'),root)
 }
 
-export async function appendLetters(pdf,mail,mode,label,artwork,bitmap,photoStart,writer) {
+export async function appendLetters(pdf,mail,mode,label,artwork,bitmap,photoStart,writer,reviewStarts) {
   const font=writer?.font||await letterFont(pdf),express=mode==='express'
   const docs=[]
   if (mail.thread) docs.push(['Attached email thread',mail.thread,artwork.thread])
   docs.push([mail.thread?'Covering email':'Source email',mail,artwork?.body])
-  const entries=[[label==='INVOICE'?'Invoice':'Source documents',0]]
+  const review=mode==='review-copy'
+  const entries=review ? reviewStarts.map((start,i)=>[
+    ['Invoice','Estimate','Attachment from email thread'][i],start
+  ]) : [[label==='INVOICE'?'Invoice':'Source documents',0]]
   const emailStart=pdf.getPageCount()
   if (photoStart) entries.push(['Supporting photos',photoStart])
   for (const [title,letter,art] of docs) {
@@ -212,9 +215,17 @@ export async function appendLetters(pdf,mail,mode,label,artwork,bitmap,photoStar
     }
   }
   const count=pdf.getPageCount()
-  for (let i=emailStart;i<count;i++) {
+  // The renderer reserved 24 points below every source page for this
+  // warning. Letters have a free right header, including rich HTML pages.
+  for (let i=review?0:emailStart;i<count;i++) {
+    const page=pdf.getPage(i),source=i<emailStart
+    if (review) {
+      const stamp='REVIEW COPY / NOT FOR PAYMENT'
+      const x=source?16:page.getWidth()-42-font.width(stamp,9,true)
+      font.draw(page,stamp,x,source?8:page.getHeight()-35,9,copper,true)
+    }
     const s=(i+1)+'   /   '+count
-    font.draw(pdf.getPage(i),s,right-font.width(s,9,true),24,9,muted,true)
+    font.draw(page,s,(source?page.getWidth()-16:right)-font.width(s,9,true),source?8:24,9,muted,true)
   }
   font.finish()
   bookmarks(pdf,entries)

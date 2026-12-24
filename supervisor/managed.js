@@ -41,7 +41,7 @@ export function teamCsv({seats, counts, updatedAt, checkedAt, legacy}) {
       ...fields.map(f => row.counts?.[f] ?? '')].join(',');
   }
   return [
-    'Auto Download v0.17.0,Supervisor',
+    'Auto Download v0.17.1,Supervisor',
     'Last successful check UTC,' + new Date(checkedAt).toISOString(),
     ['Workspace','Access','Last update UTC',...fields].join(','),
     ...seats.map(row => line(seatName(row.id), row.enabled ? 'Enabled' : 'Revoked', row)),
