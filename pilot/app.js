@@ -28,7 +28,9 @@ const messages={
   office:['Word or Excel could not be converted completely. Check for protected files, missing formula results or unsupported content.','Word 或 Excel 未能完整转换，请检查文件保护、缺失的公式结果或不支持的内容。'],
   layout:['The HTML email could not be printed completely. Check the original before filing.','HTML 邮件未能完整排版，请核对原信后再归档。'],
   conflict:['Financial details conflict across the subject, email versions or attachments. Check the original.','邮件主题、正文版本或附件中的财务信息不一致，请核对原信。'],
-  unsupported:['Unsupported attachment. Use the local review workspace.','存在不支持的附件，请用本机版复核。'],
+  referenceConflict:['The subject and the attached invoice have different invoice numbers. Open Review to compare them.','邮件主题与发票附件中的票号不一致。请点击「复核」进行比对。'],
+  packet:['Check the invoice, estimate and attached email together. Open Review for a copy.','请一并核对发票、估价单及附带邮件。点击「复核」可下载核对副本。'],
+  unsupported:['Unsupported attachment. Open Review with the original email to check for newly supported documents.','存在不支持的附件。请打开「复核」并选择原邮件，检查新版能否读取。'],
   missing:['Incomplete evidence or no PDF.','缺少凭证或没有 PDF 附件。'],
   bank:['Payment detail change detected. Refer to a supervisor.','检测到收款资料变更，请联系主管。'],
   payroll:['Payroll hold. Refer to a supervisor.','薪资暂缓。请联系主管。'],
@@ -69,7 +71,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
   const rows=vault.rows;
   let busy=false,express=false,useOCR=false,filter='all',limit=25,query='',status='',warning=false;
   let removeDrop;
-  const desk=reviewDesk({vault,loader,access,text:t,messages,lock:setBusy,done:(row,result)=>{
+  const desk=reviewDesk({vault,loader,access,text:t,messages,saveAs,lock:setBusy,done:(row,result)=>{
     if(result==='ready'){
       filter='all';query='';limit=Math.max(25,rows.findIndex(m=>m.id===row.id)+1);
       $('filter').value=filter;$('search').value=query;

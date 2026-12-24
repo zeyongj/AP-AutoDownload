@@ -30,7 +30,7 @@ export function stats(rows){
 
 export function csv(rows){
   const snapshot=stats(rows);
-  const result=['Auto Download v0.17.0,Single browser pilot','Export UTC,'+new Date().toISOString(),
+  const result=['Auto Download v0.17.1,Single browser pilot','Export UTC,'+new Date().toISOString(),
                 'Metric,Count',...Object.entries(snapshot).map(([k,v])=>k+','+v)];
   // Fixed labels only. Never include any value copied from a message.
   for(const k of ['PETTY_CASH','EMPLOYEE_REIMBURSEMENT','CHEQUE_REQUEST','INVOICE','STATEMENT','INQUIRY']){
@@ -158,7 +158,25 @@ export async function revisit(file,original,vault,process,show){
   if(current()!==original)return 'stale';
   let accepted=false;
   const result=await process(bytes,false,()=>{},undefined,async context=>{
-    const {record,proposal}=context;
+    const {record,proposal,buildCopy,...source}=context;
+    // An older Scanner could only record "unsupported" for this structure.
+    // Recheck every page and both hold states before exposing any local copy.
+    const packetReason=r=>r==='packet'||r==='referenceConflict';
+    const ids=proposal?.copyIds;
+    const canCopy=()=>current()===original&&original.status==='review'&&!original.priorReview&&
+      !original.files.length&&(original.reason==='unsupported'||packetReason(original.reason))&&
+      record.status==='review'&&packetReason(record.reason)&&record.plans.length===0&&
+      source.mail.reviewPacket===true&&source.mail.thread&&typeof buildCopy==='function'&&
+      Array.isArray(ids)&&ids.length>0&&ids.length===source.pages.length&&
+      new Set(ids).size===ids.length&&source.pages.every((p,i)=>p.id===i+1&&ids.includes(p.id));
+    const copy=canCopy()?{
+      ids:[...ids],invoiceNumber:proposal.invoiceNumber,subjectNumber:proposal.subjectNumber,
+      async render(){
+        if(!canCopy())return null;
+        const result=await buildCopy();
+        return canCopy()?result:null;
+      }
+    }:null;
     const plan=proposal?.candidate;
     const eligible=original.status==='review'&&original.reason==='invoice'&&!original.files.length&&
       !original.priorReview&&record.status==='review'&&record.reason==='invoice'&&
@@ -169,8 +187,10 @@ export async function revisit(file,original,vault,process,show){
       decision={status:'ready',reason:'',plans:[{...plan,manual:true}]};
       checkEvidence(vault.rows,decision);
     }
-    const confirmed=await show({...context,offer:decision?.status==='ready'?proposal:null,
-      reason:decision?.reason||(original.reason==='invoice'?record.reason:original.reason)||original.reason});
+    const freshReason=original.reason==='invoice'||copy||packetReason(original.reason)||
+      (original.reason==='unsupported'&&['bank','payroll','missing','invalid'].includes(record.reason));
+    const confirmed=await show({...source,copy,offer:decision?.status==='ready'?proposal:null,
+      reason:decision?.reason||(freshReason?record.reason:original.reason)||original.reason});
     if(confirmed!==true||decision?.status!=='ready'||current()!==original)return false;
     accepted=true;
     Object.assign(record,decision);

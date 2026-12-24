@@ -76,3 +76,37 @@ test('The photo bookmark points to the first photo and only the email gets a let
   assert.equal(await text(4),'')
   assert.match(await text(5),/Complete\..*5\s*\/\s*5/)
 })
+
+test('Review copies mark every source and letter, and bookmark each evidence group',async t=>{
+  const {richWriter}=await import('./rich-pages.js')
+  const pdf=await PDFDocument.create()
+  // Blank pages are evidence too. The renderer puts a 24pt margin below each.
+  for(const width of [612,280,792,612])pdf.addPage([width,816])
+  const mail=letter('Cover','Check the number before filing.')
+  mail.thread=letter('History','An earlier message.')
+  mail.thread.rich={pages:['Earlier reply','Last reply'].map(body=>({
+    width:612,height:792,ops:[['text',45,102,180,body,11,'#142F3F',0]]
+  }))}
+  await appendLetters(pdf,mail,'review-copy','INVOICE',{body:[],thread:[]},null,
+    undefined,await richWriter(pdf),[0,2,3])
+  const task=getDocument({data:await pdf.save(),verbosity:0})
+  t.after(()=>task.destroy())
+  const doc=await task.promise
+  assert.equal(doc.numPages,7)
+  const outline=await doc.getOutline()
+  assert.deepEqual(await Promise.all(outline.map(async s=>[s.title,await doc.getPageIndex(s.dest[0])])),
+    [['Invoice',0],['Estimate',2],['Attachment from email thread',3],['Attached email thread',4],['Covering email',6]])
+  for(let n=1;n<=doc.numPages;n++){
+    const page=await doc.getPage(n)
+    const {items}=await page.getTextContent()
+    const stamp=items.find(item=>item.str==='REVIEW COPY / NOT FOR PAYMENT')
+    assert.ok(stamp)
+    assert.equal(stamp.transform[5],n<=4?8:757)
+    assert.ok(stamp.transform[4]>0 && stamp.transform[4]+stamp.width<page.view[2])
+    const text=items.map(item=>item.str).join('')
+    assert.doesNotMatch(text,/EXPRESS MODE/)
+    assert.match(text,new RegExp(n+'\\s*/\\s*7'))
+    if(n>4) assert.ok(text.includes(['Earlier reply','Last reply','Check the number'][n-5]))
+    assert.deepEqual(await page.getAnnotations(),[])
+  }
+})

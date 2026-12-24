@@ -204,14 +204,54 @@ async function extract(page) {
   return text.trim()
 }
 
+// A held packet can be read as one complete evidence copy. The planner
+// identifies the invoice and estimate. Match its order against actual PDF
+// page counts, rather than inferring a document boundary from extracted text.
+function reviewStarts(ids, lookup, mail, artwork) {
+  check(mail.reviewPacket === true && mail.thread && artwork && !mail.flags.length &&
+    ids.length === lookup.size, 'INCOMPLETE')
+  const docs = new Map()
+  for (const a of mail.attachments) {
+    if (a.type === 'pdf') {
+      check(!docs.has(a.part) && !a.convertedPages, 'INCOMPLETE')
+      docs.set(a.part, a)
+    } else {
+      // Reject unreferenced inline pictures even when normal filing would
+      // skip a small logo. Each picture must be placed with its own letter.
+      const letter = a.embedded === 'body' ? mail : a.embedded === 'thread' && mail.thread
+      check(a.type === 'image' && a.inline && a.cid && letter &&
+        (letter.rich ? a.inLetter && letter.rich.cids.includes(a.cid.toLowerCase())
+          : artwork[a.embedded].some(item => item.cid === a.cid)), 'INCOMPLETE')
+    }
+  }
+  check(docs.size === 2 || docs.size === 3, 'INCOMPLETE')
+  const starts = []
+  for (let pos = 0; pos < ids.length;) {
+    const { source } = lookup.get(ids[pos])
+    const doc = docs.get(source.part)
+    check(doc && source.pdf && source.sha === doc.sha && !!doc.nested === (starts.length === 2), 'INCOMPLETE')
+    docs.delete(source.part)
+    starts.push(pos)
+    for (let page = 1; page <= source.pdf.numPages; page++) {
+      const next = lookup.get(ids[pos++])
+      check(next?.source === source && next.index === page, 'INCOMPLETE')
+    }
+  }
+  check(!docs.size, 'INCOMPLETE')
+  return starts
+}
+
 async function assemble(ids, lookup, mail, mode, label, artwork) {
-  check(['express', 'invoice', 'reviewed'].includes(mode), 'INCOMPLETE')
+  const review = mode === 'review-copy'
+  check(review ? label === 'INVOICE' : !mail.reviewPacket &&
+    ['express', 'invoice', 'reviewed'].includes(mode), 'INCOMPLETE')
   check(Array.isArray(ids) && ids.length && new Set(ids).size === ids.length &&
     ids.every(id => lookup.has(id)), 'INCOMPLETE')
   // Each invoice has its own page group. Claims still require every page,
   // in original order for Express. The label comes from the screened planner.
   const splitInvoice = mode === 'invoice' || (mode === 'express' && label === 'INVOICE')
-  if (mail.thread) check(artwork && mode === 'express' && splitInvoice, 'INCOMPLETE')
+  const starts = review ? reviewStarts(ids, lookup, mail, artwork) : undefined
+  if (mail.thread && !review) check(artwork && mode === 'express' && splitInvoice, 'INCOMPLETE')
   if (!splitInvoice) {
     check(ids.length === lookup.size, 'INCOMPLETE')
     if (mode === 'express') check(ids.every((id, i) => id === i + 1), 'INCOMPLETE')
@@ -232,7 +272,7 @@ async function assemble(ids, lookup, mail, mode, label, artwork) {
   }
   const pdf = await PDFDocument.create()
   pdf.setCreator('Auto Download')
-  pdf.setTitle(mode === 'express' ? 'EXPRESS MODE' : 'Auto Download')
+  pdf.setTitle(review ? 'Review copy / Not for payment' : mode === 'express' ? 'EXPRESS MODE' : 'Auto Download')
   let total = 0
   async function append(canvas) {
     const { width, height } = canvas
@@ -242,10 +282,12 @@ async function assemble(ids, lookup, mail, mode, label, artwork) {
       check(blob?.size && (total += blob.size) <= MAX_BYTES)
       const image = await pdf.embedJpg(await blob.arrayBuffer())
       const scale = Math.min(612 / Math.min(width, height), 792 / Math.max(width, height))
-      const footer = mode === 'express' ? 20 : 0
-      const page = pdf.addPage([width * scale, height * scale + footer])
-      page.drawImage(image, { width: width * scale, height: height * scale, x: 0, y: footer })
-      if (footer) page.drawText('EXPRESS MODE', {
+      // Reserve a new strip below the source, even on a narrow receipt.
+      const footer = review ? 24 : mode === 'express' ? 20 : 0
+      const paper = review ? Math.max(280, width * scale) : width * scale
+      const page = pdf.addPage([paper, height * scale + footer])
+      page.drawImage(image, { width: width * scale, height: height * scale, x: (paper - width * scale) / 2, y: footer })
+      if (mode === 'express') page.drawText('EXPRESS MODE', {
         x: 5, y: 7, size: Math.min(9, width * scale / 16), color: rgb(0.6, 0.2, 0.03)
       })
     } finally {
@@ -255,7 +297,7 @@ async function assemble(ids, lookup, mail, mode, label, artwork) {
   const writer = await richWriter(pdf,decodePicture)
   for (const id of ids) {
     const { source, index, blank } = lookup.get(id)
-    if (mail.thread && blank) continue
+    if (mail.thread && blank && !review) continue
     if (source.office) {
       await writer.append(source.office,index-1,mode==='express')
       continue
@@ -263,12 +305,13 @@ async function assemble(ids, lookup, mail, mode, label, artwork) {
     // Render first even on a native-text path so a decode failure still
     // prevents filing. The original message stays off the network.
     await drawSource(source, index, async canvas => {
-      if (source.pdf && await appendSourcePage(pdf, source, index, mode === 'express')) return
+      if (!review && source.pdf && await appendSourcePage(pdf, source, index, mode === 'express')) return
       await append(canvas)
     })
   }
   check(pdf.getPageCount() > 0, 'INCOMPLETE')
-  await appendLetters(pdf, mail, mode, label, artwork, bitmap, photoStart, writer)
+  await appendLetters(pdf, mail, mode, label, artwork, bitmap, photoStart, writer, starts)
+  if (review) check(pdf.getPageCount() <= MAX_PAGES)
   const bytes = await pdf.save()
   check(bytes.length <= MAX_BYTES)
   return { bytes, pages: pdf.getPageCount() }
@@ -345,7 +388,7 @@ export async function inspect(attachments, express = false, recognize = null, th
       seen.add(part)
       check(bytes instanceof Uint8Array && bytes.length > 0, 'INCOMPLETE')
       check((inputSize += bytes.length) <= 32 * 1024 ** 2)
-      const source = {}
+      const source = { part, sha }
       if (inLetter && inline && type==='image') continue
       if (office) {
         check(type==='pdf' && office.pages?.length && office.pages.length<=MAX_PAGES,'INCOMPLETE')

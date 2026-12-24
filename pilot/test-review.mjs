@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {csv,ingest,revisit,stats} from './ledger.js';
+import {makeEngine} from './engine.js';
 
 // Preserve row identity until the simulated commit, just like the browser vault.
 function vault(){
@@ -243,4 +244,134 @@ test('Outlook MSG originals can reopen review by exact bytes and a new export ca
   assert.equal(await revisit(mail(21,'renamed.MSG'),row,db,processMail(),confirm),'ready');
   assert.equal(stats(db.rows).unique_emails,1);
   assert.equal(db.pdfs.length,1);
+});
+
+// A packet copy lives only while reviewing a freshly screened original. Its
+// renderer never participates in the normal archive / manual approval flow.
+function packetProcess({reason='referenceConflict',ids=[3,1,2],buildCopy=assert.fail}={}){
+  return async(bytes,express,prepare,onProgress,review)=>{
+    assert.equal(express,false);
+    const context={
+      mail:{reviewPacket:true,thread:{body:'Attached correspondence'}},
+      record:{status:'review',reason,plans:[]},pages:[1,2,3].map(id=>({id})),
+      proposal:{copyIds:ids,subjectNumber:'TEST-100',invoiceNumber:'TEST-200'},
+      buildCopy
+    };
+    assert.equal(await review(context),false);
+    return null;
+  };
+}
+
+test('A local review copy leaves history and totals unchanged, including older unsupported originals',async()=>{
+  for(const reason of ['unsupported','referenceConflict','packet']){
+    const db=vault(),args=await pending(db,1,reason),rows=structuredClone(db.rows);
+    const bytes=Uint8Array.of(42);
+    const process=packetProcess({buildCopy:async()=>({bytes,pages:5})});
+    assert.equal(await revisit(...args,process,async context=>{
+      assert.equal(context.offer,null);
+      assert.equal(context.reason,'referenceConflict');
+      assert.deepEqual(context.copy.ids,[3,1,2]);
+      assert.equal(context.copy.invoiceNumber,'TEST-200');
+      assert.equal(context.copy.subjectNumber,'TEST-100');
+      assert.deepEqual(await context.copy.render(),{bytes,pages:5});
+      return true; // Even a buggy dialog cannot file the packet.
+    }),'cancel');
+    assert.deepEqual(db.rows,rows);
+    assert.equal(db.pdfs.length,0);
+    assert.deepEqual(stats(db.rows),stats(rows));
+    assert.doesNotMatch(csv(db.rows),/TEST-200|TEST-100|Attached correspondence/);
+  }
+});
+
+test('Packet copy refuses changed originals, hard holds, prior filings and incomplete page sets',async()=>{
+  const reject=context=>{
+    assert.equal(context.offer,null);
+    assert.equal(context.copy,null);
+    assert.equal(context.buildCopy,undefined);
+    return true;
+  };
+  for(const reason of ['payroll','bank','revision','missing','invalid','conflict','claim','invoice']){
+    const args=await pending(vault(),1,reason);
+    assert.equal(await revisit(...args,packetProcess(),reject),'cancel');
+    const legacy=await pending(vault(),1,'unsupported');
+    assert.equal(await revisit(...legacy,packetProcess({reason}),reject),'cancel');
+  }
+  const args=await pending(vault(),1,'packet');
+  const [,row,db]=args;
+  assert.equal(await revisit(mail(2),row,db,assert.fail,assert.fail),'mismatch');
+  for(const ids of [[],[1,2],[2,1,2],[1,2,4],null]){
+    assert.equal(await revisit(...args,packetProcess({ids}),reject),'cancel');
+  }
+  row.priorReview=true;
+  assert.equal(await revisit(...args,packetProcess(),reject),'cancel');
+  row.priorReview=false;
+  row.files=[{id:'existing'}];
+  assert.equal(await revisit(...args,packetProcess(),reject),'cancel');
+});
+
+test('A stale packet download is discarded even if the row changes during rendering',async()=>{
+  const db=vault(),args=await pending(db,1,'unsupported');
+  const buildCopy=async()=>{
+    await db.save({...args[1],reason:'payroll'});
+    return {bytes:Uint8Array.of(42)};
+  };
+  assert.equal(await revisit(...args,packetProcess({reason:'packet',buildCopy}),async({copy})=>{
+    assert.equal(await copy.render(),null);
+    return false;
+  }),'stale');
+  assert.equal(db.rows[0].reason,'payroll');
+  assert.equal(db.pdfs.length,0);
+});
+
+test('Engine builds a review packet only inside the open preview and never persists its proposal',async t=>{
+  const original=globalThis.Worker;
+  t.after(()=>{
+    if(original===undefined)delete globalThis.Worker;
+    else globalThis.Worker=original;
+  });
+  globalThis.Worker=class {
+    postMessage({op}){
+      let answer;
+      if(op==='parse')answer={
+        reviewPacket:true,thread:{body:'Private correspondence'},headers:{Subject:'Synthetic packet'},
+        attachments:[1,2,3].map(part=>({type:'pdf',part,base64:'QQ=='}))
+      };
+      if(op==='plan')answer={
+        labels:['INVOICE'],status:'review',reason:'packet',plans:[],
+        review:{copyIds:[2,3,1],invoiceNumber:'SYN-500',subjectNumber:''}
+      };
+      this.onmessage({data:{ok:true,answer}});
+    }
+  };
+  let copies=0,closed=0;
+  const inspect=async(parts,express,readScan,thread)=>{
+    assert.equal(thread,true);
+    return {
+      pages:parts.map(p=>({id:p.part})),
+      async build(ids,mail,mode,label){
+        assert.deepEqual(ids,[2,3,1]);
+        assert.equal(mail.thread.body,'Private correspondence');
+        assert.equal(mail.attachments.length,3);
+        assert.equal(mode,'review-copy');
+        assert.equal(label,'INVOICE');
+        copies++;
+        return {bytes:Uint8Array.of(1,2,3),pages:5};
+      },
+      async close(){closed++}
+    };
+  };
+  const engine=await makeEngine('synthetic',{},[],{});
+  const run=(...args)=>engine(inspect,null,...args);
+  const db=vault(),file=mail(1);
+  assert.equal(await ingest(file,true,db,run),'review');
+  assert.equal(copies,0);
+  assert.equal(closed,1);
+  assert.equal(await revisit(file,db.rows[0],db,run,async({copy})=>{
+    assert.equal((await copy.render()).pages,5);
+    return false;
+  }),'cancel');
+  assert.equal(copies,1);
+  assert.equal(closed,2);
+  assert.doesNotMatch(JSON.stringify(db.rows),/SYN-500|copyIds|Private correspondence|buildCopy|bytes/);
+  assert.equal(db.pdfs.length,0);
 });
