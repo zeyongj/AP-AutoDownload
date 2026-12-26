@@ -14,6 +14,13 @@ LANGS = ('zh', 'en')
 
 # Exact message -> English.
 EN = {
+    '下载极速核对副本': 'Downloaded Express review copy',
+    '该记录目前不在待复核队列中。': 'This record is no longer pending review.',
+    '原邮件不可用或已改变，请重新导入完全相同的原件。': 'The original email is unavailable or changed. Reattach the exact original.',
+    '无法完整读取邮件及附件，请检查格式、加密或损坏情况。':
+        'Could not read the entire email and its attachments. Check for unsupported, encrypted or damaged files.',
+    '请每批选择 1 至 20 封邮件。': 'Choose 1 to 20 emails for each batch.',
+    '已达批量下载大小上限，请分批下载。': 'The batch size limit was reached. Download the remaining emails separately.',
     '极速合并需要至少一个可读取的 PDF 附件。': 'Express requires at least one readable PDF attachment.',
     '部分附件无法合并，已暂停极速出件。': 'Express stopped because the complete package could not be assembled.',
     '极速合并请求': 'Express requested',

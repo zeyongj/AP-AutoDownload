@@ -12,6 +12,7 @@ import tempfile
 import unicodedata
 from ledger import Ledger
 from review import ReviewPolicy, Problem, fingerprint, ready
+from analyze import BANK_NOTICE
 
 HERE=Path(__file__).resolve().parent
 MAX=32*1024**2
@@ -69,7 +70,8 @@ def invoke(path,op,**task):
 
 def info_for_record(report):
     return dict(labels=report['labels'],warnings=len(report['warnings']),n=len(report['invoices']),
-                expressKind=report.get('expressKind'))
+                expressKind=report.get('expressKind'),
+                bankAlert=any(BANK_NOTICE in text for text in report['warnings']))
 
 def needs_review(report):
     """One definition for the review queue, dashboard, command line and timed reads."""
@@ -440,7 +442,52 @@ class Trial(ReviewPolicy):
             if msg not in r['errors']:
                 r['errors'].append(msg)
         r['needsReview']=needs_review(r)
+        r['copyCandidate']=bool(r['needsReview'] or r.get('priorPending') or r.get('manualHold'))
         return r
+
+    def review_copy(self,mid,*,active=None,budget=128*1024**2):
+        """Export a transient packet. Never run the filing or review state machines."""
+        if type(budget) is not int or not 0<=budget<=128*1024**2:
+            raise Problem('无效输入。')
+        if not isinstance(mid,str) or not re.fullmatch('[a-f0-9]{64}',mid):
+            raise Problem('无效记录。')
+        current=self.get(mid)
+        if not (current['copyCandidate'] if active is None else active):
+            raise Problem('该记录目前不在待复核队列中。')
+        if current['payrollHold']:
+            raise Problem('请联系薪资管理员核实。')
+        if current.get('bankAlert') or any(BANK_NOTICE in w for w in current['warnings']):
+            raise Problem(BANK_NOTICE)
+        if any(item['review']=='WAIT' for item in current['filesMade']):
+            raise Problem('成品不可用，请核实原归档件。')
+        try:
+            source=self.path(mid)/'mail.eml'
+            if source.is_symlink() or not source.is_file():
+                raise Problem('原邮件不可用或已改变，请重新导入完全相同的原件。')
+            with source.open('rb') as handle:
+                raw=handle.read(MAX+1)
+            if len(raw)>MAX or digest(raw)!=mid:
+                raise Problem('原邮件不可用或已改变，请重新导入完全相同的原件。')
+            with tempfile.TemporaryDirectory(dir=self.cache.name) as temp:
+                folder=Path(temp)
+                (folder/'mail.eml').write_bytes(raw)
+                invoke(folder,'review-copy')
+                # Include nested documents and recheck the current private
+                # list, even on a summary-only reattachment after restart.
+                screen=json.loads((folder/'screen.json').read_text('utf8'))
+                hits=self.payroll.match('',screen)
+                if hits and not self.db.execute(
+                        'SELECT 1 FROM payroll_cases WHERE mid=? AND held=0 AND match_hash=?',
+                        (mid,fingerprint(sorted(hits)))).fetchone():
+                    raise Problem('请联系薪资管理员核实。')
+                packet=folder/'file.tmp'
+                if packet.stat().st_size>budget:
+                    raise Problem('已达批量下载大小上限，请分批下载。')
+                data=packet.read_bytes()
+        except (ValueError,OSError):
+            raise Problem('本地解析或转换失败。请核对文件、页面、磁盘及权限。') from None
+        self.log(mid,'下载极速核对副本')
+        return 'REVIEW_COPY_'+mid[:12]+'.pdf',data
 
     def preview(self,mid,page):
         self.get(mid)
@@ -492,7 +539,9 @@ class Trial(ReviewPolicy):
                 r=dict(mid=mid,headers={'Subject':'已登记的原信 · '+mid[:10]},body='',files=[],notes=['按原信摘要跳过重复分析。如需核对原页，可点“重新分析”。'],pages=[],
                        warnings=['先前有待核项，请重新分析后人工处理。'] if stored['warnings'] else [],
                        labels=stored['labels'],invoices=[],repeated=True,prior=True,errors=[],
-                       expressKind=stored.get('expressKind'),pendingCheck=bool(stored['warnings']))
+                       expressKind=stored.get('expressKind'),pendingCheck=bool(stored['warnings']),
+                       bankAlert=bool(stored.get('bankAlert')),
+                       priorPending=stored.get('n',0)>len(self.generated(mid,include_express=True)))
                 self.live[mid]=r
                 return self.get(mid)
         (path/'mail.eml').write_bytes(raw)

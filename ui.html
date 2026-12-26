@@ -181,10 +181,19 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
 }
 @media(max-width:390px){nav button i[data-icon]{display:none}.railbottom button{padding:5px}.brand{gap:7px;font-size:15px}.metric{padding:10px}.metric .mark{display:none}.pdfrow .doc{display:none}.toolbar button{font-size:12px;padding:7px 9px}.railbottom button i{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#expressSetting{border:1px solid var(--line);padding:12px 14px;border-radius:10px}
+#globalExpressSetting,#expressSetting{border:1px solid var(--line);padding:12px 14px;border-radius:10px}
+#globalExpressSetting:has(:checked){background:#f1f6ff;border-color:#80a7eb}
+#globalExpressSetting b{color:#1847a5}
 #expressSetting:has(:checked){border-color:#dfa84a;background:#fff8e8}
 #expressSetting b{color:#875008}
-#expressSetting small{margin-top:4px;line-height:1.5}
+#globalExpressSetting small,#expressSetting small{margin-top:4px;line-height:1.5}
+.copyBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:14px 18px;margin:0 0 15px}
+.copyBar>div:first-child{flex:1 1 290px}
+.copyBar small{display:block;line-height:1.5;margin-top:4px}
+.copyBar .group{max-width:100%}
+.copyBar .setting{margin:0}
+.copyBar .setting span b{display:inline;margin-right:10px;color:var(--ink)}
+.copyBar .setting span{color:var(--muted)}
 #expressPanel .row{gap:12px;margin-bottom:5px}
 #expressTotals{margin:15px 0 0}
 #expressTotals strong{font-size:18px;margin-right:6px}
@@ -368,6 +377,7 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
   <button onclick="go('start')"><i data-icon="import"></i><span data-i18n="navImport"></span></button>
  </div>
  <div class="teamCounts" id="queueCounts"></div>
+ <div id="queueCopies" class="panel copyBar" hidden></div>
  <div class="panel">
   <div class="teamFilters">
    <label class="search"><i data-icon="search"></i><input id="queueSearch" type="search" maxlength="100" autocomplete="off" data-i18n-ph="queueSearch" data-i18n-aria="queueSearch"></label>
@@ -500,6 +510,7 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
 <button class="primary" onclick="$('files').click()" data-i18n="pickFiles"></button><small data-i18n="pickNote"></small>
 <input type="file" accept=".eml,.msg,message/rfc822,application/vnd.ms-outlook,application/x-msg,application/x-ms-outlook" id="files" multiple hidden>
 </div>
+<label id="globalExpressSetting" class="setting" hidden><input type="checkbox" id="globalExpress" autocomplete="off"><span><b data-i18n="globalTitle"></b><small data-i18n="globalSub"></small></span></label>
 <details class="conversionNote">
  <summary data-i18n="conversionTitle"></summary>
  <p data-i18n="conversionBody"></p><p data-i18n="conversionLimits"></p>
@@ -516,9 +527,10 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
 </section>
 <section id="results" hidden>
 <div class="toolbar"><div><h1 data-i18n="navReview"></h1><p class="muted" id="counts"></p></div><div class="group"><button id="toQueue" hidden onclick="go('teamQueue')" data-i18n="queueViewList"></button><button onclick="folder()" data-i18n="openPdfFolder"></button><button class="primary" onclick="go('start')" data-i18n="importMore"></button></div></div>
+<div id="resultCopies" class="panel copyBar" hidden></div>
 <div class="work"><div class="list"><div class="listtop"><input type="search" id="q" data-i18n-ph="searchPh" data-i18n-aria="searchAria" oninput="pickFilter()"><div class="line"><button id="all" onclick="filter(false)"></button><button id="need" onclick="filter(true)"></button><button id="claimFilter" data-i18n="claimFilter" onclick="showClaims()"></button></div></div><div class="scroll" id="letters"></div></div><div class="detail" id="detail"></div></div>
 </section>
-<section id="history" hidden><div class="toolbar"><div><h1 data-i18n="navHistory"></h1><p class="subtitle" id="totals"></p></div><button onclick="folder()" data-i18n="openFolder"></button></div><div class="panel scroller" id="events"></div></section>
+<section id="history" hidden><div class="toolbar"><div><h1 data-i18n="navHistory"></h1><p class="subtitle" id="totals"></p></div><button onclick="folder()" data-i18n="openFolder"></button></div><div id="historyCopies" class="panel copyBar" hidden></div><div class="panel scroller" id="events"></div></section>
 <section class="connect" id="graph" hidden><div class="sectionTitle"><h1 data-i18n="graphTitle"></h1><p class="subtitle" data-i18n="graphSub"></p></div>
 <div class="panel padded"><div class="row"><h2 data-i18n="graphScope"></h2><span class="tag green" data-i18n="graphTag"></span></div>
 <p data-i18n="graphIds"></p>
@@ -676,6 +688,24 @@ zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导�
  expressWarning:"极速副本未核验收据或金额，不代表付款授权。可选择“重新分析”进行常规核对。",
  expressDownload:"下载 PDF",
  expressRetry:"解除暂缓后，可再次勾选极速合并并导入原信。",
+ globalTitle:"全局极速模式",
+ globalSub:"为新导入和历史待复核邮件提供单份或批量下载，每封邮件合并为一份核对副本。设置会保留。副本不归档、不解除复核，不能用于付款。",
+ globalSave:"正在保存全局极速模式设置",
+ globalSession:"浏览器无法保存此设置，仅本页有效。",
+ copyAction:"下载核对副本",
+ copyHint:"此邮件仍待复核，副本不能用于付款。",
+ copyZip:"下载 ZIP · {0} 封待核邮件",
+ copyRange:"下载 ZIP · 第 {0} 封",
+ copyScope:"筛选结果中有 {0} 封待复核邮件",
+ copyRecent:"最近导入的邮件中有 {0} 封待复核",
+ copyPage:"队列本页有 {0} 封待复核邮件可尝试导出",
+ copyHistory:"当前工作区有 {0} 封待复核邮件可尝试导出",
+ copyOlder:"查看全部待复核副本",
+ copyOriginal:"原邮件已清理时，请重新导入相同的 .eml 或 .msg 文件。",
+ copyLimit:"核对副本不能用于付款，不归档也不解除复核。无法完整转换或受限制的邮件将跳过。",
+ copyPreparing:"正在生成核对副本，共 {0} 封邮件",
+ copyPartial:"已生成 {0} 份核对副本，跳过 {1} 封。请查阅压缩包里的 skips.txt。",
+ copySent:"已发起下载，共 {0} 份核对副本。复核状态保持不变。",
  requests:"报销与付款申请",
  requestCount:"申请单",
  pendingClaims:"待核申请",
@@ -938,6 +968,24 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  expressWarning:"This copy has no receipt or amount checks and gives no payment approval. Choose Re-analyze for normal checks.",
  expressDownload:"Download PDF",
  expressRetry:"Once released, reimport this email with Express enabled.",
+ globalTitle:"Global Express mode",
+ globalSub:"Download one review copy per pending email, individually or in batches. Applies to new imports and history. This setting is saved. Copies stay outside the archive and do not clear review or authorize payment.",
+ globalSave:"Saving Global Express mode",
+ globalSession:"This browser cannot save the setting. It applies to this page only.",
+ copyAction:"Download review copy",
+ copyHint:"This review stays open. Do not use the copy for payment.",
+ copyZip:"Download ZIP · {0} pending",
+ copyRange:"Download ZIP · {0}",
+ copyScope:"Pending in this view · {0}",
+ copyRecent:"Pending in the latest import · {0}",
+ copyPage:"Pending with originals on this page · {0}",
+ copyHistory:"Pending with originals in this workspace · {0}",
+ copyOlder:"View all pending copies",
+ copyOriginal:"If originals have expired, reimport the same .eml or .msg files.",
+ copyLimit:"For review only. Copies stay outside the archive and cannot authorize payment. Restricted or incomplete emails are skipped.",
+ copyPreparing:"Preparing review copies · {0}",
+ copyPartial:"Created {0} review copies. Skipped {1}. See skips.txt in the ZIP for details.",
+ copySent:"Download started. Review copies requested · {0}. Reviews remain open.",
  requests:"Claims and requests",
  requestCount:"Requests",
  pendingClaims:"Awaiting review",
@@ -1197,6 +1245,7 @@ const auditLabels={
  "error":["Processing error", "处理异常"],
  "review":["Review needed", "待核对"],
  "express":["Express copy", "极速副本"],
+ "express-copy":["Download review copy", "下载核对副本"],
  "generated":["PDF created", "已生成 PDF"],
  "repeat":["Repeated import", "重复导入"],
  "stale":["Outdated version", "版本已更新"],
@@ -1376,6 +1425,7 @@ function queueRow(item,report){
  if(item.available)btn('queueView',()=>openQueueMail(item),mine?'primary':'');
  else btn('queueReimport',()=>{go('start');msg(t('queueNeeded',item.mid.slice(0,12)))});
  if(!closed){
+  if(globalEnabled()&&item.available)btn('copyAction',()=>downloadCopies([item.mid]));
   if(free)btn('queueTake',()=>updateTask(item,'claim'),'primary');
   if(canSupervise()&&report.members?.length)btn('queueAssign',()=>taskDialog(item,'assign',report.members));
   if(!free&&(mine||canSupervise()))btn('queueRelease',()=>taskDialog(item,'release'),'subtle');
@@ -1385,6 +1435,7 @@ function queueRow(item,report){
 }
 function paintQueue(report){
  queueCounters('queueCounts',report.counts);
+ copyBar($('queueCopies'),report.items.filter(item=>item.available&&item.status!=='resolved'),'copyPage');
  const box=$('queueRows'),focus=document.activeElement?.dataset.focusKey;
  box.replaceChildren(...report.items.map(item=>queueRow(item,report)));
  if(!report.items.length)box.innerHTML='<div class="blank">'+icon('review')+esc(t('teamEmpty'))+'</div>';
@@ -1709,6 +1760,109 @@ function refreshArchive(){
 
 // Request reviews never authorize a payment. All decisions are validated by the server.
 const canSupervise=()=>!shared()||conf.role==='supervisor', shared=()=>Boolean(gatewaySession), demo=()=>conf.demo===true;
+// Team preferences belong to this operator in this browser. The local app
+// changes loopback ports on every launch, so it saves the flag in its state.
+const globalEnabled=()=>!demo()&&conf.globalExpress===true;
+const globalStorage=()=>'auto-download/global-express/'+conf.team.actor;
+let recentImport=new Set();
+function setupGlobalExpress(){
+ if(demo())return;
+ if(shared()){
+  try{conf.globalExpress=localStorage.getItem(globalStorage())==='on'}catch{conf.globalExpress=false}
+ }
+ $('globalExpressSetting').hidden=false;
+ $('globalExpress').checked=globalEnabled();
+ $('globalExpress').onchange=e=>setGlobalExpress(e.target)
+}
+function setGlobalExpress(input){
+ if(demo()||loading){input.checked=globalEnabled();return}
+ const enabled=input.checked;
+ run(t('globalSave'),async()=>{
+  try{
+   if(shared()){
+    try{localStorage.setItem(globalStorage(),enabled?'on':'off')}catch{msg(t('globalSession'))}
+    conf.globalExpress=enabled
+   }else conf.globalExpress=(await call('express-preference',{enabled})).globalExpress
+  }finally{
+   if(!teamStopped){
+    input.checked=$('globalExpress').checked=globalEnabled();
+    if(current==='history')historyCopies()
+   }
+  }
+ })
+}
+function historyCopies(){
+ const box=$('historyCopies');
+ if(demo()){box.hidden=true;return}
+ const waiting=mails.filter(m=>m.copyCandidate);
+ copyBar(box,waiting,'copyHistory');
+ box.hidden=false;
+ const info=box.firstElementChild;
+ const toggle=document.createElement('label');toggle.className='setting';
+ toggle.innerHTML='<input id="historyGlobal" type="checkbox" autocomplete="off"><span><b>'+esc(t('globalTitle'))+'</b></span>';
+ const check=toggle.firstChild;
+ check.checked=globalEnabled();check.onchange=()=>setGlobalExpress(check);
+ if(globalEnabled())toggle.lastChild.append(t('copyHistory',waiting.length));
+ info.replaceChildren(toggle);
+ const help=document.createElement('small');
+ help.textContent=t(globalEnabled()?'copyLimit':'globalSub')+' '+t('copyOriginal');
+ info.append(help);
+ if(globalEnabled()&&!waiting.length){
+  const importBtn=document.createElement('button');
+  importBtn.textContent=t('navImport');importBtn.onclick=()=>go('start');
+  box.lastElementChild.append(importBtn)
+ }
+}
+function copyBar(box,items,scope){
+ box.hidden=true;box.replaceChildren();
+ if(demo())return;
+ const info=document.createElement('div'),actions=document.createElement('div');
+ actions.className='group';
+ box.append(info,actions);
+ if(!globalEnabled()||!items.length)return;
+ const mids=[...new Set(items.map(m=>m.mid))];
+ info.innerHTML='<strong>'+esc(t(scope,mids.length))+'</strong><small>'+esc(t('copyLimit'))+'</small>';
+ const limit=20;
+ for(let i=0;i<mids.length;i+=limit){
+  const group=mids.slice(i,i+limit);
+  const range=group.length===1?String(i+1):(i+1)+'–'+(i+group.length);
+  const label=mids.length===1?t('copyAction'):mids.length<=limit?t('copyZip',mids.length):t('copyRange',range);
+  const button=document.createElement('button');
+  button.className='primary';button.innerHTML=icon('download')+esc(label);
+  button.onclick=()=>downloadCopies(group,mids.length>1,mids.length>limit?'-'+range.replace('–','-'):'');
+  actions.append(button)
+ }
+ if(scope!=='copyHistory'){
+  const history=document.createElement('button');
+  history.className='subtle';history.textContent=t('copyOlder');history.onclick=()=>go('history');
+  actions.append(history)
+ }
+ box.hidden=false
+}
+// Generate only at download time. The server rechecks the original, access
+// and holds on every request, then records an audit event. No local PDF cache.
+function downloadCopies(mids,zip=false,suffix=''){
+ if(!globalEnabled()||!mids.length||mids.length>20)return;
+ run(t('copyPreparing',mids.length),async()=>{
+  const res=await fetch('/express-copy',{method:'POST',cache:'no-store',
+   headers:{'X-AP-Key':key||'','X-Lang':lang,'Content-Type':'application/json'},
+   body:JSON.stringify(zip?{mids}:{mid:mids[0]})});
+  await checkSession(res);
+  if(!res.ok){
+   const err=(await res.json().catch(()=>({}))).error;
+   if(shared()&&Object.hasOwn(errorKeys,err))throw Error(t(errorKeys[err]));
+   throw Error(err||t(shared()?'teamDisconnected':'disconnected'))
+  }
+  if(res.headers.get('Content-Type')!==(zip?'application/zip':'application/pdf'))throw Error(t('disconnected'));
+  const skipped=Number(res.headers.get('X-Copies-Skipped')||0),ready=mids.length-skipped;
+  const data=await res.blob();
+  if(teamStopped)return;
+  if(!data.size)throw Error(t('disconnected'));
+  saveBlob(data,zip?'Review-Copies'+suffix+'.zip':'REVIEW_COPY_'+mids[0].slice(0,12)+'.pdf');
+  msg(skipped?t('copyPartial',ready,skipped):t('copySent',ready),skipped?'amber':'green');
+  window.scrollTo(0,0)
+ })
+}
 function expressSetting(){
  $('express').disabled=!$('auto').checked||demo();
  if($('express').disabled)$('express').checked=false
@@ -1758,7 +1912,7 @@ async function reloadWorkspace(){
  await fetchTeamMail();
  if(current==='results')show();
  if(current==='roster')await loadRoster();
- if(current==='history')await historyPage();
+ if(current==='history')await historyPage(true);
  refreshArchive()
 }
 function showClaims(){
@@ -1903,6 +2057,10 @@ function openClaim(){
   merge(a.report);closeBox();show();msg(a.message,'green');window.scrollTo(0,0)
  })
 }
+function saveBlob(blob,name){
+ const href=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=href;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),30000)
+}
 async function savePdf(file,btn=$('downloadPdf'),error=$('downloadError')){
  btn.disabled=true;error.hidden=true;
  try{
@@ -1912,8 +2070,7 @@ async function savePdf(file,btn=$('downloadPdf'),error=$('downloadError')){
   if(res.headers.get('Content-Type')!=='application/pdf')throw Error(t('disconnected'));
   const blob=await res.blob();
   if(teamStopped)return;
-  const href=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=href;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),30000)
+  saveBlob(blob,file.name)
  }catch(e){error.hidden=false;error.textContent=e.message;refreshArchive()}
  finally{btn.disabled=false}
 }
@@ -1923,6 +2080,7 @@ function go(page){
  if(teamStopped||page==='teamQueue'&&!shared())return;
  if(['audit','scanners'].includes(page)&&(!shared()||!canSupervise()))return;
  if(shared())teamPage(page);
+ if(page!=='results')recentImport.clear();
  current=page;
  for(const n of routes){
   const s=n.dataset.route,active=s===page;
@@ -1938,6 +2096,7 @@ function go(page){
 function folder(){run(t('openingFolder'),()=>call('open'))}
 function merge(r){let n=mails.findIndex(m=>m.mid===r.mid);if(n===-1){mails.push(r);return mails.length-1}mails[n]=r;return n}
 function done(ids,note=[],rec=null){
+ recentImport=new Set(ids.map(id=>mails[id].mid));
  if(ids.length){selected=ids[0];only=false;claimsOnly=false;$('q').value='';go('results')}
  if(note.length)msg(note.join('　'),rec?(rec.ok?'green':'bad'):'amber')
 }
@@ -2027,14 +2186,18 @@ function waiting(m){return m.needsReview}
 function status(m){return m.payrollHold?tag(t('payrollLabel'),'amber'):m.claimLinked?tag(t('linked'),'blue'):waiting(m)?tag(t('needReview'),'amber'):m.expressKind?tag(t('expressLabel'),'amber'):m.filesMade.length?tag(t('pdfCount',m.filesMade.length),'green'):m.invoices.some(i=>i.result)?tag(t('linked'),'blue'):tag(m.repeated?t('registered'):t('classified'))}
 function matches(m){return (!only||waiting(m))&&(!claimsOnly||m.claim||m.payrollHold||m.labels.some(l=>['PETTY_CASH','EMPLOYEE_REIMBURSEMENT','CHEQUE_REQUEST'].includes(l)))&&[m.claim?.payee,m.claim?.number,m.headers.Subject,m.headers.From,...m.labels.map(lab),...m.invoices.flatMap(i=>[i.number,i.vendor,i.buyer,i.property])].join(' ').toLowerCase().includes($('q').value.trim().toLowerCase())}
 function filter(value){claimsOnly=false;only=value;pickFilter()}
-function pickFilter(){selected=mails.findIndex(matches);show()}
-function selectMail(i){selected=i;show();if(window.innerWidth>760)window.scrollTo(0,0)}
+function pickFilter(){recentImport.clear();selected=mails.findIndex(matches);show()}
+function selectMail(i){if(!recentImport.has(mails[i].mid))recentImport.clear();selected=i;show();if(window.innerWidth>760)window.scrollTo(0,0)}
 function show(){
  let n=updateBadge();
  $('counts').textContent=t(shared()?'teamCounts':'counts',mails.length,mails.reduce((s,x)=>s+x.filesMade.length,0),n);
  $('all').textContent=t('all',mails.length);$('need').textContent=t('need',n);
  $('claimFilter').className=claimsOnly?'on':'';$('all').className=only||claimsOnly?'':'on';$('need').className=only?'on':'';
  $('letters').innerHTML=mails.map((m,i)=>matches(m)?'<button class="letter '+(selected===i?'on':'')+'" onclick="selectMail('+i+')"><b>'+esc(m.headers.Subject||t('noSubject'))+'</b><small>'+esc(m.headers.From||m.mid.slice(0,10))+'</small><div class="row">'+status(m)+'<small>'+esc(m.labels.map(lab).join(' · '))+'</small></div></button>':'').join('')||'<div class="padded muted">'+esc(t('noMatch'))+'</div>';
+ const latest=recentImport.size&&!only&&!claimsOnly&&!$('q').value;
+ const copies=mails.filter(m=>m.copyCandidate&&matches(m)&&(!latest||recentImport.has(m.mid)));
+ // Avoid duplicating the single PDF action just above the selected email.
+ copyBar($('resultCopies'),copies.length===1&&copies[0]===mails[selected]?[]:copies,latest?'copyRecent':'copyScope');
  const m=mails[selected];if(!m){$('detail').innerHTML='<h2>'+esc(t('noneSelected'))+'</h2><p>'+esc(t('noneSelectedSub'))+'</p><button class="primary" onclick="go(\'start\')">'+esc(t('goImport'))+'</button>';return}
  const warnings=[...m.warnings,...m.errors],notes=[...m.notes],sep=t('sep');
  const main='<div class="row headline"><h2 class="subject">'+esc(m.headers.Subject||t('noSubject'))+'</h2>'+status(m)+'</div><div class="meta">'+esc(m.headers.From)+'　'+esc(m.headers.Date)+'</div><div class="group tags">'+m.labels.map(s=>tag(lab(s),'green')).join('')+(m.repeated?tag(t('registeredOrig')):'')+'</div>';
@@ -2047,7 +2210,9 @@ function show(){
  const express=quick.length?'<div class="notice amber" id="expressPanel"><div class="row"><b>'+esc(t('expressLabel'))+'</b><div id="expressActions" class="group"></div></div>'+esc(t('expressWarning'))+'<div hidden id="expressError" role="alert"></div></div>':m.expressKind&&!m.warnings.length&&!m.errors.length?'<p class="muted">'+esc(t('expressRetry'))+'</p>':'';
  const files=m.filesMade.length?'<div class="reviewbox"><b>'+esc(t(shared()?'teamEmailDetails':'outputs'))+'</b><div id="reviewFiles"></div></div>':'';
  const more='<div class="group gap">'+(!m.prior&&!m.fatal&&!m.claim&&!m.expressKind&&!m.payrollHold&&canSupervise()?'<button onclick="edit(-1)">'+esc(t('manualOne'))+'</button>':'')+'<button onclick="again()">'+esc(t('reanalyze'))+'</button><button class="subtle" onclick="hold()">'+esc(t('hold'))+'</button></div>';
- $('detail').innerHTML=main+payrollPanel(m)+express+warn+(notes.length?'<p class="muted">'+notes.map(esc).join('<br>')+'</p>':'')+(m.prior?'':orig)+files+claimPanel(m)+pages+candidates+more;
+ const shortcut=globalEnabled()&&m.copyCandidate?'<div class="notice amber row"><button class="primary" id="downloadReviewCopy">'+icon('download')+esc(t('copyAction'))+'</button>'+esc(t('copyHint'))+'</div>':'';
+ $('detail').innerHTML=main+payrollPanel(m)+express+warn+shortcut+(notes.length?'<p class="muted">'+notes.map(esc).join('<br>')+'</p>':'')+(m.prior?'':orig)+files+claimPanel(m)+pages+candidates+more;
+ if(shortcut)$('downloadReviewCopy').onclick=()=>downloadCopies([m.mid]);
  available.forEach((file,index)=>{
   const b=document.createElement('button');b.className='primary';b.id='expressDownload'+(index?index+1:'');
   b.title=file.name;b.setAttribute('aria-label',t('expressDownload')+' · '+file.name);
@@ -2078,7 +2243,9 @@ function build(){run(t('building'),async()=>{
  v.body=$('block').value;v.confirm=$('confirm').checked;v.allowDuplicate=$('allowdup').checked;$('build').disabled=true;
  try{const r=await call('publish',{mid:m.mid,inv:v});merge(r.report);closeBox();show();msg(r.message,'');window.scrollTo(0,0)}finally{$('build').disabled=false}
 })}
-async function historyPage(){
+async function historyPage(fresh=false){
+ if(shared()&&!fresh)await fetchTeamMail();
+ historyCopies();
  const r=await call('history');$('totals').textContent=t(shared()?'teamHistory':'totals',r.mail,r.files);
  $('events').innerHTML='<table><thead><tr><th>'+esc(t('thTime'))+'</th><th>'+esc(t('thMail'))+'</th><th>'+esc(t('thAction'))+'</th><th>'+esc(t('thInfo'))+'</th></tr></thead><tbody>'+r.events.map(e=>'<tr><td>'+esc(new Date(e.created.replace(' ','T')+'Z').toLocaleString(lang==='zh'?'zh-CN':'en-CA'))+'</td><td><code>'+esc(e.id)+'</code></td><td>'+esc(e.action)+'</td><td>'+esc(e.info)+'</td></tr>').join('')+'</tbody></table>'+(!r.events.length?'<div class="padded">'+esc(t('noRecords'))+'</div>':'')
 }
@@ -2117,7 +2284,7 @@ function setupImports(){
 }
 $('auto').onchange=()=>{if(current==='graph')graphNote()};
 window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
-applyLang();autoView();if(!shared()){setInterval(autoPoll,15000);autoPoll();}run(t('checking'),async()=>{conf=await call('info');$('ver').textContent=conf.version?'v'+conf.version:'';$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;applyLang();mails=conf.session||[];modeView();if(!demo())setupImports();if(shared())setupTeam();$('rosterDemo').hidden=!demo();
+applyLang();autoView();if(!shared()){setInterval(autoPoll,15000);autoPoll();}run(t('checking'),async()=>{conf=await call('info');$('ver').textContent=conf.version?'v'+conf.version:'';$('out').textContent=conf.out;$('ocr').checked=conf.ocr;$('ocr').disabled=!conf.ocr;applyLang();mails=conf.session||[];setupGlobalExpress();modeView();if(!demo())setupImports();if(shared())setupTeam();$('rosterDemo').hidden=!demo();
  for(const n of routes)if(n.dataset.route===current){n.classList.add('current');n.setAttribute('aria-current','page')}
  await dashboard();
  // 本机保存的 ID 和共享邮箱地址 / IDs and shared mailbox address saved on this computer.

@@ -13,7 +13,7 @@ from team import SUPERVISOR
 
 
 _EDIT = {'hold', 'reopen', 'claim-check', 'claim-publish', 'publish', 'release-hold'}
-_TRACK = _EDIT | {'import', 'roster', 'roster-add', 'roster-remove', 'page', 'pdf-page', 'download'}
+_TRACK = _EDIT | {'import', 'roster', 'roster-add', 'roster-remove', 'page', 'pdf-page', 'download', 'express-copy'}
 _QUEUE = {'claim', 'release', 'assign', 'resolve', 'reopen'}
 _RESOLUTIONS = {'duplicate', 'not_required', 'handled_elsewhere', 'verified'}
 _RESULTS = {'ok', 'denied', 'conflict', 'failed'}
@@ -137,7 +137,8 @@ class TeamWorkspace:
 
     def _report(self, report):
         task = self._task(report['mid'])
-        return dict(report, teamVersion=task['version'] if task else 0)
+        return dict(report, teamVersion=task['version'] if task else 0,
+                    copyCandidate=bool(task and task['status']!='resolved'))
 
     def _blocked(self, mid):
         return self.db.execute("""SELECT 1 FROM decisions WHERE mail_id=?
@@ -378,14 +379,21 @@ class TeamWorkspace:
                 self._guard(mid,actor,arg)
             if action=='import' and headers.get('X-Express')=='1' and headers.get('X-Auto')=='1':
                 self._guard(mid,actor,arg,express=True)
-            result=handle()
+            if action=='express-copy':
+                # Read-only, like /page. An existing claim remains with its
+                # owner and a closed case cannot be reopened via a download.
+                task=self._task(mid)
+                result=self.trial.review_copy(mid,active=bool(task and task['status']!='resolved'),
+                                              budget=arg.get('budget',128*1024**2))
+            else:
+                result=handle()
         except Exception as exc:
             with self.db:
                 if isinstance(exc,TeamError):
                     self._event(actor,role,action,exc.result,mid,exc.reason)
                 else:
                     # A failed publish or download may itself reveal a new hold.
-                    reason=self._sync(mid) if mid else ''
+                    reason=self._sync(mid) if mid and action!='express-copy' else ''
                     self._event(actor,role,action,'failed',mid,reason or 'invalid')
             raise
         with self.db:
@@ -407,6 +415,7 @@ class TeamWorkspace:
                     result=report
                 else:
                     result.update(report=report,teamVersion=report['teamVersion'])
-            self.directory.record(actor, duplicate=duplicate, downloaded=action=='download')
+            if action!='express-copy':
+                self.directory.record(actor, duplicate=duplicate, downloaded=action=='download')
             self._event(actor,role,action,'ok',mid,reason)
         return result

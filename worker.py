@@ -18,6 +18,21 @@ def main():
             result=analyze_mail((path/'mail.eml').read_bytes(),path,task['ocr'],task.get('express',False))
             (path/'report.json').write_text(json.dumps(result,ensure_ascii=False),'utf-8')
             return {}
+        if op=='review-copy':
+            from documents import make_review_copy
+            from analyze import BANK_NOTICE
+            try:
+                data,count,screen=make_review_copy((path/'mail.eml').read_bytes(),path)
+            except Exception as exc:
+                # A skipped item may be listed in a shared ZIP. Never return
+                # an exception from a parser, source data or a path there.
+                if str(exc) in {BANK_NOTICE,'Word 或 Excel 文件未能完整转换，请核对原件。',
+                               'HTML 正文未能完整排版，请核对原信。'}:
+                    return {'error':str(exc)}
+                return {'error':'无法完整读取邮件及附件，请检查格式、加密或损坏情况。'}
+            (path/'screen.json').write_text(json.dumps(screen,ensure_ascii=False),'utf8')
+            (path/'file.tmp').write_bytes(data)
+            return {'count':count}
         if op=='output':
             from documents import pdfium, render
             with pdfium.PdfDocument(str(path/'verified.pdf')) as pdf:

@@ -18,7 +18,7 @@ _LEGACY = {'entry': SCANNER, 'reviewer': SUPERVISOR}
 _SHARED = frozenset({
     '/team-status', '/queue', '/queue-action',
     '/info', '/import', '/history', '/dashboard', '/outputs', '/page',
-    '/pdf-page', '/download', '/hold', '/reopen', '/auto-status', '/claim-check',
+    '/pdf-page', '/download', '/express-copy', '/hold', '/reopen', '/auto-status', '/claim-check',
 })
 _SUPERVISOR_ONLY = frozenset({
     '/scanners', '/scanner-add', '/scanner-access',
