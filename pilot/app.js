@@ -1,4 +1,5 @@
 import {installDrop,eligibleEmail,mailAccept} from './drop.js';
+import {copyTools} from './copy-tools.js';
 import {reviewDesk,missingLabels} from './review.js';
 import {createPublisher,sharingAvailable} from './live.js';
 export {makeEngine} from './engine.js';
@@ -23,6 +24,8 @@ const labels={
   FLYER:['Flyer','宣传单'], NOTICE:['Notice','通知'], CREDIT:['Credit note','贷项通知单']
 };
 const messages={
+  mismatch:['No original matched these results. Choose the exact .eml or .msg file.','没有匹配当前记录的原件。请选择完全相同的 .eml 或 .msg 文件。'],
+  original:['The original is unavailable. Choose the original file again.','无法读取原邮件，请重新选择原文件。'],
   invalid:['Invalid or incomplete email or PDF.','邮件或 PDF 不完整，无法处理。'],
   thread:['An email is attached. Turn on Express merge and choose Express PDF to include both messages with one invoice.','附有邮件往来。开启极速合并，点击极速出件，即可将两封邮件与一份发票合并。'],
   office:['Word or Excel could not be converted completely. Check for protected files, missing formula results or unsupported content.','Word 或 Excel 未能完整转换，请检查文件保护、缺失的公式结果或不支持的内容。'],
@@ -126,6 +129,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
     $('notice').textContent=message;
     $('notice').hidden=!message;
   };
+  const copies=copyTools({id,vault,desk,loader,access,saveAs,t,messages,say,lock:setBusy,isBusy:()=>busy,refresh:drawRows,icon});
   function revealNotice(){
     const notice=$('notice');
     if(!notice.hidden)notice.scrollIntoView({block:'center'});
@@ -156,6 +160,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
       (filter==='all'||filter==='pdf'&&m.files.length||filter==='express'&&m.files.some(f=>f.mode==='express')||
        filter==='review'&&(m.priorReview||['review','error'].includes(m.status))) &&
       [m.subject,...m.labels,...m.files.map(f=>f.name),...(m.ocrPages||[]).map(p=>p.text)].join(' ').toLowerCase().includes(query.toLowerCase().trim()));
+    copies.toolbar(visible);
     $('count').textContent=visible.length;
     $('more').hidden=visible.length<=limit;
     const list=$('rows');list.replaceChildren();
@@ -199,9 +204,10 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
         row.querySelector('.letter').append(detail);
       }
       const actions=document.createElement('div');actions.className='actions';
+      copies.action(m,row.querySelector('.letter'),actions);
       if(retry){
         const quick=document.createElement('button');
-        quick.className='primary expressAction';
+        quick.className=actions.childElementCount?'expressAction':'primary expressAction';
         quick.disabled=busy;
         quick.innerHTML=icon('bolt')+t('Express PDF','极速出件');
         quick.onclick=()=>{
@@ -216,9 +222,9 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
         };
         actions.append(quick);
       }
-      if((!retry||!express)&&(m.status==='review'||m.priorReview||m.status==='error')){
+      if((copies.enabled||!retry||!express)&&(m.status==='review'||m.priorReview||m.status==='error')){
         const review=document.createElement('button');
-        review.className=retry?'reviewAction':'primary reviewAction';
+        review.className=retry||actions.childElementCount?'reviewAction':'primary reviewAction';
         review.disabled=busy;
         review.innerHTML=icon('review')+t('Review','复核');
         review.onclick=()=>desk.open(m);
@@ -277,7 +283,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
   }
   function setBusy(value){
     busy=value;
-    for(const id of ['lang','lock','choose','express','export','forget'])$(id).disabled=busy;
+    for(const id of ['lang','lock','choose','express','globalExpress','export','forget'])$(id).disabled=busy;
     $('ocr').disabled=busy||express;
     $('drop').classList.toggle('busy',busy);
     $('progress').hidden=!busy||!!desk.active;
@@ -290,7 +296,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
     const batch=Array.from(input);
     if(!batch.length||busy)return;
     if(batch.length>50){say(t('Choose up to 50 emails at a time.','每次最多选择 50 封邮件。'),true);return}
-    const count={duplicate:0,error:0,review:0,ready:0,linked:0,classified:0,skipped:0};
+    const count={duplicate:0,error:0,review:0,ready:0,linked:0,classified:0,skipped:0,reconnected:0,copies:0};
     const eligible=eligibleEmail;
     setBusy(true);say('');
     $('progress').value=0;
@@ -315,9 +321,14 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
         if(!eligible(file)){count.skipped++;continue}
         // Verify again after lazy downloads and during a long batch.
         if(access&&!await access.check())return;
+        let pendingId;
         const result=await ingest(file,quick,vault,run,useOCR&&!quick,page=>{
           say(t('Reading scan · Email ','正在识别 · 邮件 ')+(i+1)+' / '+batch.length+t(' · Scan ',' · 扫描页 ')+page);
-        },desk.remember,expectedRow);
+        },(id,original)=>{pendingId=id;desk.remember(id,original)},expectedRow,copies.enabled);
+        if(copies.enabled&&pendingId){
+          const row=rows.find(r=>r.id===pendingId);
+          if(row&&await copies.prepare(row,file,run))count.copies++;
+        }
         if(result==='mismatch'){
           say(t('That file does not match this record. Choose the original file or drop a new email in the workspace.','文件与记录不符，请选择原始邮件文件。新邮件请拖到工作区。'),true);
           return;
@@ -332,7 +343,10 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
       if(count.skipped)message.push(t('Skipped (empty, too big or wrong format)','跳过（空文件、过大或格式不符）')+' '+count.skipped);
       if(dropWarning)message.push(dropWarning);
       if(quick&&count.ready)message.push(t('Download your PDFs below. Express copies are unverified.','请在下方下载 PDF。极速副本未核验。'));
-      if(attention)message.push(t('Select Review beside an email below.','点击下方邮件旁的复核按钮。'));
+      if(count.reconnected)message.push(t('Originals matched','匹配原件')+' '+count.reconnected);
+      if(copies.enabled&&(attention||count.reconnected))message.push(t('Review copies prepared','已生成核对副本')+' '+count.copies+
+        t(' · See Email history for downloads or skipped items.',' · 请在邮件记录中下载或查看跳过原因。'));
+      else if(attention)message.push(t('Select Review beside an email below.','点击下方邮件旁的复核按钮。'));
       say(t('Last import · ','本次导入 · ')+message.join('   ·   '),!!attention||!!count.skipped||!!dropWarning);
     }catch(e){say(e?.name==='NotReadableError'||e?.name==='NotFoundError'?
       t('Cannot read this file. Save the email as .eml or .msg and choose it again.','无法读取原件，请另存为 .eml 或 .msg 后重新选择。'):
@@ -378,6 +392,10 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
           <label><span>${icon('bolt')}${t('Express merge','极速合并')}</span><input id="express" type="checkbox" role="switch"></label>
           <p>${t('Invoices, Petty Cash, Employee Reimbursement and Cheque Requests. One PDF per invoice. Invoice first, supporting documents and photos next, email last. Skips field and amount checks.','适用于发票、零用金、员工报销和支票申请。每张发票一份 PDF，依次放发票、佐证文件及照片、邮件正文。跳过字段和金额核验。')}</p>
           <div class="ocrOption">
+            <label for="globalExpress"><span>${icon('bolt')}${t('Global Express mode','全局极速模式')}</span><input id="globalExpress" type="checkbox" role="switch" aria-describedby="copyPolicy"></label>
+            <p id="copyPolicy">${t('Prepare a copy when an email needs review. Download past cases individually or as a ZIP. Copies stay outside the archive and cannot be used for payment.','自动为待复核邮件准备副本。历史记录可单封或打包下载。副本不归档，不能用于付款。')}</p>
+          </div>
+          <div class="ocrOption">
             <label for="ocr"><span>${icon('file')}${t('On-device OCR','本机 OCR')}</span><input id="ocr" type="checkbox" role="switch" aria-describedby="ocrNote"></label>
             <p id="ocrNote"></p>
           </div>
@@ -392,6 +410,11 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
           <select id="filter" aria-label="${t('Filter','筛选')}"><option value="all">${t('All emails','全部邮件')}</option>
           <option value="pdf">${t('With PDFs','已出件')}</option><option value="express">${t('Express only','仅极速')}</option>
           <option value="review">${t('Needs attention','待处理')}</option></select>
+        </div>
+        <div id="copyBar" class="row" hidden>
+          <div><strong id="copyCount"></strong><p id="copyHint"></p></div>
+          <button id="pickCopies">${t('Choose originals','批量选择原邮件')}</button>
+          <button id="zipCopies" class="primary"></button>
         </div>
         <div id="rows"></div>
         <button id="more" hidden>${t('Show more','显示更多')}</button>
@@ -415,6 +438,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
       $('retry').onclick=()=>publisher.retryNow();
       paintSharing();
     }
+    copies.bind();
     $('express').checked=express;
     $('express').onchange=e=>{express=e.target.checked;if(express)useOCR=false;policy();drawRows()};
     $('ocr').onchange=e=>{useOCR=!express&&e.target.checked;policy()};
@@ -436,7 +460,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
       if(access)return;
       if(confirm(t('Permanently delete this browser’s pilot history, counts and archived PDFs? Downloaded files and previously shared totals are unaffected.','确定永久清除本浏览器内的试用历史、计数及 PDF 归档？已下载文件和已共享的统计不受影响。'))){
         setBusy(true);
-        try{setSharing(false);await vault.clear();location.reload()}catch{setBusy(false);say(t('Could not clear browser storage.','未能清除浏览器存储。'),true)}
+        try{setSharing(false);await vault.clear();copies.reset();location.reload()}catch{setBusy(false);say(t('Could not clear browser storage.','未能清除浏览器存储。'),true)}
       }
     };
     setBusy(false);say(status,warning);

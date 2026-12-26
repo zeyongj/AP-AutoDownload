@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {compactCopy,stats,csv,ingest,canExpressInvoice} from './ledger.js';
+import {copies,zipCopies} from './copies.js';
+import {compactCopy,stats,csv,ingest,canExpressInvoice,digest,needsCopy} from './ledger.js';
 import {selectTotals} from './live.js';
 
 function setup(){
@@ -292,4 +293,70 @@ test('Reimporting previously unsupported Office originals reuses one unfiled row
   assert.equal(await ingest(file,false,db,pending('payroll')),'review');
   assert.equal(await ingest(file,false,db,assert.fail),'duplicate');
   assert.equal(db.rows[0].reason,'payroll');
+});
+
+
+function original(data,name='original.eml'){
+  return Object.assign(new Blob([data]),{name});
+}
+async function copyRow(file,change={}){
+  return {id:'old',hash:await digest(await file.arrayBuffer()),status:'review',files:[],skips:0,
+    reason:'revision',labels:['INVOICE'],...change};
+}
+test('Global Express matches exact originals without a ledger write or retry on re-drop',async()=>{
+  const file=original('sample'),other=original('different');
+  const row=await copyRow(file),before=structuredClone(row);
+  const vault={rows:[row],save:()=>assert.fail('no save')};
+  const bag=copies(vault);
+  const remembered=[];
+  const remember=(id,source)=>remembered.push([id,source]);
+  assert.equal(await ingest(file,true,vault,()=>assert.fail('no rerun'),false,null,remember,undefined,true),'reconnected');
+  assert.deepEqual(remembered,[['old',file]]);
+  const matches=await bag.match([other,file,file],vault.rows,remember);
+  assert.equal(matches.size,1);
+  assert.equal(matches.get(row),file);
+  await assert.rejects(bag.make(row,other,()=>assert.fail('wrong bytes')),{code:'mismatch'});
+  const pdf=await bag.make(row,file,async(bytes,...flags)=>{
+    assert.deepEqual(flags,[true,null,null,null,true]);
+    return {bytes:new Uint8Array([1,2]),pages:1};
+  });
+  assert.equal(bag.get(row),pdf);
+  assert.equal(await bag.make(row,file,()=>assert.fail('cached')),pdf);
+  assert.deepEqual(vault.rows,[before]);
+  assert.equal(stats(vault.rows).downloads_requested,0);
+  vault.rows[0]={...row,status:'ready'};
+  assert.equal(bag.get(row),undefined);
+  assert.equal(needsCopy(vault.rows[0]),false);
+});
+test('Global Express rejects sensitive or stale rows and failed copies leave no artifacts',async()=>{
+  const file=original('source');
+  for(const reason of ['bank','payroll']){
+    const row=await copyRow(file,{reason}),bag=copies({rows:[row]});
+    await assert.rejects(bag.make(row,file,()=>assert.fail('blocked')),{code:reason});
+    assert.equal((await bag.match([file],[row],()=>assert.fail('held'))).size,0);
+  }
+  const row=await copyRow(file,{status:'error',reason:'PDF'});
+  const vault={rows:[row]},bag=copies(vault);
+  assert(needsCopy(row)&&needsCopy({...row,status:'ready',priorReview:true}));
+  await assert.rejects(bag.make(row,file,async()=>({bytes:new Uint8Array(),pages:0})),{code:'INCOMPLETE'});
+  await assert.rejects(bag.make(row,file,async()=>{throw Object.assign(Error(),{code:'payroll'})}),{code:'payroll'});
+  await assert.rejects(bag.make(row,file,async()=>{
+    vault.rows.length=0;return {bytes:new Uint8Array([2]),pages:1};
+  }),{code:'mismatch'});
+  assert(!bag.get(row));
+});
+test('Stored ZIP uses safe unique filenames, CRC32 and a bounded number of copies',async()=>{
+  const entry={name:'EXPRESS_REVIEW_0000000000000001.pdf',bytes:new TextEncoder().encode('123456789')};
+  assert.throws(()=>zipCopies([{...entry,name:'../source.eml'}]));
+  assert.throws(()=>zipCopies([entry,entry]));
+  assert.throws(()=>zipCopies(Array(51).fill(entry)),{code:'LIMIT'});
+  const data=new DataView(await zipCopies([entry,{...entry,name:entry.name.replace('1','2')}]).arrayBuffer());
+  assert.equal(data.getUint32(14,true),0xcbf43926);
+  const end=data.byteLength-22;
+  assert.equal(data.getUint32(end,true),0x06054b50);
+  assert.equal(data.getUint16(end+10,true),2);
+  const central=data.getUint32(end+16,true);
+  assert.equal(data.getUint32(central,true),0x02014b50);
+  assert.equal(data.getUint32(central+16,true),0xcbf43926);
+  assert.equal(central+data.getUint32(end+12,true),end);
 });

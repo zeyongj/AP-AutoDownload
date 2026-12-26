@@ -30,7 +30,7 @@ export function stats(rows){
 
 export function csv(rows){
   const snapshot=stats(rows);
-  const result=['Auto Download v0.17.1,Single browser pilot','Export UTC,'+new Date().toISOString(),
+  const result=['Auto Download v0.18.0,Single browser pilot','Export UTC,'+new Date().toISOString(),
                 'Metric,Count',...Object.entries(snapshot).map(([k,v])=>k+','+v)];
   // Fixed labels only. Never include any value copied from a message.
   for(const k of ['PETTY_CASH','EMPLOYEE_REIMBURSEMENT','CHEQUE_REQUEST','INVOICE','STATEMENT','INQUIRY']){
@@ -226,13 +226,20 @@ export function canExpressInvoice(row){
   return invoiceRetry(row,false);
 }
 
-export async function ingest(file,express,vault,process,useOCR=false,onProgress,onReview,expectedRow){
+export const needsCopy=row=>row.status==='review'||row.status==='error'||!!row.priorReview;
+export async function ingest(file,express,vault,process,useOCR=false,onProgress,onReview,expectedRow,reconnect=false){
   const bytes=new Uint8Array(await file.arrayBuffer());
   const hash=await digest(bytes);
   const {rows,save}=vault;
   const old=rows.find(m=>m.hash===hash);
   // A one-row action must never import a different email or affect its counts.
   if(expectedRow!==undefined&&(old!==expectedRow||!express||!canExpressInvoice(old)))return 'mismatch';
+  // Reattaching pending originals through Global Express is not a retry,
+  // a duplicate import, or permission to convert a review into an archive.
+  if(reconnect&&expectedRow===undefined&&old&&needsCopy(old)){
+    onReview?.(old.id,file);
+    return 'reconnected';
+  }
   // Before attached correspondence was supported, the parser stopped before
   // classifying the invoice. Retry those exact originals only on a deliberate
   // drop, and only once. The full parser and all holds still run.
@@ -284,6 +291,6 @@ export async function ingest(file,express,vault,process,useOCR=false,onProgress,
   }
   if(expectedRow!==undefined&&vault.rows.find(m=>m.hash===hash)!==expectedRow)return 'mismatch';
   await save(record,outputs);
-  if(record.status==='review'||record.priorReview)onReview?.(record.id,file);
+  if(needsCopy(record))onReview?.(record.id,file);
   return record.status;
 }
