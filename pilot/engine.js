@@ -26,9 +26,10 @@ export async function makeEngine(runtime, resources, sources, screen){
     await request('init',{resources,sources,screen});
   }
   await boot();
-  return async function process(inspect,recognize,bytes,express,prepare,onProgress,review){
+  return async function process(inspect,recognize,bytes,express,prepare,onProgress,review,globalCopy=false){
     if(!worker)await boot();
-    const mail=await request('parse',bytes);
+    const mail=await request(globalCopy?'copy-parse':'parse',bytes);
+    if(globalCopy && mail.copyOnly!==true)throw failure('INCOMPLETE');
     const parts=mail.attachments.map(a=>{
       const data=decode(a.base64);
       delete a.base64;
@@ -37,14 +38,21 @@ export async function makeEngine(runtime, resources, sources, screen){
       return {...a,bytes:data,office};
     });
     let page=0;
-    const readScan=recognize&&!express?canvas=>{
+    const readScan=recognize&&!express&&!globalCopy?canvas=>{
       onProgress?.(++page);
       return recognize(canvas);
     }:undefined;
     // Express still reads native text for bank and payroll warnings.
     const photos=express && !mail.thread && !mail.kind &&
       parts.some(a=>a.type==='image'&&!a.inline) && parts.filter(a=>a.type==='pdf').length===1;
-    const packet=await inspect(parts,false,readScan,Boolean(mail.thread && (express||mail.reviewPacket)),photos);
+    // Inline art already used by rich HTML stays there. Let the copy renderer
+    // keep every other image, even a small unreferenced picture.
+    if(globalCopy)for(const part of parts){
+      if(part.embedded && (part.embedded==='thread'?mail.thread:mail)?.rich && !part.inLetter){
+        delete part.embedded;
+      }
+    }
+    const packet=await inspect(parts,false,readScan,Boolean(mail.thread && (express||mail.reviewPacket)),photos,globalCopy);
     try{
       // Drawing commands and inline graphics stay in this renderer. Only
       // the screening text needs to make the round trip to the AP planner.
@@ -52,7 +60,15 @@ export async function makeEngine(runtime, resources, sources, screen){
         {...letter,richText:rich.pages.map(p=>p.text).join('\n')}:letter;
       const input=forRules(mail);
       if(mail.thread)input.thread=forRules(mail.thread);
-      const plan=await request('plan',JSON.stringify([input,packet.pages,express]));
+      const plan=await request(globalCopy?'copy-plan':'plan',JSON.stringify([input,packet.pages,express]));
+      if(globalCopy){
+        // A separate, one-shot result. There is no route from this branch to
+        // filing, a review decision, or a persistent invoice plan.
+        if(plan.reason!=='globalCopy')throw failure(plan.reason||'INCOMPLETE');
+        if(plan.status!=='review'||plan.plans?.length!==0||!Array.isArray(plan.review?.copyIds))
+          throw failure('INCOMPLETE');
+        return await packet.build(plan.review.copyIds,mail,'global-copy','COPY');
+      }
       const record={subject:mail.headers.Subject, ...plan};
       if(readScan){
         // A bounded excerpt lives only in the encrypted local row. Never

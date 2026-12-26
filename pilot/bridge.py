@@ -189,7 +189,7 @@ def _attached_letter(part):
     return None
 
 
-def _parse(raw):
+def _parse(raw, global_copy=False):
     if not raw or len(raw) > MAX_MAIL:
         raise ValueError('invalid')
     is_msg = raw[:8] == b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'
@@ -203,6 +203,10 @@ def _parse(raw):
         msg = BytesParser(policy=policy.default).parsebytes(bytes(raw))
     flags = set()
     mail, bodies, refs = _letter(msg, flags)
+    if global_copy:
+        # Wider MIME support is restricted to transient, watermarked copies.
+        # The filing planner also rejects this marker if called by mistake.
+        mail['copyOnly'] = True
     rich_parts = {'body': (mail,bodies[1])}
     if is_msg and not mail['body']:
         flags.add('invalid')
@@ -210,10 +214,10 @@ def _parse(raw):
     if len(parts) > MAX_PARTS:
         raise ValueError('invalid')
     # Some mail exporters put the attached RFC 822 bytes in a generic
-    # binary part. Only expand that form inside a review-only two-PDF packet.
+    # binary part. Only expand those inside review-only workflows.
     two_pdfs = sum(_pdf_part(p) for p, _, _ in parts) == 2
     wrappers = [p for p, _, _ in parts if p.get_content_type() == 'message/rfc822'
-                or (two_pdfs and _binary_eml(p))]
+                or ((two_pdfs or global_copy) and _binary_eml(p))]
     packet = two_pdfs and len(wrappers) == 1
     if len(wrappers) > 1:
         flags.add('unsupported')
@@ -224,7 +228,8 @@ def _parse(raw):
         else:
             thread, bodies, refs = _letter(nested, flags)
             header_size = sum(len(v) for m in (mail, thread) for v in m['headers'].values())
-            if not thread['body'] or len(mail['body']) + len(thread['body']) > 180_000 or header_size > 20_000:
+            if ((not thread['body'] and not global_copy)
+                    or len(mail['body']) + len(thread['body']) > 180_000 or header_size > 20_000):
                 flags.add('invalid')
             mail['thread'] = thread
             if packet:
@@ -246,15 +251,15 @@ def _parse(raw):
         names.append(name)
         seen.add(name.casefold())
         mime = part.get_content_type()
-        if mime == 'message/rfc822' or (packet and _binary_eml(part)):
+        if mime == 'message/rfc822' or ((packet or global_copy) and _binary_eml(part)):
             if scope == 'thread':
                 flags.add('unsupported')
             continue
-        nested_pdf = packet and scope == 'thread' and _pdf_part(part)
+        nested_pdf = not global_copy and packet and scope == 'thread' and _pdf_part(part)
         if nested_pdf and has_nested_pdf:
             flags.add('unsupported')
             continue
-        if scope == 'thread' and not (mime.startswith('image/') or nested_pdf):
+        if scope == 'thread' and not (global_copy or mime.startswith('image/') or nested_pdf):
             flags.add('unsupported')
             continue
         if mime.startswith('audio/'):
@@ -299,6 +304,8 @@ def _parse(raw):
         item = dict(part=n, file=name, type=media, inline=inline,
                     base64=base64.b64encode(data).decode('ascii'),
                     sha=hashlib.sha256(data).hexdigest())
+        if global_copy and scope == 'thread':
+            item['nested'] = True
         if nested_pdf:
             if media != 'pdf' or conversion:
                 flags.add('unsupported')
@@ -315,7 +322,7 @@ def _parse(raw):
                 flags.add('invalid')
             embedded.add((scope, cid.lower()))
             item.update(embedded=scope, cid=cid, alt=refs[cid.lower()] or '')
-        elif scope == 'thread' and not nested_pdf:
+        elif scope == 'thread' and not (global_copy or nested_pdf):
             flags.add('unsupported')
             continue
         attachments.append(item)
@@ -342,10 +349,10 @@ def _parse(raw):
     return dict(mail, attachments=attachments, names=names, kind=kind, flags=sorted(flags))
 
 
-def parse_eml(raw):
+def parse_eml(raw, *, global_copy=False):
     """Return a JSON-safe representation. Parsing errors never include source text."""
     try:
-        return _parse(raw)
+        return _parse(raw, global_copy=global_copy)
     except Exception:
         raise ValueError('invalid') from None
 
@@ -669,6 +676,49 @@ def _correspondence_review(mail, pages):
         copyIds=ordered, invoiceNumber=number, subjectNumber=subject))
 
 
+def copy_plan(mail, pages):
+    """Return a complete reading order only. No invoice IDs, amounts or filing plans.
+
+    Keep every source file together in its original page order. File names
+    can help order scans, but never establish a payable invoice. The caller
+    separately applies its payroll policy before the renderer sees this order.
+    """
+    if not mail.get('copyOnly'):
+        return _result([], 'unsupported')
+    flags = set(mail['flags'])
+    if 'bank' in flags or any(bank_alert(p['text'], include_forms=False) for p in pages):
+        return _result([], 'bank')
+    if flags:
+        return _result([], next((r for r in ('office', 'layout', 'invalid') if r in flags), 'unsupported'))
+    if not _intact(mail, pages):
+        return _result([], 'missing')
+    if not (mail['attachments'] or mail['body'] or mail.get('printedBody')
+            or mail.get('thread', {}).get('body')):
+        return _result([], 'missing')
+
+    groups = {}
+    for page in pages:
+        groups.setdefault(page['part'], []).append(page)
+    sources = {a['part']: a for a in mail['attachments']}
+
+    def priority(group):
+        first = group[0]
+        part = sources[first['part']]
+        name = clean(part['file'].replace('_', ' '))
+        title = clean(first['text'])[:1200]
+        kind = page_info(first)['kind']
+        if kind == INV or _kind(title) or _kind(name):
+            return 0
+        if kind == UNKNOWN and re.search(r'\b(?:inv(?:oice)?)(?:\b|\d)|发票', name, re.I):
+            return 0
+        if kind == QUOTE or re.search(r'\b(?:estimate|quote|quotation)\b|报价单?|估价单?', name, re.I):
+            return 1
+        return 2 + int(part['type'] == 'image') + 2 * int(bool(part.get('nested')))
+
+    ids = [page['id'] for group in sorted(groups.values(), key=priority) for page in group]
+    return dict(_result([], 'globalCopy'), review=dict(copyIds=ids))
+
+
 def _thread_invoice(mail, pages, express):
     """Bind one correspondence attachment to one unambiguous invoice PDF."""
     parts = [a['part'] for a in mail['attachments'] if a['type'] == 'pdf']
@@ -701,6 +751,8 @@ def _thread_invoice(mail, pages, express):
 
 def plan(mail, pages, express=False):
     """Plan every package together. A blocked message never returns a partial plan."""
+    if mail.get('copyOnly'):
+        return _result([], 'unsupported')
     headers, body = mail['headers'], mail['body']
     flags = set(mail['flags'])
     kind = mail['kind']

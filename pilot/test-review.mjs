@@ -375,3 +375,45 @@ test('Engine builds a review packet only inside the open preview and never persi
   assert.doesNotMatch(JSON.stringify(db.rows),/SYN-500|copyIds|Private correspondence|buildCopy|bytes/);
   assert.equal(db.pdfs.length,0);
 });
+
+test('Global Express returns only a transient copy and honours worker holds and source failures',async t=>{
+  const original=globalThis.Worker;
+  t.after(()=>{
+    if(original===undefined)delete globalThis.Worker;
+    else globalThis.Worker=original;
+  });
+  let reason='globalCopy',closed=0,built=0,ids=[];
+  globalThis.Worker=class {
+    postMessage({op}){
+      assert.ok(['init','copy-parse','copy-plan'].includes(op));
+      const answer=op==='copy-parse'?{copyOnly:true,headers:{Subject:'Fictional'},attachments:[]}:
+        {reason,status:'review',plans:[],review:{copyIds:ids}};
+      this.onmessage({data:{ok:true,answer}});
+    }
+  };
+  const inspect=async(parts,express,readScan,thread,photos,copy)=>{
+    assert.equal(copy,true);
+    assert.equal(express,false); // native text is still extracted
+    assert.equal(readScan,undefined);
+    return {pages:[],async close(){closed++},async build(order,mail,mode,label){
+      assert.deepEqual(order,[]);
+      assert.equal(mode,'global-copy');
+      assert.equal(label,'COPY');
+      if(++built>1)throw Object.assign(new Error(),{code:'PDF'});
+      return {bytes:Uint8Array.of(4,5),pages:1};
+    }};
+  };
+  const engine=await makeEngine('synthetic',{},[],{});
+  const never=()=>assert.fail('No OCR, filing or manual decision in copy mode');
+  const run=()=>engine(inspect,never,Uint8Array.of(1),true,never,never,never,true);
+  assert.deepEqual(await run(),{bytes:Uint8Array.of(4,5),pages:1});
+  for(reason of ['payroll','bank','invalid','unsupported','office','layout','missing']){
+    await assert.rejects(run(),{code:reason});
+  }
+  reason='globalCopy';ids=null;
+  await assert.rejects(run(),{code:'INCOMPLETE'});
+  ids=[];
+  await assert.rejects(run(),{code:'PDF'});
+  assert.equal(closed,10);
+  assert.equal(built,2);
+});

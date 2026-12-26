@@ -14,14 +14,14 @@ async function start({resources, sources, screen}) {
   engine.globals.set('config_json', JSON.stringify(screen));
   evaluateMail = engine.runPython(`
 import json
-from bridge import parse_eml, plan
+from bridge import copy_plan, parse_eml, plan
 from screen import held
 screen_config = json.loads(config_json)
 def dispatch(op, arg):
-    if op == 'parse':
-        return json.dumps(parse_eml(bytes(arg.to_py())), ensure_ascii=False)
+    if op in ('parse', 'copy-parse'):
+        return json.dumps(parse_eml(bytes(arg.to_py()), global_copy=op == 'copy-parse'), ensure_ascii=False)
     mail, pages, express = json.loads(arg)
-    result = plan(mail, pages, express)
+    result = copy_plan(mail, pages) if op == 'copy-plan' else plan(mail, pages, express)
     if held(mail, pages, screen_config):
         result.pop('review', None)
         result.update(status='review', reason='payroll', plans=[])

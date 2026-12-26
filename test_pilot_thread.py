@@ -6,7 +6,7 @@ from email.message import EmailMessage
 import json
 import unittest
 
-from pilot.bridge import parse_eml, plan
+from pilot.bridge import copy_plan, parse_eml, plan
 from pilot.screen import held
 from tools.create_scanner import issue
 
@@ -272,3 +272,74 @@ class ReviewCopyTests(unittest.TestCase):
         mail,pages = self.read(self.make_mail())
         pages[-1]['text'] = 'Riley Sunpetal-Wren'
         self.assertTrue(held(mail,pages,policy))
+
+
+class GlobalCopyTests(unittest.TestCase):
+    @staticmethod
+    def parse(message, text=None):
+        mail = parse_eml(message.as_bytes(), global_copy=True)
+        pages = []
+        for a in mail['attachments']:
+            for n, value in enumerate((text or {}).get(a['file'], ['']), 1):
+                pages.append(dict(id=len(pages)+1, page=n, text=value,
+                                  part=a['part'], file=a['file'], sha=a['sha']))
+        return mail, pages
+
+    def assert_order(self, message, expected, text=None):
+        mail, pages = self.parse(message, text)
+        result = copy_plan(mail, pages)
+        self.assertEqual(result['reason'], 'globalCopy')
+        self.assertEqual(result['review'], {'copyIds': expected})
+        self.assertEqual(sorted(expected), list(range(1, len(pages)+1)))
+        self.assertEqual(result['plans'], [])
+        for express in (True, False):
+            self.assertEqual(plan(mail, pages, express)['reason'], 'unsupported')
+        return mail, pages
+
+    def test_body_only_and_scan_or_claim(self):
+        self.assert_order(letter('Invoice 300 in this message.'), [])
+        self.assertEqual(copy_plan(*self.parse(letter('')))['reason'], 'missing')
+        for title in ('Invoice-21.pdf', 'Petty Cash.pdf', 'Employee Reimbursement.pdf', 'Cheque Request.pdf'):
+            msg = letter('Unmatched source files')
+            msg.add_attachment(b'photo', maintype='image', subtype='jpeg', filename='photo.jpg')
+            for name in ('detail.pdf', title):
+                msg.add_attachment(b'%PDF-test\n%%EOF', maintype='application', subtype='pdf', filename=name)
+            self.assert_order(msg, [3,4,2,1], {title:['', '']})
+
+    def test_conflicting_subject_and_multiple_reports_are_preserved_together(self):
+        for binary in (True, False):
+            msg = ReviewCopyTests.make_mail(binary=binary, reports=2)
+            self.assertIn('unsupported', parse_eml(msg.as_bytes())['flags'])
+            mail, pages = self.assert_order(msg, [2,3,1,4,5], {
+                'summary.pdf':['Estimate'], 'billing.pdf':['Invoice TR-502', 'Details']})
+            self.assertTrue(all(a['nested'] for a in mail['attachments'][-2:]))
+            self.assertEqual(copy_plan(mail, pages[:-1])['reason'], 'missing')
+            self.assertEqual(copy_plan(mail, [dict(p, sha='changed') for p in pages])['reason'], 'missing')
+            self.assertNotIn('review', copy_plan(dict(mail, flags=['layout']), pages))
+
+    def test_one_binary_eml_with_its_own_invoice_and_photo(self):
+        inner = letter('Earlier correspondence')
+        inner.add_attachment(b'image', maintype='image', subtype='jpeg', filename='site.jpg')
+        inner.add_attachment(b'%PDF-test\n%%EOF', maintype='application', subtype='pdf', filename='inv11.pdf')
+        msg = letter('Main message')
+        msg.add_attachment(inner.as_bytes(), maintype='application', subtype='octet-stream', filename='mail.eml')
+        self.assertIn('unsupported', parse_eml(msg.as_bytes())['flags'])
+        self.assert_order(msg, [2,1])
+
+    def test_never_propose_incomplete_or_sensitive_copy(self):
+        for data, mime, expected in [(b'bad', 'application/pdf', 'invalid'),
+                                     (b'%PDF-incomplete', 'application/pdf', 'invalid'),
+                                     (b'audio', 'audio/wav', 'unsupported'),
+                                     (b'not a zip', 'application/zip', 'unsupported')]:
+            msg = letter()
+            major, minor = mime.split('/')
+            msg.add_attachment(data, maintype=major, subtype=minor)
+            self.assertEqual(copy_plan(*self.parse(msg))['reason'], expected)
+        multiple = packet(letter())
+        multiple.add_attachment(letter())
+        for msg in (multiple, packet(packet(letter()))):
+            self.assertEqual(copy_plan(*self.parse(msg))['reason'], 'unsupported')
+        self.assertEqual(copy_plan(*self.parse(packet(letter('Updated bank details'))))['reason'], 'bank')
+        mail, pages = self.parse(packet(letter()), {'bill.pdf':['Updated bank details']})
+        self.assertEqual(copy_plan(mail, pages)['reason'], 'bank')
+        self.assertNotIn('review', copy_plan(parse_eml(letter().as_bytes()), []))

@@ -204,6 +204,36 @@ async function extract(page) {
   return text.trim()
 }
 
+function inCorrespondence(a, mail, artwork) {
+  const letter = a.embedded === 'body' ? mail : a.embedded === 'thread' && mail.thread
+  return a.type === 'image' && a.inline && a.cid && letter &&
+    (letter.rich ? a.inLetter && letter.rich.cids.includes(a.cid.toLowerCase())
+      : artwork[a.embedded].some(item => item.cid === a.cid))
+}
+
+// File titles identify sources, including unknown or disputed documents.
+// A sorted list of unique page IDs alone cannot certify all parts survived
+// inspection. Verify every source's real page count and inline placement.
+function copySections(ids, lookup, mail, artwork) {
+  check(mail.copyOnly === true && artwork && !mail.flags.length && ids.length === lookup.size, 'INCOMPLETE')
+  const remaining = new Map(mail.attachments.map(a => [a.part, a]))
+  const sections = []
+  for (let pos = 0; pos < ids.length;) {
+    const { source } = lookup.get(ids[pos])
+    const doc = remaining.get(source.part)
+    check(doc && source.sha === doc.sha, 'INCOMPLETE')
+    remaining.delete(source.part)
+    sections.push([doc.file, pos])
+    const count = source.pdf?.numPages ?? source.office?.pages.length ?? 1
+    for (let index = 1; index <= count; index++) {
+      const next = lookup.get(ids[pos++])
+      check(next?.source === source && next.index === index, 'INCOMPLETE')
+    }
+  }
+  for (const a of remaining.values()) check(inCorrespondence(a, mail, artwork), 'INCOMPLETE')
+  return sections
+}
+
 // A held packet can be read as one complete evidence copy. The planner
 // identifies the invoice and estimate. Match its order against actual PDF
 // page counts, rather than inferring a document boundary from extracted text.
@@ -218,10 +248,7 @@ function reviewStarts(ids, lookup, mail, artwork) {
     } else {
       // Reject unreferenced inline pictures even when normal filing would
       // skip a small logo. Each picture must be placed with its own letter.
-      const letter = a.embedded === 'body' ? mail : a.embedded === 'thread' && mail.thread
-      check(a.type === 'image' && a.inline && a.cid && letter &&
-        (letter.rich ? a.inLetter && letter.rich.cids.includes(a.cid.toLowerCase())
-          : artwork[a.embedded].some(item => item.cid === a.cid)), 'INCOMPLETE')
+      check(inCorrespondence(a, mail, artwork), 'INCOMPLETE')
     }
   }
   check(docs.size === 2 || docs.size === 3, 'INCOMPLETE')
@@ -242,15 +269,18 @@ function reviewStarts(ids, lookup, mail, artwork) {
 }
 
 async function assemble(ids, lookup, mail, mode, label, artwork) {
-  const review = mode === 'review-copy'
-  check(review ? label === 'INVOICE' : !mail.reviewPacket &&
+  const globalCopy = mode === 'global-copy'
+  const review = globalCopy || mode === 'review-copy'
+  check(globalCopy === !!mail.copyOnly, 'INCOMPLETE')
+  check(globalCopy ? label === 'COPY' : review ? label === 'INVOICE' : !mail.reviewPacket &&
     ['express', 'invoice', 'reviewed'].includes(mode), 'INCOMPLETE')
-  check(Array.isArray(ids) && ids.length && new Set(ids).size === ids.length &&
+  check(Array.isArray(ids) && (globalCopy || ids.length) && new Set(ids).size === ids.length &&
     ids.every(id => lookup.has(id)), 'INCOMPLETE')
   // Each invoice has its own page group. Claims still require every page,
   // in original order for Express. The label comes from the screened planner.
   const splitInvoice = mode === 'invoice' || (mode === 'express' && label === 'INVOICE')
-  const starts = review ? reviewStarts(ids, lookup, mail, artwork) : undefined
+  const starts = globalCopy ? copySections(ids, lookup, mail, artwork)
+    : review ? reviewStarts(ids, lookup, mail, artwork) : undefined
   if (mail.thread && !review) check(artwork && mode === 'express' && splitInvoice, 'INCOMPLETE')
   if (!splitInvoice) {
     check(ids.length === lookup.size, 'INCOMPLETE')
@@ -284,7 +314,7 @@ async function assemble(ids, lookup, mail, mode, label, artwork) {
       const scale = Math.min(612 / Math.min(width, height), 792 / Math.max(width, height))
       // Reserve a new strip below the source, even on a narrow receipt.
       const footer = review ? 24 : mode === 'express' ? 20 : 0
-      const paper = review ? Math.max(280, width * scale) : width * scale
+      const paper = review ? Math.max(globalCopy ? 340 : 280, width * scale) : width * scale
       const page = pdf.addPage([paper, height * scale + footer])
       page.drawImage(image, { width: width * scale, height: height * scale, x: (paper - width * scale) / 2, y: footer })
       if (mode === 'express') page.drawText('EXPRESS MODE', {
@@ -300,6 +330,12 @@ async function assemble(ids, lookup, mail, mode, label, artwork) {
     if (mail.thread && blank && !review) continue
     if (source.office) {
       await writer.append(source.office,index-1,mode==='express')
+      if (globalCopy) {
+        const page = pdf.getPage(pdf.getPageCount()-1)
+        page.setSize(page.getWidth(), page.getHeight()+24)
+        page.translateContent(0,24)
+        page.resetPosition()
+      }
       continue
     }
     // Render first even on a native-text path so a decode failure still
@@ -309,7 +345,7 @@ async function assemble(ids, lookup, mail, mode, label, artwork) {
       await append(canvas)
     })
   }
-  check(pdf.getPageCount() > 0, 'INCOMPLETE')
+  check(globalCopy ? pdf.getPageCount() === ids.length : pdf.getPageCount() > 0, 'INCOMPLETE')
   await appendLetters(pdf, mail, mode, label, artwork, bitmap, photoStart, writer, starts)
   if (review) check(pdf.getPageCount() <= MAX_PAGES)
   const bytes = await pdf.save()
@@ -346,9 +382,9 @@ function allWhite(canvas) {
   return true
 }
 
-export async function inspect(attachments, express = false, recognize = null, thread = false, photoPacket = false) {
+export async function inspect(attachments, express = false, recognize = null, thread = false, photoPacket = false, globalCopy = false) {
   const pages = [], lookup = new Map(), tasks = []
-  const artwork = thread || photoPacket ? { thread: [], body: [] } : undefined
+  const artwork = globalCopy || thread || photoPacket ? { thread: [], body: [] } : undefined
   let worker, closed = false, inputSize = 0, textSize = 0, scans = 0
   async function close() {
     if (closed) return
@@ -361,7 +397,7 @@ export async function inspect(attachments, express = false, recognize = null, th
     }
   }
   async function build(ids, mail, mode, label) {
-    check(!closed, 'INCOMPLETE')
+    check(!closed && globalCopy === (mode === 'global-copy'), 'INCOMPLETE')
     try {
       return await assemble(ids, lookup, mail, mode, label, artwork)
     } catch (e) {
@@ -426,7 +462,7 @@ export async function inspect(attachments, express = false, recognize = null, th
           group.push({ cid, alt, blob: source.image, number: group.length + 1 })
           continue
         }
-        if (inline && Math.max(width, height) <= 460 && Math.min(width, height) <= 145) continue
+        if (!globalCopy && inline && Math.max(width, height) <= 460 && Math.min(width, height) <= 145) continue
       }
       const count = source.office?.pages.length ?? source.pdf?.numPages ?? 1
       check(pages.length + count <= MAX_PAGES)
@@ -443,7 +479,7 @@ export async function inspect(attachments, express = false, recognize = null, th
           record.office = source.office.format
           record.ocr = false
         }
-        if (((thread && page > 1) || photoPacket) && source.pdf && !express && !text) {
+        if (!globalCopy && ((thread && page > 1) || photoPacket) && source.pdf && !express && !text) {
           await drawSource(source, page, canvas => {
             if (allWhite(canvas)) record.blank = true
           })

@@ -110,3 +110,25 @@ test('Review copies mark every source and letter, and bookmark each evidence gro
     assert.deepEqual(await page.getAnnotations(),[])
   }
 })
+
+test('Global copies bookmark every file, stamp narrow pages and support body-only messages',async t=>{
+  for (const sources of [[],[['invoice.pdf',0],['photo.jpg',1]]]) {
+    const pdf=await PDFDocument.create()
+    for(const source of sources)pdf.addPage([340,792])
+    const mail=letter('Reference','Original notes.')
+    await appendLetters(pdf,mail,'global-copy','COPY',{body:[],thread:[]},null,null,null,sources)
+    const task=getDocument({data:await pdf.save(),verbosity:0})
+    t.after(()=>task.destroy())
+    const doc=await task.promise
+    assert.deepEqual((await doc.getOutline()).map(s=>s.title),[...sources.map(s=>s[0]),'Source email'])
+    assert.equal(doc.numPages,sources.length+1)
+    for(let n=1;n<=doc.numPages;n++){
+      const page=await doc.getPage(n), {items}=await page.getTextContent()
+      const stamp=items.find(i=>i.str==='EXPRESS MODE / REVIEW COPY / NOT FOR PAYMENT')
+      assert.ok(stamp)
+      assert.equal(stamp.transform[5],n<=sources.length?8:757)
+      assert.ok(stamp.transform[4]+stamp.width<page.view[2]-(n<=sources.length?52:40))
+      if(n===doc.numPages)assert.ok(items.some(i=>i.str==='Original notes.'))
+    }
+  }
+})
