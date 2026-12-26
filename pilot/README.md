@@ -94,6 +94,14 @@ A single image-only PDF page can qualify when its subject or file name clearly i
 New Express copies display **EXPRESS MODE** and use `EXPRESS_MODE_*.pdf` filenames. They remain unverified. Express skips OCR, field completion, receipt matching and amount checks. It cannot reliably detect names or payment instructions in images. Damaged or missing pages, unclear grouping, conflicting revisions, payroll holds and detected bank changes still block output. Keep the originals. Copies do not authorize posting or payment.
 
 <a id="review-copy"></a>
+## Global Express mode
+
+1. Unlock the same browser profile and switch on **Global Express mode**. The switch starts off and is remembered for this Scanner when local preferences are available. It works independently of **Express merge**, which is for filing eligible invoices and requests.
+2. New reviews get a temporary copy when the complete email is readable. In **Email history**, narrow the results by search if needed. Choose **Download copy** or **Create review PDF** for one email. **Download ZIP** processes up to 50 available cases in the results, including those below **Show more**. Keep each ZIP within 128 MiB. Narrow the search or select fewer originals for larger exports.
+3. After a lock, reload or cache eviction, use **Choose originals** to match up to 50 files and download that selection. Selecting the wrong email does not import it. You can also drop pending originals back in the main workspace, where new mail is imported normally. A re-export may have different bytes. Keep the originals.
+4. Every PDF represents one email, including any recognizable invoice documents first, then estimates, other source pages, one supported attached email and the covering message. Multi-invoice copies stay together. Compare the short reference beside a ready row with the **EXPRESS_REVIEW_** filename. Every page carries a warning. Review status, stored evidence, payment authorization and reported counts stay unchanged. Protect downloaded files.
+5. A complete copy means every available source was included. It cannot establish that a sender included a missing page or that a total is correct. No additional OCR is performed for copies. Existing payroll holds, detected changes of payment details, unsupported content, unreadable or encrypted documents and size limits can prevent a download. See the row for the reason. Other eligible cases can still be downloaded.
+
 ## Compare an invoice, estimate and attached email
 
 Use this option in the external Scanner when one email contains one invoice PDF, one estimate or quote PDF and one attached email. The attached email may itself contain one PDF. Scanner checks messages attached as `message/rfc822` or as an `.eml` file labelled `application/octet-stream`.
@@ -273,6 +281,14 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 新极速副本标示 **EXPRESS MODE**，文件名为 `EXPRESS_MODE_*.pdf`，仍属未核验副本。极速模式跳过 OCR、字段完整性检查、收据匹配及金额核算。图片中的姓名和付款指示可能漏检。页面损坏或缺失、归属不明、同号修订内容冲突、薪资暂缓或检测到收款资料变更时仍会暂停出件。请保留原件。副本不能用作入账或付款批准。
 
 <a id="zh-review-copy"></a>
+### 全局极速模式
+
+1. 在原浏览器配置中开启 **Global Express mode**。开关初始关闭，浏览器允许时会为当前 Scanner 记住选择。原来的 **Express merge** 仍负责为符合条件的发票或申请出件。
+2. 导入后自动为可完整读取的待复核邮件准备临时副本。在**邮件记录**中可搜索缩小范围。点**下载核对副本**或**生成核对 PDF** 单封下载，点 **Download ZIP** 可打包当前结果中本机可用的前 50 封，包括尚未展开的记录。每批上限 128 MiB，超出时请缩小范围。
+3. 锁定、刷新或缓存清理后，点 **Choose originals** 可一次选最多 50 封原邮件，匹配后只打包这批原件，误选文件不会导入。也可重新拖入主工作区，未导入过的邮件仍按新邮件处理。重新导出可能改变文件内容，请保留最初的原件。
+4. 每封一份 PDF，可识别的发票在前，其次是估价单、其余附件页、受支持的一封随附邮件及外层正文。多张发票保留在同一核对副本中。文件名 **EXPRESS_REVIEW_** 后的编号对应就绪记录旁的短编号。每页带有禁止付款标记。复核状态、归档、付款权限和上报统计不变。请妥善保管已下载的文件。
+5. 副本只能保留发件人实际提供的内容，无法证明缺页已补齐或金额正确。生成副本不另做 OCR。薪资暂缓、收款资料变更、格式不支持、文件损坏、加密或超限可能阻止生成。请查看对应记录的提示，其他可用邮件仍能下载。
+
 ### 核对发票、估价单和随附邮件
 
 外网 Scanner 可核对同一封原信中的一份发票 PDF、一份估价或报价 PDF 和一封随附邮件。随附邮件内还可包含一份 PDF。支持 `message/rfc822` 邮件及标为 `application/octet-stream` 的 `.eml` 文件。

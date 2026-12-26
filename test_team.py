@@ -108,9 +108,9 @@ class TeamTests(unittest.TestCase):
             self.assertIsNone(self.team.role({'X-AP-Gateway': key, 'X-AP-User': 'staff-001'}))
 
     def test_route_matrix_fails_closed(self):
-        shared = 'team-status queue queue-action info import history dashboard outputs page pdf-page download hold reopen auto-status claim-check'
+        shared = 'team-status queue queue-action info import history dashboard outputs page pdf-page download express-copy hold reopen auto-status claim-check'
         review = 'audit release-hold roster roster-add roster-remove claim-publish publish'
-        denied = 'sample graph read-status auto-start auto-stop progress open stop unknown'
+        denied = 'sample graph read-status auto-start auto-stop progress open stop express-preference unknown'
         for role in ('scanner', 'supervisor', 'entry', 'reviewer', None, 'admin'):
             for route in shared.split():
                 self.assertEqual(self.team.allowed(role, '/'+route), role in ('scanner','supervisor'))

@@ -171,8 +171,9 @@ export async function appendLetters(pdf,mail,mode,label,artwork,bitmap,photoStar
   const docs=[]
   if (mail.thread) docs.push(['Attached email thread',mail.thread,artwork.thread])
   docs.push([mail.thread?'Covering email':'Source email',mail,artwork?.body])
-  const review=mode==='review-copy'
-  const entries=review ? reviewStarts.map((start,i)=>[
+  const globalCopy=mode==='global-copy'
+  const review=globalCopy || mode==='review-copy'
+  const entries=globalCopy ? [...reviewStarts] : review ? reviewStarts.map((start,i)=>[
     ['Invoice','Estimate','Attachment from email thread'][i],start
   ]) : [[label==='INVOICE'?'Invoice':'Source documents',0]]
   const emailStart=pdf.getPageCount()
@@ -220,7 +221,7 @@ export async function appendLetters(pdf,mail,mode,label,artwork,bitmap,photoStar
   for (let i=review?0:emailStart;i<count;i++) {
     const page=pdf.getPage(i),source=i<emailStart
     if (review) {
-      const stamp='REVIEW COPY / NOT FOR PAYMENT'
+      const stamp=(globalCopy?'EXPRESS MODE / ':'')+'REVIEW COPY / NOT FOR PAYMENT'
       const x=source?16:page.getWidth()-42-font.width(stamp,9,true)
       font.draw(page,stamp,x,source?8:page.getHeight()-35,9,copper,true)
     }

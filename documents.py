@@ -21,7 +21,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from analyze import BANK_NOTICE, analyze, bank_alert
 from claims import analyze_claim
-from pilot.bridge import body_conflict, parse_eml, plan, rich_message
+from pilot.bridge import body_conflict, copy_plan, parse_eml, plan, rich_message
 from pilot import office
 from pilot.outlook_msg import parse_msg
 
@@ -650,7 +650,7 @@ def font_note(report):
 def email_pdf(report, body_only=False, text_override=None, *, title='SOURCE EMAIL', artwork=(), cache=None):
     if report.get('rich') and not body_only and text_override is None:
         return _render_layout(report['rich'],title,bool(report.get('expressKind')))
-    compact=report.get('expressKind')=='INVOICE'
+    compact=report.get('expressKind')=='INVOICE' or report.get('reviewCopy')
     hdr=report['headers']
     text=report['body'] if text_override is None else text_override
     if not text and body_only:
@@ -673,7 +673,9 @@ def email_pdf(report, body_only=False, text_override=None, *, title='SOURCE EMAI
         if not body_only:
             c.setFillColorRGB(.05,.36,.34)
             c.setFont('Helvetica-Bold',11)
-            if report.get('expressKind'):
+            if report.get('reviewCopy'):
+                c.drawString(42,751,title+'  /  Auto Download')
+            elif report.get('expressKind'):
                 c.setFillColorRGB(.53,.26,.04)
                 c.drawString(42,751,title+'  /  EXPRESS MODE  /  NOT APPROVED FOR PAYMENT')
             else:
@@ -735,12 +737,79 @@ def email_pdf(report, body_only=False, text_override=None, *, title='SOURCE EMAI
     return stream.getvalue()
 
 
-def make_package(report, cache, invoice_ids, supporting, body_invoice=''):
+def make_review_copy(raw, cache):
+    """Re-parse the original in a disposable directory, separate from filing evidence."""
+    mail = parse_eml(raw, global_copy=True)
+    pages, artwork = [], {'body': [], 'thread': []}
+    for item in mail['attachments']:
+        if item.get('inLetter'):
+            continue
+        name, part = item['file'], item['part']
+        data = base64.b64decode(item.pop('base64'), validate=True)
+        if item.get('office'):
+            pages.extend(_office_pages(cache,part,name,data,item['office'],len(pages),False))
+            continue
+        # Keep small signature banners with their own letter. Never discard
+        # unreferenced images or treat a freestanding photo as a signature.
+        scope = item.get('embedded')
+        letter_source = mail['thread'] if scope=='thread' else mail
+        if scope and not letter_source.get('rich'):
+            w,h = read_image(data).size
+            if w<=1024 and h<=256 and w>=2*h:
+                (cache/str(part)).write_bytes(data)
+                artwork[scope].append(item)
+                continue
+        pdf = PdfReader(io.BytesIO(data)) if item['type']=='pdf' else None
+        if pdf is not None and pdf.is_encrypted:
+            raise ValueError('无法完整读取邮件及附件，请检查格式、加密或损坏情况。')
+        converted = _read_pages(cache,part,name,data,pdf is not None,len(pages),False)
+        if pdf is not None and len(converted)!=len(pdf.pages):
+            raise ValueError('转换后页数不符。')
+        pages.extend(converted)
+    decision = copy_plan(mail,pages)
+    if decision['reason']!='globalCopy':
+        raise ValueError({'bank': BANK_NOTICE, 'office': 'Word 或 Excel 文件未能完整转换，请核对原件。',
+                          'layout': 'HTML 正文未能完整排版，请核对原信。'}.get(
+                              decision['reason'],'无法完整读取邮件及附件，请检查格式、加密或损坏情况。'))
+    ids = decision['review']['copyIds']
+    if sorted(ids)!=list(range(1,len(pages)+1)):
+        raise ValueError('存在无效页码。')
+    screen = [*mail['names'], *(p['text'] for p in pages)]
+    def letter(source):
+        screen.extend([*source['headers'].values(), source['body']])
+        screen.extend(p['text'] for p in source.get('rich',{}).get('pages',[]))
+        return dict(headers=source['headers'], body=source.get('printedBody',source['body']),
+                    rich=source.get('rich'), reviewCopy=True)
+    report = dict(letter(mail),pages=pages,artwork=artwork)
+    if mail.get('thread'):
+        report['thread'] = letter(mail['thread'])
+    data,count = make_package(report,cache,ids,[],review_copy=True)
+    return data,count,screen
+
+
+def _marked_page(writer, page):
+    """Reserve a visible footer below inert content, including converted text and email pages."""
+    width,height = float(page.mediabox.width),float(page.mediabox.height)
+    w = max(350,width)
+    out = writer.add_blank_page(width=w,height=height+25)
+    out.merge_translated_page(page,(w-width)/2,25)
+    stream = io.BytesIO()
+    cv = canvas.Canvas(stream,pagesize=(w,25),invariant=1)
+    cv.setFillColorRGB(.54,.18,.03)
+    cv.rect(0,0,w,25,stroke=0,fill=1)
+    cv.setFillColorRGB(1,1,1)
+    cv.setFont('Helvetica-Bold',10)
+    cv.drawCentredString(w/2,9,'EXPRESS MODE / REVIEW COPY / NOT FOR PAYMENT')
+    cv.save()
+    out.merge_page(PdfReader(io.BytesIO(stream.getvalue())).pages[0])
+
+
+def make_package(report, cache, invoice_ids, supporting, body_invoice='', *, review_copy=False):
     """Rasterize untrusted pages, no links, JS, embedded files or macros in output."""
     body_invoice=body_invoice.replace('\r\n','\n').replace('\r','\n').strip()
     if report.get('fatal'):
         raise ValueError('原信正文不可用，请补件。')
-    if (bool(invoice_ids)==bool(body_invoice)) or len(set(invoice_ids+supporting))!=len(invoice_ids+supporting):
+    if (not review_copy and bool(invoice_ids)==bool(body_invoice)) or len(set(invoice_ids+supporting))!=len(invoice_ids+supporting):
         raise ValueError('请选一组发票页或正文发票，且页码不能重复。')
     lookup={p['id']:p for p in report['pages']}
     allids=invoice_ids+supporting
@@ -753,11 +822,18 @@ def make_package(report, cache, invoice_ids, supporting, body_invoice=''):
             raise ValueError('附件缓存已改变，请重新载入原信。')
     writer=PdfWriter()
     title = 'Auto Download | EXPRESS MODE' if report.get('expressKind') else 'Auto Download | Local trial'
+    if review_copy:
+        title='Auto Download | REVIEW COPY / NOT FOR PAYMENT'
     writer.add_metadata({'/Creator': 'Auto Download', '/Title': title})
+    def add_page(page):
+        if review_copy:
+            _marked_page(writer,page)
+        else:
+            writer.add_page(page)
     def append(data):
         reader=PdfReader(io.BytesIO(data))
         for page in reader.pages:
-            writer.add_page(page)
+            add_page(page)
         return len(reader.pages)
     expected=0
     if body_invoice:
@@ -771,9 +847,11 @@ def make_package(report, cache, invoice_ids, supporting, body_invoice=''):
     for index in allids:
         # Only the shared thread planner can allow a white trailing sheet.
         # Its original ID still participates in source and duplicate checks.
-        if thread and lookup[index].get('blank'):
+        if not review_copy and thread and lookup[index].get('blank'):
             continue
-        if len(sections)==1 and lookup[index]['image']:
+        if review_copy and lookup[index]['page']==1:
+            sections.append((lookup[index]['file'],expected))
+        elif not review_copy and len(sections)==1 and lookup[index]['image']:
             sections.append(('Supporting photos',expected))
         source=lookup[index]
         if source.get('office'):
@@ -781,7 +859,7 @@ def make_package(report, cache, invoice_ids, supporting, body_invoice=''):
             key=source['part']
             if key not in conversions:
                 conversions[key]=PdfReader(io.BytesIO(_converted(cache,source)))
-            writer.add_page(conversions[key].pages[source['page']-1])
+            add_page(conversions[key].pages[source['page']-1])
             expected+=1
             continue
         im=image_for_page(cache,lookup[index],1720)
@@ -805,12 +883,14 @@ def make_package(report, cache, invoice_ids, supporting, body_invoice=''):
         expected+=append(buf.getvalue())
     if thread:
         sections.append(('Attached email thread',expected))
-        expected+=append(email_pdf(dict(thread,expressKind='INVOICE'), title='ATTACHED EMAIL THREAD',
+        expected+=append(email_pdf(thread if review_copy else dict(thread,expressKind='INVOICE'), title='ATTACHED EMAIL THREAD',
                                    artwork=artwork['thread'],cache=cache))
     title='Covering email' if thread else 'Source email'
-    if sections:
+    if sections or review_copy:
         sections.append((title,expected))
     expected+=append(email_pdf(report,title=title.upper(),artwork=artwork.get('body',()),cache=cache))
+    if review_copy and expected>MAX_PAGES:
+        raise ValueError('成品页数不符。')
     for label,index in sections:
         writer.add_outline_item(label,index)
     result=io.BytesIO()
@@ -819,7 +899,7 @@ def make_package(report, cache, invoice_ids, supporting, body_invoice=''):
     if len(data)>128*1024**2:
         raise ValueError('成品体积超过 128 MiB，请核对页数。')
     with pdfium.PdfDocument(data) as check:
-        if len(check)!=expected or expected<2:
+        if len(check)!=expected or expected<(1 if review_copy else 2):
             raise ValueError('成品页数不符。')
         for k in range(expected):
             render(check,k,120,30000)

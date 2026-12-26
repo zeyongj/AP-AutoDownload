@@ -240,6 +240,8 @@ All members see active mail, attachments, the ledger and archived PDFs. Separate
 
 Supervisors can filter **Audit log** by operator ID, reference, action or result and export CSV. Times are UTC. Protect exports. A download request cannot prove a file was saved.
 
+---
+
 ## Download invoices in the external Scanner
 
 1. **Outlook.** Drop the message into Scanner. If no file arrives, save the .eml or .msg and drop or paste the file. Unicode MSG needs plain text or HTML and stored attachments. Use EML for RTF-only mail.
@@ -249,5 +251,12 @@ Supervisors can filter **Audit log** by operator ID, reference, action or result
 5. **History.** Retry with the original or use **Express PDF** if shown. For older Express copies, choose **Compact PDF** with the original. Only the download count increases.
 6. **Standard review.** Leave Express off. Open **Review** and check pages and fields. Confirm before choosing **Create PDF** if available. Escalate unresolved holds.
 7. **Invoice, estimate and attached email.** Open **Review** on the existing row. Select the same original if prompted. Choose **Download review copy** if offered. The copy keeps the review open, even in Express. It does not count as a filing or authorize payment.
+8. **Global Express mode.** Turn it on to download single review copies or a ZIP from history. Use **Choose originals** to match older emails. Export up to 50 per batch in Scanner or 20 on desktop and private team. Each marked copy keeps the review open and stays outside filing totals. Never use it for payment.
 
 > **EXPRESS MODE** copies use EXPRESS_MODE_*.pdf filenames and skip OCR, receipt, field and amount checks. They do not approve payment. Payroll holds, payment changes and damaged files can block output. Up to 50 emails, 32 MiB each. Optional local OCR covers eight English or Simplified Chinese scans per email.
+
+## Download a batch for review
+
+With Global Express mode on, search the external Scanner history and choose **Download ZIP**. The browser keeps temporary copies only. After a restart, use **Choose originals** to match exact files. Unmatched files are not imported through this button.
+
+On desktop or in a private team, the switch is also in **History**. Check the ZIP for skipped items. A copy shows what arrived. It cannot certify that receipts are complete, totals agree or a payment is unique. Holds remain in place.

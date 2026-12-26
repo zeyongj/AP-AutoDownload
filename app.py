@@ -2,9 +2,11 @@
 import argparse
 import base64
 import hmac
+import io
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 import shutil
@@ -12,6 +14,7 @@ import sys
 import threading
 import time
 import webbrowser
+import zipfile
 from urllib.parse import quote
 from team import SUPERVISOR, Team
 from team_work import TeamError, TeamWorkspace
@@ -20,7 +23,7 @@ from store import HERE, Trial, Problem, MAX, needs_review
 import graph_reader
 import i18n
 
-VERSION='0.17.1'
+VERSION='0.18.0'
 CLI_LANG=i18n.system_lang()
 
 
@@ -114,7 +117,15 @@ def _operation(server,path,raw,headers,arg,team,role):
     if path=='/info':
         return {'version':VERSION,'out':'' if team else str(t.out),'ocr':has_ocr(),
                 'sampleCount':0 if team else len(all_examples()),'role':role,
+                'globalExpress':not team and t._state('global-express')=='1',
                 'session':[t.get(key) for key in t.live],'settings':{} if team else t.settings()}
+    if path=='/express-preference' and not team:
+        if type(arg.get('enabled')) is not bool:
+            raise Problem('无效输入。')
+        t._set_state('global-express','1' if arg['enabled'] else '0')
+        return {'globalExpress':arg['enabled']}
+    if path=='/express-copy':
+        return t.review_copy(mid,budget=arg.get('budget',128*1024**2))
     if path=='/roster':
         return dict(names=t.payroll.names())
     if path in ('/roster-add','/roster-remove'):
@@ -154,7 +165,7 @@ def _operation(server,path,raw,headers,arg,team,role):
         message=t.publish(mid,arg.get('inv',{}))
         return dict(message=message,report=t.get(mid))
     if path=='/hold':
-        t.get(mid)
+        t.get(mid)['manualHold']=True
         t.log(mid,'人工暂缓','保留待核，不自动重试')
         return {'ok':True}
     if path=='/open':
@@ -507,15 +518,74 @@ class Local(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(blob)
 
-    def download(self,name,data):
+    def download(self,name,data,*,ready=None,skipped=0):
         self.send_response(200)
-        self.send_header('Content-Type','application/pdf')
+        self.send_header('Content-Type','application/pdf' if ready is None else 'application/zip')
+        if ready is not None:
+            self.send_header('X-Copies-Ready',str(ready))
+            self.send_header('X-Copies-Skipped',str(skipped))
         self.send_header('Content-Length',str(len(data)))
         self.send_header('Content-Disposition',"attachment; filename*=UTF-8''"+quote(name,safe=''))
         self.send_header('Cache-Control','no-store')
         self.send_header('X-Content-Type-Options','nosniff')
         self.end_headers()
         self.wfile.write(data)
+
+    def _check_session(self,user,key):
+        # Recheck after the request body arrives, and between batch items.
+        # A revocation invalidates old keys even if access was restored.
+        s=self.server
+        if s.stopping:
+            raise Problem('已退出。')
+        if s.team and (s.team.user(self.headers)!=user or
+                       not hmac.compare_digest(key,s.team.key(user))):
+            raise TeamError('session')
+
+    def _call(self,raw,user,key):
+        s=self.server
+        with s.lock:
+            self._check_session(user,key)
+            try:
+                if s.team:
+                    if self.path=='/auto-status':
+                        return auto_status(s)
+                    s.trial.actor=s.team.audit_id(user)
+                result=api(s,self.path,raw,self.headers)
+            finally:
+                s.trial.actor=''
+            s.touched=time.monotonic()
+            if s.team and s.team.role(self.headers)!=SUPERVISOR:
+                result=hide_matches(result)
+            return result
+
+    def _copy_batch(self,arg,user,key):
+        mids=arg['mids']
+        if (set(arg)!={'mids'} or not isinstance(mids,list) or not 1<=len(mids)<=20
+                or not all(isinstance(m,str) and re.fullmatch('[0-9a-f]{64}',m) for m in mids)):
+            raise Problem('请每批选择 1 至 20 封邮件。')
+        # Reserve 64 KiB for ZIP headers and skip details. Keep each case
+        # independent so a damaged message never yields an incomplete PDF.
+        bundle=io.BytesIO()
+        skips=[]
+        ready=0
+        with zipfile.ZipFile(bundle,'w') as archive:
+            for mid in dict.fromkeys(mids):
+                budget=max(0,128*1024**2-65536-bundle.tell())
+                try:
+                    name,data=self._call(json.dumps(dict(mid=mid,budget=budget)).encode(),user,key)
+                except TeamError:
+                    raise
+                except Problem as exc:
+                    skips.append(mid[:12]+'  '+i18n.tr(str(exc),'en'))
+                    continue
+                archive.writestr(name,data)
+                ready+=1
+                del data
+            if skips:
+                archive.writestr('skips.txt','\r\n'.join(skips)+'\r\n')
+        with self.server.lock:
+            self._check_session(user,key)
+        return self.download('Review-Copies.zip',bundle.getvalue(),ready=ready,skipped=len(skips))
 
     def do_GET(self):
         if self.path=='/' and self.headers.get_all('Host')==[self.server.host]:
@@ -536,6 +606,7 @@ class Local(BaseHTTPRequestHandler):
 
     def do_POST(self):
         s=self.server
+        user=None
         key=self.headers.get('X-AP-Key','')
         expected=s.key
         if s.team:
@@ -570,26 +641,12 @@ class Local(BaseHTTPRequestHandler):
             s.touched=time.monotonic()
             if self.path=='/progress':
                 return self.answer(dict(text=s.progress))
-            with s.lock:
-                if s.stopping:
-                    raise Problem('已退出。')
-                try:
-                    if s.team:
-                        # A revocation can commit while this request is uploading.
-                        # Check generation again even if access has since been restored.
-                        if (s.team.user(self.headers)!=user or
-                                not hmac.compare_digest(key,s.team.key(user))):
-                            raise TeamError('session')
-                        if self.path=='/auto-status':
-                            return self.answer(auto_status(s))
-                        s.trial.actor=s.team.audit_id(user)
-                    result=api(s,self.path,raw,self.headers)
-                finally:
-                    s.trial.actor=''
-                s.touched=time.monotonic()
-                if s.team and s.team.role(self.headers)!=SUPERVISOR:
-                    result=hide_matches(result)
-            if self.path=='/download':
+            if self.path=='/express-copy':
+                arg=json.loads(raw)
+                if isinstance(arg,dict) and 'mids' in arg:
+                    return self._copy_batch(arg,user,key)
+            result=self._call(raw,user,key)
+            if self.path in ('/download','/express-copy'):
                 return self.download(*result)
             self.answer(result)
         except TeamError as exc:
