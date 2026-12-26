@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.17.1][version-shield]][version-url]
+[![Version 0.18.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
@@ -42,7 +42,7 @@
 
 **[内网团队指南](docs/TEAM.md#zh) · [外网扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [外网主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [使用与交接说明](pilot/README.md#zh)**
 
-**[下载 v0.17.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.17.1/Auto-Download-v0.17.1.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
+**[下载 v0.18.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.18.0/Auto-Download-v0.18.0.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
 
 ![使用虚构样本的 Auto Download 仪表盘](docs/dashboard.zh-CN.png)
 
@@ -186,6 +186,8 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 
 **从 Outlook 导入。** 解锁 Scanner 后，直接把邮件拖到页面任意位置。浏览器须接收到邮件原文。若只收到链接或没有收到文件，请先保存邮件，再拖入或粘贴文件，也可点 **Choose emails**。支持 `.eml` 和符合条件的 Unicode `.msg`，每批最多 50 封，每封最多 32 MiB。MSG 须有纯文本或 HTML 正文，附件须保存在邮件内。只有 RTF 正文时，请导出带可读正文的 EML。[查看 Outlook 导入说明](pilot/README.md#zh-outlook)
 
+**全局极速模式**可直接下载带标记的核对副本，无需逐封打开复核。在外网 Scanner 开启 **Global Express mode**，到 **Email history** 选择 **Download ZIP** 或单封下载。刷新后可点 **Choose originals**，一次选多封完全相同的原件，在本机匹配。桌面及内网也可在**历史记录**开启。副本保留待复核状态，不改变归档或工作量计数。[历史记录批量下载说明](pilot/README.md#全局极速模式)
+
 **无需复核，直接下载发票。** 在 Scanner 先开启 **Express merge（极速合并）**，再拖入原始邮件。在 **Email history（邮件记录）** 点 **Download PDF（下载 PDF）**，无需进入 **Review** 或勾选确认。每张可明确区分的发票各生成一份未核验 PDF，依次包含发票、已匹配的附页和邮件正文。
 
 **发票附有照片。** 请保留原邮件中的照片。极速合并会先放一份符合条件的发票 PDF，再按附件顺序每页放一张照片，最后附上邮件正文。邮件明确说明附有发票和照片时，单页扫描件也可能直接出件。[查看照片处理条件](pilot/README.md#zh-photos)。
@@ -217,7 +219,7 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 <a id="zh-demo"></a>
 ## 演示
 
-[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.17.1/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
+[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.18.0/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
 
 1. 运行 26 封样本，比较左侧复核数和仪表盘。累计邮件和 PDF 来自完整台账。本次待核仅统计当前会话。分类标签可重叠。
 2. 在 **PDF 文件库** 搜索 `000817`。两家不同供应商用了同一票号，一张欧元，一张加元。点开后用左右键或翻页按钮查看原件和最后的邮件正文。
@@ -517,8 +519,8 @@ Windows PowerShell：
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.17.1-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.17.1
+[version-shield]: https://img.shields.io/badge/version-0.18.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.18.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

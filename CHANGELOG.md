@@ -2,6 +2,13 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.18.0] - 2026-12-26
+
+### Global Express mode / 全局极速模式
+
+- [#54](https://github.com/zeyongj/AP-AutoDownload/issues/54) Enable **Global Express mode** to download one clearly marked review PDF per email, individually or in a ZIP. This covers new and historical cases. Reviews stay open and the copies stay outside filing totals. 开启**全局极速模式**后，新旧待复核邮件均可单封下载或打包，每封一份有标记的 PDF。保留复核状态，副本不计入归档统计。
+- The external Scanner checks reselected originals against each record on the device. The local and private team apps use available source mail and audit exports. Unreadable or incomplete files and sensitive holds are skipped. 外网在本机匹配原件。桌面与内网使用可用原件并记录导出。无法完整读取的文件与敏感暂缓项会跳过。
+
 ## [0.17.1] - 2026-12-24
 
 ### Review copies in the external Scanner / 外网 Scanner 核对副本

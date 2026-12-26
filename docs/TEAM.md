@@ -43,6 +43,14 @@ The release includes code for a private pilot. It does not deploy a live service
 
 For example, if Scanner A imports an email and Scanner B claims the resulting review, A has one import and one outstanding review. B has one claim. There is only one task. If a Supervisor later creates a PDF, that output is part of the workspace total. Scanner rows alone can exclude Supervisor activity and older unattributed work. Compare cumulative snapshots over time by taking differences. Never add successive exports or infer attendance, approval or payment.
 
+### Download a review copy
+
+In **Import email** or **History**, turn on **Global Express mode**. Scanners and Supervisors can download an open case or ZIP batches of up to 20 available originals. If an original is unavailable, import the identical file again. Keep the original subject to your retention policy. Each copy combines the supplied evidence for one message and is marked on every page. Missing source documents, payroll and bank holds, incomplete rendering and size limits can block a copy. Check the ZIP skip report.
+
+The team host checks access on each request, records export attempts in the audit log and leaves assignments, resolutions and filing counters unchanged. The export does not grant approval authority. Treat downloaded copies as sensitive.
+
+在导入邮件或历史记录开启**全局极速模式**。扫描员与主管可下载单项或每批最多 20 封的 ZIP。原件不可用时，请重新导入完全相同的文件。每封生成一份带标记的核对副本。对缺原件、薪资或收款变更拦截、无法完整转换、超出限制的记录，请查看跳过清单。内网逐次验证权限并保留导出审计。领取、结案及归档统计不变。请按内部规定保管下载文件。
+
 ### Import mail and use Express
 
 Choose, drop or paste the exported EML or supported Unicode MSG. Save the original first when Outlook supplies only a link. MSG needs a text or HTML body and stored attachments. Keep the exact file for later review. Enable PDF creation and **EXPRESS MODE** before importing to make unverified copies. For a single eligible invoice PDF, supporting photos follow the invoice in attachment order, or a single attached conversation without further documents follows it. The covering email comes last. Express skips OCR and financial checks. Check unclear groupings, payment changes, damaged evidence and holds. For a pending standard import that has no filing, hold or assignment, reimport the same file with Express enabled to try once. Existing review tasks still require a Supervisor decision.
