@@ -27,7 +27,7 @@ function commands(doc,index,title,express) {
     ...(doc.format?[text(w-94,h-22,(index+1)+' / '+doc.pages.length,8,muted)]:[])
   ]
 }
-const officeTitle=doc=>doc.format==='xlsx'?'Excel attachment':'Word attachment'
+const officeTitle=doc=>['xls','xlsx'].includes(doc.format)?'Excel attachment':'Word attachment'
 
 export async function previewOffice(doc,index,ctx,decode) {
   const {width,height}=doc.pages[index]

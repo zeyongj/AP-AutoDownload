@@ -212,7 +212,7 @@ def page_info(page):
     text = clean(page['text'])
     lines = text.splitlines()
     # The renderer's sheet banner is neither a supplier nor a document title.
-    if page.get('office')=='xlsx' and lines and re.match(r'^Worksheet [0-9]+ · ',lines[0]):
+    if page.get('office') in ('xls','xlsx') and lines and re.match(r'^Worksheet [0-9]+ · ',lines[0]):
         lines = lines[1:]
     top = lines[:32]
     markers = []
@@ -296,8 +296,8 @@ def page_info(page):
 def neutral_office(p):
     # No payment document, second invoice reference or standalone claim may
     # pass as a generic worksheet. Only our static converter sets office.
-    content = re.sub(r'^Worksheet [0-9]+ · [^\n]*\n', '', p['text']) if p['office']=='xlsx' else p['text']
-    return (p['office'] in ('docx','xlsx') and re.search(r'\w', content)
+    content = re.sub(r'^Worksheet [0-9]+ · [^\n]*\n', '', p['text']) if p['office'] in ('xls','xlsx') else p['text']
+    return (p['office'] in ('doc','docx','xls','xlsx') and re.search(r'\w', content)
             and not re.search(r'(?i)\b(?:invoices?|inv\.?|quotes?|quotation|estimate|statement|'
                               r'credit|receipt|cheque|reimbursement|petty cash|(?:service|work|purchase) order)\b|'
                               r'发票|收据|对账单|报价|工单|报销|备用金|支票', content))

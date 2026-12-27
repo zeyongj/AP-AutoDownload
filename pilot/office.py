@@ -1,4 +1,4 @@
-"""Read bounded, passive OOXML packages in memory. Never open external targets."""
+"""Read bounded, passive Office documents in memory. Never open external targets."""
 import io
 import posixpath
 import re
@@ -8,10 +8,12 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 if __package__:
     from .rich_layout import Layout, check
+    from .legacy import parse_legacy
     from .docx import parse_docx
     from .xlsx import parse_xlsx
 else:
     from rich_layout import Layout, check
+    from legacy import parse_legacy
     from docx import parse_docx
     from xlsx import parse_xlsx
 
@@ -21,10 +23,18 @@ FORMATS = {
 }
 
 
+LEGACY = {'doc': 'application/msword', 'xls': 'application/vnd.ms-excel'}
+
+
 def kind(name, mime):
     ext = name.lower().rsplit('.',1)[-1] if '.' in name else ''
+    if ext in LEGACY or ext in FORMATS:
+        return ext
+    for key, content_type in LEGACY.items():
+        if mime == content_type:
+            return key
     for key, (_, suffix) in FORMATS.items():
-        if ext==key or mime=='application/vnd.openxmlformats-officedocument.'+suffix:
+        if mime=='application/vnd.openxmlformats-officedocument.'+suffix:
             return key
     return ''
 
@@ -122,11 +132,14 @@ class Book:
 
 def convert(data, fmt):
     try:
-        check(data.startswith(b'PK\x03\x04') and fmt in FORMATS,'unsupported')
-        with ZipFile(io.BytesIO(data)) as archive:
-            book=Book(archive,fmt)
-            blocks=(parse_docx if fmt=='docx' else parse_xlsx)(book)
-        wide=fmt=='xlsx' and any(b.get('type')=='table' and
+        if fmt in LEGACY:
+            blocks = parse_legacy(data, fmt)
+        else:
+            check(data.startswith(b'PK\x03\x04') and fmt in FORMATS,'unsupported')
+            with ZipFile(io.BytesIO(data)) as archive:
+                book=Book(archive,fmt)
+                blocks=(parse_docx if fmt=='docx' else parse_xlsx)(book)
+        wide=fmt in ('xls','xlsx') and any(b.get('type')=='table' and
                   max((sum(c.get('span',1) for c in row) for row in b['rows']),default=0)>5
                   for b in blocks)
         output=Layout(wide).render(blocks)
