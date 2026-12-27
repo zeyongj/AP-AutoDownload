@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.18.0][version-shield]][version-url]
+[![Version 0.19.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
@@ -42,7 +42,7 @@
 
 **[内网团队指南](docs/TEAM.md#zh) · [外网扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [外网主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [使用与交接说明](pilot/README.md#zh)**
 
-**[下载 v0.18.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.18.0/Auto-Download-v0.18.0.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
+**[下载 v0.19.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.19.0/Auto-Download-v0.19.0.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
 
 ![使用虚构样本的 Auto Download 仪表盘](docs/dashboard.zh-CN.png)
 
@@ -136,7 +136,7 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 <a id="zh-prerequisites"></a>
 ### 环境要求
 
-* **Python 3.12**，以及 `requirements.txt` 中的依赖：Pillow、pypdf、pypdfium2 和 reportlab。
+* **Python 3.12**，以及 `requirements.txt` 中的全部依赖，包括 cryptography、msoffcrypto-tool 和 olefile。升级时请重新安装依赖。
 * **macOS**（已测试）或 **Windows 11**（尚未实机验收）。
 * 可选文字识别：Mac 上有本地开发工具时，启动器会编译 Vision 识别助手；Windows 上需有 `tesseract` 命令。
 * 支持硬链接的本地磁盘，如 APFS 或 NTFS。
@@ -219,7 +219,7 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 <a id="zh-demo"></a>
 ## 演示
 
-[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.18.0/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
+[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.19.0/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
 
 1. 运行 26 封样本，比较左侧复核数和仪表盘。累计邮件和 PDF 来自完整台账。本次待核仅统计当前会话。分类标签可重叠。
 2. 在 **PDF 文件库** 搜索 `000817`。两家不同供应商用了同一票号，一张欧元，一张加元。点开后用左右键或翻页按钮查看原件和最后的邮件正文。
@@ -273,8 +273,14 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 | HTML 邮件 | 支持的样式、表格、列表、引用回复和通过内容标识符 (CID) 关联的信内图片 | 对照表头和金额。程序不会执行邮件脚本，也不会加载远程图片、字体或样式。 |
 | Word `.docx` | 段落、列表、表格、显式分页符及内嵌 PNG 或 JPEG 图片 | 简单页眉和页脚各显示一次。分页和换行位置可能变化。 |
 | Excel `.xlsx` | 按顺序排入可见工作表，保留合并单元格、常用数字格式及支持的静态标志图 | 检查日期、币种、正负号和小数位。公式仅显示上次保存的结果，该结果可能过时，请独立验算总额。 |
+| Word 97–2003 `.doc` | 支持的正文、简单表格与分页 | 核对原件内容，排版可能变化。 |
+| Excel 97–2003 `.xls` | 支持的 BIFF8 工作表、保存值和基本格式 | 请逐表核对缓存的公式结果。程序不执行宏。 |
 
-例如，一张发票附有明确对应的报价单，请核对成品依次为发票、报价单和邮件正文。常规核对照旧，极速模式跳过财务核对。请保留原件。归属不明、旧版 `.doc` 或 `.xls`、含宏或加密的文件、缺少公式结果及不支持的对象均需复核。凭据不完整时，请索取可读 PDF 或受支持的完整文件。
+**有密码的附件。** 开启 **Global Express mode（全局极速模式）**。外网导入原件或在历史记录中创建核对副本。本机与内网点击 **Download copy（下载副本）** 或 ZIP 批量下载。按提示逐个输入已获授权的文件打开密码。外网只在当前设备上处理密码，内网通过团队的安全连接交给已登录的内网主机。可选择仅在当前会话为相同附件记住密码，关闭全局极速模式或刷新即可清除。请勿输入邮箱或账户密码。
+
+受支持的加密 PDF、Word 和 Excel 会生成**未加密的核对副本**。请妥善保管下载文件，副本保留原复核状态，禁止据此付款。缺少密码、密码错误、PDF 限制导出、不支持的加密格式或内容不完整时，整封邮件跳过，其他邮件可以继续处理。程序不恢复未知密码，不处理需要额外权限管理授权的文件。
+
+例如，一张发票附有明确对应的报价单，请核对成品依次为发票、报价单和邮件正文。常规核对照旧，极速模式跳过财务核对。请保留原件。归属不明、含宏或不支持的加密格式、缺少公式结果及不支持的对象均需复核。凭据不完整时，请索取可读 PDF 或受支持的完整文件。
 
 详见[外网 Scanner 说明](pilot/README.md#zh-conversion)和[内网团队流程](docs/TEAM.md#zh-conversion)。
 
@@ -482,7 +488,7 @@ Windows PowerShell：
 - [ ] Windows 实机验收
 - [x] 还原支持的 HTML 版式及信内图片，不加载远程资源
 - [x] 自动转换支持的 DOCX 和 XLSX 附件并合并到 PDF
-- [ ] 扩展旧版 Office 格式和已获授权的加密文件支持
+- [x] 支持常见 Word、Excel 97–2003 文档及用授权密码生成 PDF、Office 核对副本
 - [ ] 同号更正版自动生成新版本
 
 首批真实邮件建议先关闭“生成试用 PDF”，核对建议后再逐张生成。
@@ -519,8 +525,8 @@ Windows PowerShell：
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.18.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.18.0
+[version-shield]: https://img.shields.io/badge/version-0.19.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.19.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.18.0][version-shield]][version-url]
+[![Version 0.19.0][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
@@ -42,7 +42,7 @@
 
 **[Private team guide](docs/TEAM.md) · [External Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [External Supervisor dashboard](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [Pilot guide](pilot/README.md)**
 
-**[Download v0.18.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.18.0/Auto-Download-v0.18.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
+**[Download v0.19.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.19.0/Auto-Download-v0.19.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
 
 ![Auto Download dashboard with synthetic data](docs/dashboard.png)
 
@@ -136,7 +136,7 @@ To use the browser pilot, skip the desktop installation and go to [Scanner and S
 <a id="en-prerequisites"></a>
 ### Prerequisites
 
-* **Python 3.12** with the packages in `requirements.txt`: Pillow, pypdf, pypdfium2 and reportlab.
+* **Python 3.12** with all packages in `requirements.txt`, including cryptography, msoffcrypto-tool and olefile. Reinstall the dependencies when upgrading.
 * **macOS** (tested) or **Windows 11** (not yet tested on a real machine).
 * Optional OCR: Apple's developer tools on a Mac (the launcher compiles the Vision helper), or a `tesseract` command on Windows.
 * A local disk that supports hard links, such as APFS or NTFS.
@@ -219,7 +219,7 @@ Standard review cannot release scans, conflicting or unclear pages, revisions, c
 <a id="en-demo"></a>
 ## Demo
 
-[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.18.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
+[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.19.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
 
 1. Select **Run 26 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
 2. In **PDF library**, search for `000817`. Different suppliers used the same number, one in EUR and one in CAD. Select either file and use the arrow keys or page controls to inspect the invoice and the email at the end.
@@ -273,8 +273,14 @@ Save the full message with its attachments and import the EML or supported MSG a
 | HTML email | Supported styles, tables, lists, quoted replies and inline images referenced by content ID (CID) | Compare row labels and amounts. Scripts stay inactive and remote images, fonts and styles are blocked. |
 | Word `.docx` | Paragraphs, lists, tables, explicit page breaks and embedded PNG or JPEG images | A simple header and footer appear once each. Pagination and text wrapping may change. |
 | Excel `.xlsx` | Visible sheets in order, merged cells, common number formats and supported static logos | Check dates, currency, signs and decimals. Formulas display saved results only. They may be out of date. Verify totals independently. |
+| Word 97–2003 `.doc` | Supported main text, simple tables and page breaks | Compare the content with the original. Layout may change. |
+| Excel 97–2003 `.xls` | Supported BIFF8 worksheets, saved values and basic formats | Check every sheet and saved formula result. Macros are never run. |
 
-For one invoice and a clearly linked quote, check the invoice first, the quote next and the covering email last. Regular checks still apply. Express skips financial checks. Keep the original and review unclear matches, legacy `.doc` or `.xls` files, macros, encrypted documents, missing formula results and unsupported objects. For incomplete evidence, request a readable PDF or a complete supported file.
+**Password-protected attachments.** Switch on **Global Express mode**. In the external Scanner, import the original or create a review PDF from history. On desktop and the private team host, select **Download copy** or the ZIP action. Enter only the authorized file opening password for each prompt. The external pilot processes it on this device. The private team app sends it to the authenticated private host over the team's secure connection. Optional memory is limited to this session and the exact attachment. Turn off Global Express or reload to clear it. Never enter a mailbox or account password.
+
+Supported password-protected PDFs and Word/Excel documents produce **unencrypted review copies**. Protect the downloads. A copy leaves the review open and does not authorize payment. Missing or incorrect passwords, denied PDF export permissions, unsupported encryption or incomplete content skip the whole affected email. Other emails can continue. There is no recovery of unknown passwords or rights-managed content.
+
+For one invoice and a clearly linked quote, check the invoice first, the quote next and the covering email last. Regular checks still apply. Express skips financial checks. Keep the original and review unclear matches, macros, unsupported encryption, missing formula results and unsupported objects. For incomplete evidence, request a readable PDF or a complete supported file.
 
 See the [external Scanner guide](pilot/README.md#conversion) and [private team procedure](docs/TEAM.md#conversion).
 
@@ -482,7 +488,7 @@ Running again adds no PDFs. Passing the samples proves only these cases, not rec
 - [ ] Test Windows on a real machine
 - [x] Render supported HTML layouts and embedded images without loading remote resources
 - [x] Convert supported DOCX and XLSX attachments and merge them into the PDF
-- [ ] Extend support to legacy Office formats and authorized encrypted files
+- [x] Support common Word and Excel 97–2003 files and authorized password-protected PDF and Office review copies
 - [ ] Create new versions for corrected invoices with the same number
 
 For the first real batch, turn off **Create trial PDFs**, review the suggestions, then generate invoices one by one.
@@ -519,8 +525,8 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.18.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.18.0
+[version-shield]: https://img.shields.io/badge/version-0.19.0-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.19.0
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

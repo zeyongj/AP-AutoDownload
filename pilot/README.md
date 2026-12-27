@@ -53,13 +53,14 @@ Use the original private `.scanner` and its original browser profile to open the
 <a id="conversion"></a>
 ## Convert HTML, Word and Excel in Scanner
 
-Open **Automatic conversion · HTML, DOCX and XLSX** in the import area for details. Drop or choose the exported EML or supported MSG. Include the actual attachments in the message. A sharing link alone cannot supply a document. Standard and Express modes both convert automatically.
+Open **Automatic conversion · HTML, Word and Excel** in the import area for details. Drop or choose the exported EML or supported MSG. Include the actual attachments in the message. A sharing link alone cannot supply a document. Standard and Express modes both convert automatically.
 
 - HTML tables, lists, quoted replies and supported CID images print with the covering email. Remote images, fonts and styles stay blocked.
 - Word `.docx` supports lists, tables, explicit page breaks and embedded PNG or JPEG images. Simple headers and footers appear once each.
 - Excel `.xlsx` preserves visible sheet order, merged cells, supported numeric formats and static logos. Verify totals independently. Saved formula results can be stale and the renderer never recalculates them.
+- Word 97–2003 `.doc` supports main text and simple tables. Excel 97–2003 `.xls` supports basic BIFF8 worksheets and stored formula results. Headers, footnotes, drawings or unsupported cell records can block older formats.
 
-Use **Email history** to preview the PDF or open **Review**. For legacy `.doc` and `.xls`, protected files, macros, missing results or unsupported objects, obtain a complete readable replacement. Keep the original file for comparison.
+Use **Email history** to preview the PDF or open **Review**. For protected files, see [Open protected attachments](#protected). For macros, missing results or unsupported objects, obtain a complete readable replacement. Keep the original file for comparison.
 
 The hosted Scanner and standalone build process files inside the browser. They need neither a Graph connection nor an Office installation. Existing seat checks still apply. Sharing sends counts only.
 
@@ -100,7 +101,17 @@ New Express copies display **EXPRESS MODE** and use `EXPRESS_MODE_*.pdf` filenam
 2. New reviews get a temporary copy when the complete email is readable. In **Email history**, narrow the results by search if needed. Choose **Download copy** or **Create review PDF** for one email. **Download ZIP** processes up to 50 available cases in the results, including those below **Show more**. Keep each ZIP within 128 MiB. Narrow the search or select fewer originals for larger exports.
 3. After a lock, reload or cache eviction, use **Choose originals** to match up to 50 files and download that selection. Selecting the wrong email does not import it. You can also drop pending originals back in the main workspace, where new mail is imported normally. A re-export may have different bytes. Keep the originals.
 4. Every PDF represents one email, including any recognizable invoice documents first, then estimates, other source pages, one supported attached email and the covering message. Multi-invoice copies stay together. Compare the short reference beside a ready row with the **EXPRESS_REVIEW_** filename. Every page carries a warning. Review status, stored evidence, payment authorization and reported counts stay unchanged. Protect downloaded files.
-5. A complete copy means every available source was included. It cannot establish that a sender included a missing page or that a total is correct. No additional OCR is performed for copies. Existing payroll holds, detected changes of payment details, unsupported content, unreadable or encrypted documents and size limits can prevent a download. See the row for the reason. Other eligible cases can still be downloaded.
+5. A complete copy means every available source was included. It cannot establish that a sender included a missing page or that a total is correct. No additional OCR is performed for copies. Existing payroll holds, detected changes of payment details, unsupported content, unreadable or restricted documents and size limits can prevent a download. See the row for the reason. Other eligible cases can still be downloaded.
+
+<a id="protected"></a>
+### Open protected attachments
+
+1. Confirm you may open the document and save an unencrypted review copy. Enable **Global Express mode** before import or choose **Create review PDF** on the pending row. If prompted, provide the same original email. Regular processing and **Express merge** leave protected items in review.
+2. Check the filename and short attachment reference. Enter the authorized file opening password and choose **Open attachment**. Repeat for other protected files. Never enter a mailbox password or sign-in code. The browser can open supported PDF, `.doc`, `.xls`, `.docx` and `.xlsx` files. Some legacy encryption and rights-managed formats remain unsupported. PDFs must permit printing, copying and assembly.
+3. Choose **Skip email** if you lack permission or the password. A failed or skipped attachment excludes that entire email. Other eligible cases can proceed. Verify the password through an approved channel before retrying. Request an authorized export for documents that cannot be opened or rendered in full.
+4. Choose **Download copy** when ready. Compare against the originals. The PDF and ZIP are unencrypted. Keep downloads in approved storage.
+
+Passwords stay in this browser. The Supervisor receives counts only. Remembering a password is optional and limited to an exact attachment in this tab. **Forget attachment passwords** clears remembered passwords and temporary copies. Locking, reloading or turning off Global Express also clears them. Saved downloads remain on the device.
 
 ## Compare an invoice, estimate and attached email
 
@@ -143,7 +154,7 @@ If standard creation is blocked, keep the evidence and follow your organization'
 1. Have the pilot owner deliver one private `.scanner` file directly to the designated scanner through an approved channel. Keep this file private and unchanged. Never put it in Git, a public link, a screenshot or a ticket. Anyone with a copy can use that credential while enabled. It does not establish a person's identity or enforce a single device.
 2. Use an approved device and one regular Chrome or Edge profile. Open the exact HTTPS pilot URL above and choose the file. Keep only one pilot tab open. The browser unlocks the workspace and processes mail locally. Use a separate test deployment for file-based practice. Managed files report automatically even in a new profile.
 3. Drop authorized emails or use **Choose emails**. Up to 50 files per batch, 32 MiB each and 80 attachment pages per message. The browser reads text PDFs and supported single-frame images. It never connects to a mailbox. For [Outlook messages](#outlook), keep an export of each original file. Encrypted PDFs and unsupported image formats need separate handling.
-4. Standard processing splits clearly identified invoices and checks eligible claims. For a quick copy, [use Express for invoices](#express) or turn it on for **Petty Cash**, **Employee Reimbursement** and **Cheque Request**. Requests need a readable PDF or a supported DOCX or XLSX file. Express combines their attachment pages in message order and appends the email headers and visible body text.
+4. Standard processing splits clearly identified invoices and checks eligible claims. For a quick copy, [use Express for invoices](#express) or turn it on for **Petty Cash**, **Employee Reimbursement** and **Cheque Request**. Requests need a readable PDF or a supported Word or Excel file. Express combines their attachment pages in message order and appends the email headers and visible body text.
 5. Use **Download PDF** to save a local copy. Keep the original email and attachments for signatures, source text and audit. If the app detects a payroll hold, changed payment instructions or an incomplete attachment, ask the supervisor to check the original in a separate approved workspace. No supervisor controls are available here.
 6. **Export summary CSV** before ending the evaluation. Lock when leaving. After 20 idle minutes the page reloads and requires the access file again. Clearing browser site data removes the pilot ledger and archived PDFs in this profile. It leaves the original messages and previously downloaded files in place.
 
@@ -173,6 +184,8 @@ Identical retries do not add counts. A drop in cumulative activity is rejected. 
 Disabling access, stopping legacy sharing or clearing site data leaves the latest server snapshot in place. Clearing site data may erase the local encrypted archive. Retain original messages and saved downloads under the organization's retention policy.
 
 ## IT handoff
+
+The build uses Python 3 to run [build_office.py](build_office.py). It verifies SHA-256 hashes for the Office libraries, Pyodide dependencies and license material before bundling them. For an offline build, set `AD_OFFICE_CACHE` to an approved copy of the complete `node_modules/.cache/office` directory from a matching build. A missing or mismatched artifact stops the build. The deployed Scanner uses bundled libraries and does not send documents or passwords to package providers.
 
 The browser assets are built from this directory and [supervisor/](../supervisor). Review the [reporting service, installation and rotation procedure](../relay/README.md). Run a separate review build with a new fictional credential, never a production access file. For HTTPS deployment, include `pilot/dist/index.html` and the matching `pilot/dist/assets/` directory. Keep the standalone `pilot/dist/offline.html` separate. The sample demo contains only fictional mail. For shared PDFs, human approvals and corporate login use a separate [private team deployment](../docs/TEAM.md).
 
@@ -227,7 +240,7 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 
 如需练习 OCR，请使用隔离测试部署，或关闭共享的旧版练习配置。在已安装 Python 依赖的项目中运行 `python tools/build_ocr_sample.py OCR-Test.eml` 可生成虚构扫描件。
 
-扫描员[从 Outlook 或电脑拖入邮件](#zh-outlook)，每批最多 50 封，每封 32 MiB，附件合计最多 80 页。常规模式检查收据。可用[极速合并](#zh-express)处理普通发票及三类申请。零用金、员工报销和支票申请须含至少一份可读 PDF 或受支持的 DOCX、XLSX 文件，附件按原顺序合并，最后附邮件正文。申请原有复核保留。请保留原件，妥善保管下载的 PDF。
+扫描员[从 Outlook 或电脑拖入邮件](#zh-outlook)，每批最多 50 封，每封 32 MiB，附件合计最多 80 页。常规模式检查收据。可用[极速合并](#zh-express)处理普通发票及三类申请。零用金、员工报销和支票申请须含至少一份可读 PDF 或受支持的 Word 或 Excel 文件，附件按原顺序合并，最后附邮件正文。申请原有复核保留。请保留原件，妥善保管下载的 PDF。
 
 <a id="zh-outlook"></a>
 ### 从 Outlook 拖入邮件
@@ -240,13 +253,14 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 <a id="zh-conversion"></a>
 ### 在 Scanner 转换 HTML、Word 和 Excel
 
-在导入区展开 **自动转换 HTML 正文及 DOCX、XLSX 附件** 可查看说明。拖入或选择完整的 EML 或支持的 MSG，确保附件保存在邮件内。仅有共享链接时请先取得完整文件。常规和极速模式均自动转换。
+在导入区展开 **自动转换 HTML 正文、Word 及 Excel 附件** 可查看说明。拖入或选择完整的 EML 或支持的 MSG，确保附件保存在邮件内。仅有共享链接时请先取得完整文件。常规和极速模式均自动转换。
 
 - HTML 表格、列表、引用回复和支持的 CID 图片随邮件正文排版。程序不加载远程图片、字体或样式。
 - Word `.docx` 支持列表、表格、显式分页符及内嵌 PNG 或 JPEG 图片。简单页眉、页脚各显示一次。
 - Excel `.xlsx` 保留可见工作表顺序、合并单元格、支持的数字格式和静态标志图。公式只显示上次保存的结果，可能过时。程序不重算，请独立核对总额。
+- Word 97–2003 `.doc` 支持主文档正文和简单表格。Excel 97–2003 `.xls` 支持基本 BIFF8 工作表及已保存的公式结果。旧文件中的页眉、脚注、图形或不支持的单元格类型可能阻止转换。
 
-在 **邮件历史** 预览 PDF 或打开 **复核**。遇到旧版 `.doc` 和 `.xls`、受保护文件、宏、缺少公式结果或不支持的对象，请索取可读的完整补件，并保留原件核对。
+在 **邮件历史** 预览 PDF 或打开 **复核**。受保护文件请参阅[打开受保护附件](#zh-protected)。遇到宏、缺少公式结果或不支持的对象，请索取可读的完整补件，并保留原件核对。
 
 外网及单文件 Scanner 都在浏览器内转换，无需接入 Graph 或安装 Office。原有席位验证照常生效。共享统计只发送计数。
 
@@ -287,7 +301,17 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 2. 导入后自动为可完整读取的待复核邮件准备临时副本。在**邮件记录**中可搜索缩小范围。点**下载核对副本**或**生成核对 PDF** 单封下载，点 **Download ZIP** 可打包当前结果中本机可用的前 50 封，包括尚未展开的记录。每批上限 128 MiB，超出时请缩小范围。
 3. 锁定、刷新或缓存清理后，点 **Choose originals** 可一次选最多 50 封原邮件，匹配后只打包这批原件，误选文件不会导入。也可重新拖入主工作区，未导入过的邮件仍按新邮件处理。重新导出可能改变文件内容，请保留最初的原件。
 4. 每封一份 PDF，可识别的发票在前，其次是估价单、其余附件页、受支持的一封随附邮件及外层正文。多张发票保留在同一核对副本中。文件名 **EXPRESS_REVIEW_** 后的编号对应就绪记录旁的短编号。每页带有禁止付款标记。复核状态、归档、付款权限和上报统计不变。请妥善保管已下载的文件。
-5. 副本只能保留发件人实际提供的内容，无法证明缺页已补齐或金额正确。生成副本不另做 OCR。薪资暂缓、收款资料变更、格式不支持、文件损坏、加密或超限可能阻止生成。请查看对应记录的提示，其他可用邮件仍能下载。
+5. 副本只能保留发件人实际提供的内容，无法证明缺页已补齐或金额正确。生成副本不另做 OCR。薪资暂缓、收款资料变更、格式不支持、文件损坏、限制导出或超限可能阻止生成。请查看对应记录的提示，其他可用邮件仍能下载。
+
+<a id="zh-protected"></a>
+### 打开受保护附件
+
+1. 确认获准打开文件并保存未加密核对副本。在导入前开启 **全局极速模式**，或在待复核记录旁点 **生成核对 PDF**。如有提示，请选择最初的原邮件。常规处理及 **极速合并** 会保留此类邮件的待复核状态。
+2. 检查文件名与附件短编号，输入获授权的文件打开密码，点 **打开附件**。多个受保护文件请逐个操作。切勿输入邮箱密码或登录验证码。浏览器可打开受支持的 PDF、`.doc`、`.xls`、`.docx` 和 `.xlsx` 文件。部分旧式加密与权限管理文件仍不受支持。PDF 须允许打印、复制及组合页面。
+3. 若没有权限或密码，点 **跳过邮件**。任一附件打开失败或被跳过时，整封邮件不生成副本。其他符合条件的邮件可继续处理。请通过获批渠道核实密码后再试。无法完整打开或转换的文件请索取获准导出的补件。
+4. 就绪后点 **下载核对副本**，并与原件逐一比对。下载的 PDF 和 ZIP 未加密，请保存在获准位置。
+
+文件密码留在浏览器内。主管只收统计计数。可选记住密码，仅对本标签页中完全相同的附件有效。点 **清除附件密码** 可清除已记住的密码及临时副本。锁定、刷新或关闭全局极速模式也会清除这些内容，已下载的文件仍会保留。
 
 ### 核对发票、估价单和随附邮件
 
@@ -316,5 +340,7 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 - 首次导入符合要求的邮件时，浏览器先加载 PDF 组件，再读取邮件内容。若下载中断并提示“本批尚未导入”，请恢复网络，点进度条旁的 **Retry（重试）**，待工具就绪后重新选择邮件。组件下载中断不会增加邮件计数。请勿通过清除网站数据排障，以免丢失本机档案。
 - 加密程序组件来自本站固定路径，请求不含邮件内容。浏览器使用前会核验 SHA-256 摘要，包括缓存的副本。版本更新、存储空间或浏览器设置都可能导致重新下载。
 - 仅适用于旧凭证的单文件离线版内含全部组件，不共享统计，存储区域可能与网页不同。正式评估请继续使用原网址和同一个浏览器配置。
+
+构建时通过 Python 3 运行 [build_office.py](build_office.py)，核对 Office 读取库、Pyodide 依赖及许可文件的 SHA-256 摘要后打包。离线构建可将 `AD_OFFICE_CACHE` 指向同一版本获批的完整 `node_modules/.cache/office` 副本。文件缺失或摘要不符时会停止构建。部署后的扫描员使用已打包的程序库，不会将文件或密码发送给依赖提供方。
 
 [IT 部署说明](../relay/README.md) · [内网团队服务](../docs/TEAM.md#zh)
