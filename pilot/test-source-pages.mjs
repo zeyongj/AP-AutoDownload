@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { PDFDocument, PDFName, degrees, rgb } from 'pdf-lib'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
-import { appendSourcePage } from './source-pages.js'
+import { appendSourcePage, protectedPagesComplete } from './source-pages.js'
 
 async function renderable(t, doc) {
   const bytes = await doc.save()
@@ -119,4 +119,18 @@ test('Page identity mismatch, parse failure or oversize input leaves no partial 
     assert.equal(await appendSourcePage(output, candidate, 1), false)
     assert.equal(output.getPageCount(), 0)
   }
+})
+
+test('protected copy preflight rejects embedded evidence, including a PDF.js attachment Map', async t => {
+  const doc = await PDFDocument.create()
+  doc.addPage([310, 220])
+  const simple = await renderable(t, doc)
+  assert.equal(await protectedPagesComplete(simple.pdf), true)
+  await doc.attach(new Uint8Array([1, 2, 3]), 'support.txt')
+  const packet = await renderable(t, doc)
+  assert.equal((await packet.pdf.getAttachments()).size, 1)
+  assert.equal(await protectedPagesComplete(packet.pdf), false)
+  const form = await PDFDocument.create()
+  form.getForm().createTextField('amount').addToPage(form.addPage())
+  assert.equal(await protectedPagesComplete((await renderable(t, form)).pdf), false)
 })

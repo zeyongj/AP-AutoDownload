@@ -107,6 +107,10 @@ def open_pdf(data, name, passwords):
     # original document catalogue, embedded files or document-level actions.
     writer = PdfWriter()
     for page in pdf.pages:
+        for link in page.get('/Annots') or ():
+            annotation = link.get_object()
+            if annotation.get('/Subtype') == '/FileAttachment' or '/FS' in annotation:
+                raise ValueError('restricted')
         writer.add_page(page)
     with BytesIO() as output:
         writer.write(output)

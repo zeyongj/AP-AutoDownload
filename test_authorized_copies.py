@@ -36,9 +36,11 @@ def locked_package(plain, password):
     return encrypted.getvalue()
 
 
-def locked_pdf(password, restricted=False):
+def locked_pdf(password, restricted=False, embedded=False):
     writer = PdfWriter()
     writer.add_blank_page(612, 792)
+    if embedded:
+        writer.add_attachment('support.txt', b'Fictional supporting document')
     options = dict(permissions_flag=UserAccessPermissions.PRINT) if restricted else {}
     writer.encrypt(password, owner_password='fixture-owner', algorithm='AES-256', **options)
     stream = BytesIO()
@@ -82,9 +84,10 @@ class ProtectedCopies(unittest.TestCase):
                 self.assertNotIn(secret.encode(), result)
 
     def test_export_restriction_and_invalid_password_maps(self):
-        restricted = locked_pdf('fixture-open', restricted=True)
-        with self.assertRaisesRegex(ValueError, 'restricted'):
-            open_pdf(restricted,'report.pdf',{key(restricted):'fixture-open'})
+        for options in ({'restricted': True}, {'embedded': True}):
+            restricted = locked_pdf('fixture-open', **options)
+            with self.assertRaisesRegex(ValueError, 'restricted'):
+                open_pdf(restricted,'report.pdf',{key(restricted):'fixture-open'})
         for entry in [[], {'unbound':'x'}, {'f'*64:''}, {'0'*64:1}, {'a'*64:'b'*256}]:
             with self.assertRaises(Problem):
                 check_passwords(entry)

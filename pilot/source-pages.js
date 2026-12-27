@@ -167,3 +167,16 @@ export async function appendSourcePage(pdf, source, index, express = false) {
     return false
   }
 }
+
+// Protected files are flattened. Reject evidence that cannot survive that
+// operation. PDF.js returns a Map for the embedded-file catalogue, or null.
+export async function protectedPagesComplete(pdf) {
+  const [embedded, { info }] = await Promise.all([pdf.getAttachments(), pdf.getMetadata()])
+  if (embedded !== null || pdf.isPureXfa || info.IsAcroFormPresent ||
+      info.IsXFAPresent || info.IsCollectionPresent || info.IsSignaturesPresent) return false
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const page = await pdf.getPage(n)
+    if ((await page.getAnnotations()).some(a => a.subtype === 'FileAttachment' || a.file)) return false
+  }
+  return true
+}

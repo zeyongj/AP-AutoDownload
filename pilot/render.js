@@ -2,7 +2,7 @@
 // through the local renderer before they enter the new PDF.
 import { previewOffice, richWriter } from './rich-pages.js'
 import { appendLetters } from './letter.js'
-import { appendSourcePage } from './source-pages.js'
+import { appendSourcePage, protectedPagesComplete } from './source-pages.js'
 import { getDocument, GlobalWorkerOptions, PDFWorker, PasswordResponses, PermissionFlag } from 'pdfjs-dist/build/pdf.mjs'
 import { PDFDocument, rgb } from 'pdf-lib'
 import jbig2 from 'pdfjs-dist/wasm/jbig2.wasm'
@@ -411,9 +411,8 @@ async function openPDF(task, ask, sha, name) {
     check(flags instanceof Set && [PermissionFlag.PRINT, PermissionFlag.COPY, PermissionFlag.ASSEMBLE]
       .every(flag => flags.has(flag)), 'restrictedPDF')
     check(ask, 'password')
-    const [embedded, { info }] = await bounded(Promise.all([pdf.getAttachments(), pdf.getMetadata()]))
-    check(!pdf.isPureXfa && !Object.keys(embedded || {}).length && !info.IsAcroFormPresent &&
-      !info.IsXFAPresent && !info.IsCollectionPresent && !info.IsSignaturesPresent, 'interactivePDF')
+    check(pdf.numPages >= 1 && pdf.numPages <= MAX_PAGES, 'PDF')
+    check(await bounded(protectedPagesComplete(pdf)), 'interactivePDF')
   }
   return pdf
 }
