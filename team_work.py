@@ -10,6 +10,7 @@ import re
 
 from team_scanners import ACTIONS, ADMIN, ScannerDirectory, TeamError
 from team import SUPERVISOR
+from store import CopyPassword
 
 
 _EDIT = {'hold', 'reopen', 'claim-check', 'claim-publish', 'publish', 'release-hold'}
@@ -384,10 +385,17 @@ class TeamWorkspace:
                 # owner and a closed case cannot be reopened via a download.
                 task=self._task(mid)
                 result=self.trial.review_copy(mid,active=bool(task and task['status']!='resolved'),
-                                              budget=arg.get('budget',128*1024**2))
+                                              budget=arg.get('budget',128*1024**2),
+                                              passwords=arg.get('passwords',{}),probe=arg.get('probe') is True,
+                                              skip=arg.get('skip') is True)
             else:
                 result=handle()
         except Exception as exc:
+            # A ZIP preflight cannot export a document. The final call logs
+            # each case once, even if the operator has to unlock several files.
+            if action=='express-copy' and not isinstance(exc,TeamError):
+                if arg.get('probe') is True or isinstance(exc,CopyPassword) and not exc.challenge['wrong']:
+                    raise
             with self.db:
                 if isinstance(exc,TeamError):
                     self._event(actor,role,action,exc.result,mid,exc.reason)
@@ -396,6 +404,8 @@ class TeamWorkspace:
                     reason=self._sync(mid) if mid and action!='express-copy' else ''
                     self._event(actor,role,action,'failed',mid,reason or 'invalid')
             raise
+        if action=='express-copy' and arg.get('probe') is True:
+            return result
         with self.db:
             reason=''
             if action in ('roster-add','roster-remove'):

@@ -342,6 +342,12 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
  .scannerCard dt{font-size:11px}
 }
 @media(max-width:390px){.scannerCard dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#copyPassword{width:min(480px,94vw)}
+#copyPassword .modalbody{display:grid;gap:14px}
+#copyPassword .modalbody>*{margin:0;min-width:0}
+#copyPassword input[type=password]{width:100%;font-size:16px;margin-top:6px}
+#copyPassword .attachmentName{overflow-wrap:anywhere;display:block}
+#copyPassword .actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -545,7 +551,7 @@ progress::-moz-progress-bar{background:#4381e7;border-radius:10px}
 <div class="notice" id="autoState" style="margin-top:12px"></div><hr>
 <details><summary data-i18n="itTitle"></summary><p class="subtitle" data-i18n="itBody"></p></details></div></section>
 </main>
-<dialog id="dialog"></dialog><div class="progress" id="pending" hidden role="status"><i class="spinner"></i><span id="progress"></span></div>
+<dialog id="dialog"></dialog><dialog id="copyPassword" aria-labelledby="copyPasswordTitle"></dialog><div class="progress" id="pending" hidden role="status"><i class="spinner"></i><span id="progress"></span></div>
 <script>
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const gatewaySession='';
@@ -702,7 +708,17 @@ zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导�
  copyHistory:"当前工作区有 {0} 封待复核邮件可尝试导出",
  copyOlder:"查看全部待复核副本",
  copyOriginal:"原邮件已清理时，请重新导入相同的 .eml 或 .msg 文件。",
- copyLimit:"核对副本不能用于付款，不归档也不解除复核。无法完整转换或受限制的邮件将跳过。",
+ copyLimit:"核对副本不能用于付款，不归档也不解除复核。下载时可输入受保护附件的打开密码。受限或不完整的邮件将跳过。",
+ passwordTitle:"打开受保护的附件",
+ passwordLabel:"附件打开密码",
+ passwordLocal:"仅输入您获授权使用的文件密码。由本机程序打开附件。请勿输入邮箱或登录密码。",
+ passwordTeam:"仅输入您获授权使用的文件密码。密码将发送给当前内网服务器用于打开附件。请勿输入邮箱或登录密码。",
+ passwordCopy:"下载的核对副本未加密，请妥善保管。跳过将不生成这封邮件的副本。",
+ passwordRemember:"在此标签页记住此附件的密码，刷新页面或关闭全局极速模式后清除",
+ passwordUse:"打开附件",
+ passwordSkip:"跳过邮件",
+ passwordSkipped:"已跳过该邮件，未生成副本。",
+ passwordWrong:"无法使用所提供的密码打开附件。已跳过该邮件。请确认密码后重新下载。",
  copyPreparing:"正在生成核对副本，共 {0} 封邮件",
  copyPartial:"已生成 {0} 份核对副本，跳过 {1} 封。请查阅压缩包里的 skips.txt。",
  copySent:"已发起下载，共 {0} 份核对副本。复核状态保持不变。",
@@ -802,9 +818,9 @@ zh:{title:'Auto Download · 本机只读',brand:'Auto Download',navImport:'导�
  librarySub:'选择文件逐页查看，已完成的归档在重启后仍可查阅。',findPdf:'搜索文件名、供应商或票号',prev:'上一页',next:'下一页',hasPdf:'已生成 PDF',emails:'封邮件',
  totalMail:'邮件总数',totalPdf:'生成 PDF',totalPages:'归档总页数',unique:'累计去重原信',allTime:'台账累计',
  heldFiles:'累计件数包含 {0} 份待核实的成品。请检查本机原归档件，预览已暂停。',noFiles:'没有匹配的文件',emptyPdfs:'生成的发票 PDF 将显示在这里。',pdfRange:'第 {0}–{1} 项，共 {2} 份',zoom:'缩放',openingPage:'正在核验并渲染本机 PDF…',pageDescription:'{0} 第 {1} 页',
- conversionTitle:'自动转换 HTML 正文及 DOCX、XLSX 附件',
+ conversionTitle:'自动转换 HTML 正文及 DOC、DOCX、XLS、XLSX 附件',
  conversionBody:'常规与极速模式均可保留支持的 HTML 格式，并将 Word 和 Excel 附件合并到 PDF。',
- conversionLimits:'Excel 仅使用已保存的公式结果。程序不会执行宏或加载远程图片。受保护的文件及不支持的内容需人工复核。',
+ conversionLimits:'Excel 仅使用已保存的公式结果。程序不会执行宏或加载远程图片。受保护的文件保留待复核状态。下载全局极速核对副本时，可为支持的 PDF 和 Office 附件提供获授权的打开密码。',
  startTitle:'从本地邮件开始',startSub:'导入发票、零用金、员工报销或支票申请，核对凭证并生成 PDF。',dropTitle:'拖入或粘贴 .eml 或 .msg 文件',dropLimit:'一次最多 50 封，每封不超过 32 MiB',pickFiles:'选择本地邮件',pickNote:'若 Outlook 只传链接，请先另存邮件。原始文件保持不变。',
  sampleTitle:'先用 26 封虚构邮件试跑',sampleSub:'包括一信多票、重发、缺少收据和报销金额错配。',runSample:'运行样本',settingsTitle:'本次处理设置',autoTitle:'生成试用 PDF',autoSub:'自动处理信息完整的发票及通过全部检查的申请。关闭后先核对再生成。',
  ocrTitle:'按需使用本地 OCR',ocrChecking:'检查本机识别组件…',ocrOn:'仅在文本不足时识别。扫描结果必须人工复核。',ocrOff:'未找到本地识别组件。扫描件仍可手工核对并分组。',
@@ -982,7 +998,17 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  copyHistory:"Pending with originals in this workspace · {0}",
  copyOlder:"View all pending copies",
  copyOriginal:"If originals have expired, reimport the same .eml or .msg files.",
- copyLimit:"For review only. Copies stay outside the archive and cannot authorize payment. Restricted or incomplete emails are skipped.",
+ copyLimit:"For review only. Copies stay outside the archive and cannot authorize payment. Enter authorized file passwords at download time. Restricted or incomplete emails are skipped.",
+ passwordTitle:"Open protected attachment",
+ passwordLabel:"File opening password",
+ passwordLocal:"Use only an authorized file password. The local app opens the attachment. Never enter your email or sign-in password.",
+ passwordTeam:"Use only an authorized file password. Your intranet server receives it to open the attachment. Never enter your email or sign-in password.",
+ passwordCopy:"Keep the unencrypted review copy secure. Skipping excludes this entire email.",
+ passwordRemember:"Remember for this attachment in this tab until I refresh or turn off Global Express",
+ passwordUse:"Open attachment",
+ passwordSkip:"Skip email",
+ passwordSkipped:"Email skipped. No copy was created.",
+ passwordWrong:"The password did not open the attachment. Email skipped. Check the file password and download again.",
  copyPreparing:"Preparing review copies · {0}",
  copyPartial:"Created {0} review copies. Skipped {1}. See skips.txt in the ZIP for details.",
  copySent:"Download started. Review copies requested · {0}. Reviews remain open.",
@@ -1082,9 +1108,9 @@ en:{title:'Auto Download · Local read-only trial',brand:'Auto Download',navImpo
  librarySub:'Select an archived file to preview its pages, even after a restart.',findPdf:'Search file, vendor or invoice #',prev:'Previous page',next:'Next page',hasPdf:'With PDF',emails:'Emails',
  totalMail:'Total emails',totalPdf:'PDFs generated',totalPages:'Archived pages',unique:'All time · Unique emails',allTime:'All time',
  heldFiles:'Totals include {0} files awaiting verification. Check the original archive. Preview is paused for those files.',noFiles:'No files match your search.',emptyPdfs:'Your invoice PDFs will appear here.',pdfRange:'{0}–{1} of {2} PDFs',zoom:'Zoom',openingPage:'Checking and rendering your local PDF…',pageDescription:'{0}, page {1}',
- conversionTitle:'Automatic conversion · HTML, DOCX and XLSX',
+ conversionTitle:'Automatic conversion · HTML, DOC, DOCX, XLS and XLSX',
  conversionBody:'Standard and Express modes preserve supported HTML formatting and include Word and Excel attachments in the PDF.',
- conversionLimits:'Excel uses saved formula results. Macros stay disabled and remote images are blocked. Protected files and unsupported content need review.',
+ conversionLimits:'Excel uses saved formula results. Macros stay disabled and remote images are blocked. Protected files stay in review. Global Express asks for authorized opening passwords for supported PDF and Office attachments at download time.',
  startTitle:'Start with local email',startSub:'Drop invoices, petty cash claims, employee reimbursements or cheque requests to check the evidence and create PDFs.',dropTitle:'Drop or paste .eml or .msg files',dropLimit:'Up to 50 emails at a time, 32 MiB each',pickFiles:'Choose local email',pickNote:'If Outlook only shares a link, save the email first. Originals stay unchanged.',
  sampleTitle:'Try 26 fictional emails',sampleSub:'Includes split invoices, resends, missing receipts and mismatched claims.',runSample:'Run samples',settingsTitle:'Settings for this run',autoTitle:'Create trial PDFs',autoSub:'Only unambiguous invoices and requests passing all checks qualify. Turn off to review before filing.',
  ocrTitle:'Use local OCR when needed',ocrChecking:'Checking the local OCR component…',ocrOn:'Runs only when a page has too little text. Scanned results must be reviewed by a person.',ocrOff:'No local OCR component found. Scanned pages can still be checked and grouped by hand.',
@@ -1786,6 +1812,7 @@ function setGlobalExpress(input){
   }finally{
    if(!teamStopped){
     input.checked=$('globalExpress').checked=globalEnabled();
+    if(!globalEnabled())forgetCopyPasswords();
     if(current==='history')historyCopies()
    }
   }
@@ -1839,15 +1866,91 @@ function copyBar(box,items,scope){
  }
  box.hidden=false
 }
-// Generate only at download time. The server rechecks the original, access
-// and holds on every request, then records an audit event. No local PDF cache.
+// Optional reuse is keyed by the encrypted bytes. Never store secrets in
+// browser storage, the saved Global Express preference, URLs or filenames.
+const copyPasswords=new Map();
+let copyRequest;
+function forgetCopyPasswords(){
+ copyPasswords.clear();
+ copyRequest?.abort()
+}
+window.addEventListener('pagehide',forgetCopyPasswords);
+function askCopyPassword(challenge,signal,pending){
+ const {sha,name,mid}=challenge;
+ const d=$('copyPassword');
+ d.innerHTML='<div class="modalhead"><h2 id="copyPasswordTitle">'+esc(t('passwordTitle'))+'</h2></div>'+
+  '<div class="modalbody"><p><strong class="attachmentName" dir="auto"></strong><code>'+esc(mid.slice(0,12))+'</code></p>'+
+  '<p id="passwordHelp">'+esc(t(shared()?'passwordTeam':'passwordLocal'))+'</p>'+
+  '<label>'+esc(t('passwordLabel'))+'<input id="copySecret" type="password" autocomplete="off" maxlength="255" aria-describedby="passwordHelp" autocapitalize="none" spellcheck="false" required></label>'+
+  '<label><input type="checkbox" id="rememberCopy" autocomplete="off"> '+esc(t('passwordRemember'))+'</label>'+
+  '<small>'+esc(t('passwordCopy'))+'</small>'+
+  '<div class="actions"><button id="skipPassword">'+esc(t('passwordSkip'))+'</button><button id="openProtected" class="primary" disabled>'+esc(t('passwordUse'))+'</button></div></div>';
+ d.querySelector('.attachmentName').textContent=name;
+ const field=$('copySecret'),open=$('openProtected');
+ return new Promise(resolve=>{
+  function cancel(){finish(false)}
+  function finish(confirmed){
+   const secret=confirmed?field.value:'';
+   if(secret&&$('rememberCopy').checked)pending.set(sha,secret);
+   field.value='';
+   signal.removeEventListener('abort',cancel);
+   d.oncancel=null;d.close();d.replaceChildren();
+   resolve(secret)
+  }
+  signal.addEventListener('abort',cancel,{once:true});
+  d.oncancel=e=>{e.preventDefault();cancel()};
+  $('skipPassword').onclick=cancel;
+  open.onclick=()=>finish(true);
+  field.oninput=()=>{open.disabled=!field.value};
+  field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();open.click()}};
+  d.showModal();field.focus()
+ })
+}
+// A ZIP preflight collects challenges before any PDFs are released or counted.
+// Recheck the original, session and holds on every request, including retries.
+async function requestCopies(mids,zip,signal){
+ const passwords={},skip=new Set(),pending=new Map();
+ while(!signal.aborted&&!teamStopped){
+  const res=await fetch('/express-copy',{method:'POST',cache:'no-store',redirect:'error',mode:'same-origin',signal,
+   headers:{'X-AP-Key':key||'','X-Lang':lang,'Content-Type':'application/json'},
+   body:JSON.stringify(zip?{mids,prompt:true,passwords,skip:[...skip]}:{mid:mids[0],passwords:passwords[mids[0]]||{}})});
+  await checkSession(res);
+  if(res.status!==409){
+   // Commit opt-ins only after a successful complete export.
+   if(res.ok&&!teamStopped&&!signal.aborted&&!Number(res.headers.get('X-Copies-Skipped'))){
+    for(const [sha,secret] of pending){
+     if(copyPasswords.size>=32)copyPasswords.delete(copyPasswords.keys().next().value);
+     copyPasswords.set(sha,secret)
+    }
+   }
+   return res
+  }
+  const problem=await res.clone().json();
+  if(problem.error!=='PASSWORD_REQUIRED'||!problem.challenges?.length)return res;
+  for(const c of problem.challenges){
+   if(teamStopped||signal.aborted)return;
+   if(!mids.includes(c.mid)||skip.has(c.mid)||!/^[a-f0-9]{64}$/.test(c.sha))throw Error(t('disconnected'));
+   const bucket=passwords[c.mid]??={};
+   const wrong=c.wrong||Object.hasOwn(bucket,c.sha);
+   if(wrong){copyPasswords.delete(c.sha);pending.delete(c.sha)}
+   const secret=wrong?'':copyPasswords.get(c.sha)||pending.get(c.sha)||await askCopyPassword(c,signal,pending);
+   if(teamStopped||signal.aborted)return;
+   if(secret)bucket[c.sha]=secret;
+   else{
+    if(!zip){msg(t(wrong?'passwordWrong':'passwordSkipped'));window.scrollTo(0,0);return}
+    delete passwords[c.mid];skip.add(c.mid)
+   }
+  }
+ }
+}
 function downloadCopies(mids,zip=false,suffix=''){
  if(!globalEnabled()||!mids.length||mids.length>20)return;
  run(t('copyPreparing',mids.length),async()=>{
-  const res=await fetch('/express-copy',{method:'POST',cache:'no-store',
-   headers:{'X-AP-Key':key||'','X-Lang':lang,'Content-Type':'application/json'},
-   body:JSON.stringify(zip?{mids}:{mid:mids[0]})});
-  await checkSession(res);
+  copyRequest=new AbortController();
+  let res;
+  try{res=await requestCopies(mids,zip,copyRequest.signal)}
+  finally{copyRequest=null}
+  if(!res||teamStopped)return;
   if(!res.ok){
    const err=(await res.json().catch(()=>({}))).error;
    if(shared()&&Object.hasOwn(errorKeys,err))throw Error(t(errorKeys[err]));
@@ -2251,7 +2354,7 @@ async function historyPage(fresh=false){
 }
 function stopTeam(locked){
  if(teamStopped)return;
- teamStopped=true;
+ teamStopped=true;forgetCopyPasswords();
  clearInterval(teamClock);clearTimeout(teamDelay);clearTimeout(searchTimer);
  removeDrop?.();
  conf={};mails=[];rosterNames=[];scannerRows=[];
@@ -2260,7 +2363,7 @@ function stopTeam(locked){
  document.body.innerHTML='<main class="locked" role="alert"><h1>'+esc(t(locked?'teamLocked':'canClose'))+'</h1>'+(locked?'<p>'+esc(t('teamReauth'))+'</p>':'')+'</main>'
 }
 function stopAsk(){if(shared()){if(confirm(t('teamExit')))stopTeam(false);return}modal(t('exitTitle'),'<p>'+esc(t('exitBody'))+'</p><div class="group gap"><button class="primary" onclick="stopNow()">'+esc(t('confirmExit'))+'</button><button onclick="closeBox()">'+esc(t('cancel'))+'</button></div>')}
-async function stopNow(){await call('stop');sessionStorage.removeItem('auto-download');document.body.innerHTML='<main><h2>'+esc(t('exited'))+'</h2><p>'+esc(t('canClose'))+'</p></main>'}
+async function stopNow(){forgetCopyPasswords();await call('stop');sessionStorage.removeItem('auto-download');document.body.innerHTML='<main><h2>'+esc(t('exited'))+'</h2><p>'+esc(t('canClose'))+'</p></main>'}
 // The server injects the same drop handler used by the external pilot.
 // The static sample demo never installs file or clipboard handlers.
 let removeDrop,validMail;

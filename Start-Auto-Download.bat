@@ -11,7 +11,7 @@ set "PYLAUNCHER_ALWAYS_INSTALL="
 set "PYTHON_MANAGER_AUTOMATIC_INSTALL=false"
 pushd "%~dp0" || goto :badfolder
 if not exist "app.py" goto :missingapp
-set "TestCode=import sys, PIL, pypdfium2, pypdf, reportlab; sys.exit(sys.version_info[:2] != (3, 12))"
+set "TestCode=import sys, PIL, pypdfium2, pypdf, reportlab, cryptography, msoffcrypto, olefile; sys.exit(sys.version_info[:2] != (3, 12))"
 set "PyExe=%CD%\.venv\Scripts\python.exe"
 if exist "%PyExe%" (
     "%PyExe%" -B -c "%TestCode%" >nul 2>&1
@@ -39,9 +39,9 @@ for /f "delims=" %%P in ('where.exe python3.12.exe python.exe 2^>nul ^| findstr.
         goto :start
     )
 )
-echo No usable Python 3.12 found. Prepare Pillow, pypdfium2, pypdf and reportlab as described in the README.
+echo No usable Python 3.12 found. Prepare all packages from requirements.txt as described in the README.
 echo This program never installs packages from the internet.
-echo 未找到可用的 Python 3.12 环境。请按 README 准备 Pillow、pypdfium2、pypdf 和 reportlab。
+echo 未找到可用的 Python 3.12 环境。请按 README 准备 requirements.txt 中的全部依赖。
 echo 本程序不会联网安装依赖。
 goto :failure
 :startpy

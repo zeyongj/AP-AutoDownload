@@ -54,6 +54,24 @@ def slug(s,n):
     v=v.encode()[:n].decode('utf8','ignore').strip('.-_')
     return v or 'NA'
 
+class CopyPassword(Problem):
+    """Password request for one exact source. Never carries a password."""
+    def __init__(self, challenge):
+        super().__init__('无法完整读取受保护的附件，请提供获授权的打开密码。')
+        name=re.split(r'[/\\]',str(challenge['name']))[-1]
+        name=re.sub(r'[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]', '', name)
+        self.challenge=dict(sha=challenge['sha'],name=name[:164],wrong=bool(challenge['wrong']))
+
+
+def check_passwords(values):
+    if (not isinstance(values,dict) or len(values)>60
+            or any(not isinstance(k,str) or not re.fullmatch('[a-f0-9]{64}',k)
+                   or not isinstance(v,str) or not 1<=len(v)<=255 or '\x00' in v
+                   for k,v in values.items())):
+        raise Problem('无效输入。')
+    return values
+
+
 def invoke(path,op,**task):
     try:
         proc=subprocess.run([sys.executable,'-B',str(HERE/'worker.py'),str(path)],
@@ -64,6 +82,8 @@ def invoke(path,op,**task):
         raise Problem('转换超时，已暂停该任务。') from None
     except (OSError,ValueError,subprocess.CalledProcessError):
         raise Problem('解析进程中断，未发布文件。请核对原件及运行环境。') from None
+    if result.get('challenge'):
+        raise CopyPassword(result['challenge'])
     if result.get('error'):
         raise Problem(result['error'])
     return result
@@ -445,12 +465,15 @@ class Trial(ReviewPolicy):
         r['copyCandidate']=bool(r['needsReview'] or r.get('priorPending') or r.get('manualHold'))
         return r
 
-    def review_copy(self,mid,*,active=None,budget=128*1024**2):
+    def review_copy(self,mid,*,active=None,budget=128*1024**2,passwords=None,probe=False,skip=False):
         """Export a transient packet. Never run the filing or review state machines."""
         if type(budget) is not int or not 0<=budget<=128*1024**2:
             raise Problem('无效输入。')
         if not isinstance(mid,str) or not re.fullmatch('[a-f0-9]{64}',mid):
             raise Problem('无效记录。')
+        if skip:
+            raise Problem('已跳过受保护的附件，整封邮件未生成副本。')
+        passwords=check_passwords({} if passwords is None else passwords)
         current=self.get(mid)
         if not (current['copyCandidate'] if active is None else active):
             raise Problem('该记录目前不在待复核队列中。')
@@ -471,7 +494,9 @@ class Trial(ReviewPolicy):
             with tempfile.TemporaryDirectory(dir=self.cache.name) as temp:
                 folder=Path(temp)
                 (folder/'mail.eml').write_bytes(raw)
-                invoke(folder,'review-copy')
+                if probe:
+                    return invoke(folder,'copy-check',passwords=passwords)
+                invoke(folder,'review-copy',passwords=passwords)
                 # Include nested documents and recheck the current private
                 # list, even on a summary-only reattachment after restart.
                 screen=json.loads((folder/'screen.json').read_text('utf8'))

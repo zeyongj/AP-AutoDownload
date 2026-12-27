@@ -18,11 +18,21 @@ def main():
             result=analyze_mail((path/'mail.eml').read_bytes(),path,task['ocr'],task.get('express',False))
             (path/'report.json').write_text(json.dumps(result,ensure_ascii=False),'utf-8')
             return {}
-        if op=='review-copy':
-            from documents import make_review_copy
+        if op in ('review-copy','copy-check'):
+            from documents import make_review_copy, parse_eml
+            from pilot.protected import PasswordRequired
             from analyze import BANK_NOTICE
             try:
-                data,count,screen=make_review_copy((path/'mail.eml').read_bytes(),path)
+                raw=(path/'mail.eml').read_bytes()
+                passwords=task.get('passwords',{})
+                if op=='copy-check':
+                    # Preflight only. Neither render a file nor write any parsed
+                    # source, plaintext password or authorization to disk.
+                    parse_eml(raw,global_copy=True,passwords=passwords)
+                    return {}
+                data,count,screen=make_review_copy(raw,path,passwords=passwords)
+            except PasswordRequired as challenge:
+                return {'challenge':dict(sha=challenge.sha,name=challenge.name,wrong=challenge.wrong)}
             except Exception as exc:
                 # A skipped item may be listed in a shared ZIP. Never return
                 # an exception from a parser, source data or a path there.

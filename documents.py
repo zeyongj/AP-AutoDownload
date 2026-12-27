@@ -194,6 +194,10 @@ def _read_pages(cache, part, name, data, is_pdf, offset, use_ocr, check_blank=Fa
 
     if is_pdf:
         with pdfium.PdfDocument(str(path)) as pdf:
+            # PDFium can open some owner-protected PDFs without a prompt.
+            # Only an explicitly authorized review copy may use those pages.
+            if pdfium.raw.FPDF_GetSecurityHandlerRevision(pdf)>=0:
+                raise ValueError('protected')
             if not len(pdf) or len(pdf)+offset > MAX_PAGES:
                 raise OverflowError()
             for idx in range(len(pdf)):
@@ -298,7 +302,7 @@ def _office_pages(cache,part,name,data,model,offset,express):
         raise OverflowError()
     fmt=model['format']
     raw_hash=sha(data)
-    rendered=_render_layout(model,'Word attachment' if fmt=='docx' else 'Excel attachment',express)
+    rendered=_render_layout(model,'Word attachment' if fmt in ('doc','docx') else 'Excel attachment',express)
     # Check the converted copy independently from the original attachment.
     digest=sha(rendered)
     (cache/str(part)).write_bytes(data)
@@ -737,9 +741,9 @@ def email_pdf(report, body_only=False, text_override=None, *, title='SOURCE EMAI
     return stream.getvalue()
 
 
-def make_review_copy(raw, cache):
+def make_review_copy(raw, cache, *, passwords=None):
     """Re-parse the original in a disposable directory, separate from filing evidence."""
-    mail = parse_eml(raw, global_copy=True)
+    mail = parse_eml(raw, global_copy=True, passwords=passwords or {})
     pages, artwork = [], {'body': [], 'thread': []}
     for item in mail['attachments']:
         if item.get('inLetter'):

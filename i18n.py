@@ -14,6 +14,8 @@ LANGS = ('zh', 'en')
 
 # Exact message -> English.
 EN = {
+    '已跳过受保护的附件，整封邮件未生成副本。': 'Skipped a protected attachment. No copy was created for this email.',
+    '无法完整读取受保护的附件，请提供获授权的打开密码。': 'Protected attachment skipped. A valid authorized opening password is required.',
     '下载极速核对副本': 'Downloaded Express review copy',
     '该记录目前不在待复核队列中。': 'This record is no longer pending review.',
     '原邮件不可用或已改变，请重新导入完全相同的原件。': 'The original email is unavailable or changed. Reattach the exact original.',
