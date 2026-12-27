@@ -25,10 +25,31 @@ export async function makeEngine(runtime, resources, sources, screen){
     worker=new Worker(runtime);
     await request('init',{resources,sources,screen});
   }
+  async function parseCopy(bytes,ask){
+    const passwords=Object.create(null);
+    let mail=await request('copy-parse',bytes);
+    try{
+      while(mail.passwordRequired){
+        const {sha,name,wrong}=mail.passwordRequired;
+        if(!ask)throw failure('password');
+        if(!/^[a-f0-9]{64}$/.test(sha)||Object.keys(passwords).length>=60)throw failure('INCOMPLETE');
+        // Never try a rejected password again, including a remembered one.
+        const failed=wrong||Object.hasOwn(passwords,sha);
+        const password=await ask({sha,name,wrong:failed});
+        if(failed)throw failure('passwordIncorrect');
+        if(!password)throw failure('passwordSkipped');
+        passwords[sha]=password;
+        mail=await request('copy-parse',{bytes,passwords});
+      }
+      return mail;
+    }finally{
+      for(const sha of Object.keys(passwords))delete passwords[sha];
+    }
+  }
   await boot();
-  return async function process(inspect,recognize,bytes,express,prepare,onProgress,review,globalCopy=false){
+  return async function process(inspect,recognize,bytes,express,prepare,onProgress,review,globalCopy=false,ask){
     if(!worker)await boot();
-    const mail=await request(globalCopy?'copy-parse':'parse',bytes);
+    const mail=globalCopy?await parseCopy(bytes,ask):await request('parse',bytes);
     if(globalCopy && mail.copyOnly!==true)throw failure('INCOMPLETE');
     const parts=mail.attachments.map(a=>{
       const data=decode(a.base64);
@@ -52,7 +73,19 @@ export async function makeEngine(runtime, resources, sources, screen){
         delete part.embedded;
       }
     }
-    const packet=await inspect(parts,false,readScan,Boolean(mail.thread && (express||mail.reviewPacket)),photos,globalCopy);
+    let packet;
+    if(globalCopy&&mail.flags?.includes('bank'))throw failure('bank');
+    try{
+      packet=await inspect(parts,false,readScan,Boolean(mail.thread && (express||mail.reviewPacket)),photos,globalCopy,globalCopy?ask:undefined);
+    }catch(error){
+      if(globalCopy||review||!['password','restrictedPDF','interactivePDF'].includes(error?.code))throw error;
+      // Retain the original subject and hold without storing password material.
+      // Only an explicit Global Express copy can ask for a file password.
+      const screened=await request('plan',JSON.stringify([mail,[],false]));
+      const reason=['bank','payroll'].includes(screened.reason)?screened.reason:
+        mail.flags?.includes('bank')?'bank':error.code;
+      return {subject:mail.headers.Subject,labels:screened.labels||[],status:'review',reason,outputs:[]};
+    }
     try{
       // Drawing commands and inline graphics stay in this renderer. Only
       // the screening text needs to make the round trip to the AP planner.

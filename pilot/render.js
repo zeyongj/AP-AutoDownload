@@ -3,7 +3,7 @@
 import { previewOffice, richWriter } from './rich-pages.js'
 import { appendLetters } from './letter.js'
 import { appendSourcePage } from './source-pages.js'
-import { getDocument, GlobalWorkerOptions, PDFWorker } from 'pdfjs-dist/build/pdf.mjs'
+import { getDocument, GlobalWorkerOptions, PDFWorker, PasswordResponses, PermissionFlag } from 'pdfjs-dist/build/pdf.mjs'
 import { PDFDocument, rgb } from 'pdf-lib'
 import jbig2 from 'pdfjs-dist/wasm/jbig2.wasm'
 import openjpeg from 'pdfjs-dist/wasm/openjpeg.wasm'
@@ -382,7 +382,43 @@ function allWhite(canvas) {
   return true
 }
 
-export async function inspect(attachments, express = false, recognize = null, thread = false, photoPacket = false, globalCopy = false) {
+// Bound PDF work on both sides of the prompt, without counting the time
+// someone spends finding the opening password against the rendering budget.
+async function openPDF(task, ask, sha, name) {
+  const challenge = new Promise(resolve => {
+    task.onPassword = (reply, code) => resolve({ reply, code })
+  })
+  const opened = task.promise.then(pdf => ({ pdf }))
+  const first = await bounded(Promise.race([opened, challenge]))
+  let pdf = first.pdf
+  if (!pdf) {
+    check(first.code === PasswordResponses.NEED_PASSWORD && ask, 'password')
+    const password = await ask({ sha, name })
+    check(password, 'passwordSkipped')
+    const refused = new Promise(resolve => {
+      task.onPassword = () => resolve(null)
+    })
+    first.reply(password)
+    pdf = await bounded(Promise.race([task.promise, refused]))
+    if (!pdf) {
+      await ask({ sha, name, wrong: true })
+      throw error('passwordIncorrect')
+    }
+  }
+  // A file can open without a prompt and still restrict export.
+  const flags = await bounded(pdf.getPermissions())
+  if (flags !== null || !first.pdf) {
+    check(flags instanceof Set && [PermissionFlag.PRINT, PermissionFlag.COPY, PermissionFlag.ASSEMBLE]
+      .every(flag => flags.has(flag)), 'restrictedPDF')
+    check(ask, 'password')
+    const [embedded, { info }] = await bounded(Promise.all([pdf.getAttachments(), pdf.getMetadata()]))
+    check(!pdf.isPureXfa && !Object.keys(embedded || {}).length && !info.IsAcroFormPresent &&
+      !info.IsXFAPresent && !info.IsCollectionPresent && !info.IsSignaturesPresent, 'interactivePDF')
+  }
+  return pdf
+}
+
+export async function inspect(attachments, express = false, recognize = null, thread = false, photoPacket = false, globalCopy = false, ask) {
   const pages = [], lookup = new Map(), tasks = []
   const artwork = globalCopy || thread || photoPacket ? { thread: [], body: [] } : undefined
   let worker, closed = false, inputSize = 0, textSize = 0, scans = 0
@@ -444,7 +480,7 @@ export async function inspect(attachments, express = false, recognize = null, th
           maxImageSize: MAX_PIXELS, canvasMaxAreaInBytes: 64 * 1024 ** 2
         })
         tasks.push(task)
-        source.pdf = await bounded(task.promise)
+        source.pdf = await openPDF(task, globalCopy && ask, sha, file)
         check(source.pdf.numPages > 0, 'PDF')
       } else {
         failure = 'IMAGE'
@@ -497,6 +533,7 @@ export async function inspect(attachments, express = false, recognize = null, th
     return { pages, build, preview, close }
   } catch (e) {
     await close()
+    if (['passwordIncorrect', 'passwordSkipped'].includes(e?.code)) throw error(e.code)
     throw e instanceof RenderError ? e : error(failure)
   }
 }

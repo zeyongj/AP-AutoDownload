@@ -27,6 +27,11 @@ const labels={
 const messages={
   mismatch:['No original matched these results. Choose the exact .eml or .msg file.','没有匹配当前记录的原件。请选择完全相同的 .eml 或 .msg 文件。'],
   original:['The original is unavailable. Choose the original file again.','无法读取原邮件，请重新选择原文件。'],
+  password:['Protected attachment. Use Global Express mode with the authorized opening password.','附件受保护。请开启全局极速模式，使用获授权的文件打开密码。'],
+  passwordSkipped:['Attachment skipped. Retry with the authorized password.','已跳过受保护附件。可使用获授权的密码重试。'],
+  passwordIncorrect:['Incorrect attachment password. Retry with the correct password.','附件打开密码不正确，请使用正确密码重试。'],
+  interactivePDF:['This PDF includes a form or embedded files. Request all pages and supporting files separately.','PDF 包含表单或内嵌文件。请索取完整的静态页面和单独的支持文件。'],
+  restrictedPDF:['The PDF permissions do not allow a review copy. Request a copy approved for export.','此 PDF 的权限不允许导出核对副本。请索取获准导出的文件。'],
   invalid:['Invalid or incomplete email or PDF.','邮件或 PDF 不完整，无法处理。'],
   thread:['An email is attached. Turn on Express merge and choose Express PDF to include both messages with one invoice.','附有邮件往来。开启极速合并，点击极速出件，即可将两封邮件与一份发票合并。'],
   office:['Word or Excel could not be converted completely. Check for protected files, missing formula results or unsupported content.','Word 或 Excel 未能完整转换，请检查文件保护、缺失的公式结果或不支持的内容。'],
@@ -121,7 +126,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
   window.addEventListener('pagehide',()=>publisher.stop());
   let lastTouch=Date.now();
   for(const event of ['keydown','pointerdown','drop'])document.addEventListener(event,()=>lastTouch=Date.now());
-  setInterval(()=>{if((!busy||desk.active)&&Date.now()-lastTouch>20*60*1000)location.reload()},30000);
+  setInterval(()=>{if((!busy||desk.active||$('attachmentPrompt'))&&Date.now()-lastTouch>20*60*1000)location.reload()},30000);
   window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
   const pill=(text,tone='')=>'<span class="tag '+tone+'">'+esc(text)+'</span>';
   const say=(message,bad=false)=>{
@@ -181,6 +186,7 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
         t('Choose the original email or drop it again to merge without review.','选择或重新拖入同一封原邮件，无需复核即可合并。')):
         (m.priorReview?t('Earlier review still open. ','原复核项仍待处理。'):'')+
         (m.reason==='invoice'&&m.missing?.length?t('Please verify ','请核实')+missingLabels(m.missing,t):
+          m.reason==='password'&&copies.enabled?t('Protected attachment','受保护附件'):
           m.reason?t(...(messages[m.reason]||messages.invalid)):'');
       const date=new Date(m.at).toLocaleString(document.documentElement.lang.startsWith('zh')?'zh-CN':'en-CA',{dateStyle:'medium',timeStyle:'short'});
       row.innerHTML='<div class="letter"><h3>'+esc(m.subject||t('Untitled email','无主题邮件'))+'</h3><small>'+
@@ -385,14 +391,15 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
           <input type="file" accept="${mailAccept}" id="mail" multiple hidden>
         </div>
         <details class="conversionNote">
-          <summary>${t('Automatic conversion · HTML, DOCX and XLSX','自动转换 HTML 正文及 DOCX、XLSX 附件')}</summary>
-          <p>${t('Standard and Express modes preserve supported HTML formatting and include Word and Excel attachments in the PDF.','常规与极速模式均可保留支持的 HTML 格式，并将 Word 和 Excel 附件合并到 PDF。')}</p>
-          <p>${t('Excel uses saved formula results. Macros stay disabled and remote images are blocked. Protected files and unsupported content need review.','Excel 仅使用已保存的公式结果。程序不会执行宏或加载远程图片。受保护的文件及不支持的内容需人工复核。')}</p>
+          <summary>${t('Automatic conversion · HTML, Word and Excel','自动转换 HTML 正文、Word 及 Excel 附件')}</summary>
+          <p>${t('Include supported .doc, .xls, .docx and .xlsx attachments. For protected PDFs and Office files, switch on Global Express mode and enter an authorized opening password when prompted.','支持符合条件的 .doc、.xls、.docx 和 .xlsx 附件。受保护的 PDF 或 Office 文件可开启全局极速模式，按提示填写获授权的文件打开密码。')}</p>
+          <p>${t('Excel uses saved formula results. Macros stay disabled and remote images are blocked. Restricted files and unsupported content need review.','Excel 仅使用已保存的公式结果。程序不会执行宏或加载远程图片。导出权限受限或不支持的内容需人工复核。')}</p>
         </details></div>
         <div class="options">
           <div class="optionGroup">
             <label for="globalExpress"><span>${icon('globe')}${t('Global Express mode','全局极速模式')}</span><input id="globalExpress" type="checkbox" role="switch" aria-describedby="copyPolicy"></label>
             <p id="copyPolicy">${t('Prepare a copy when an email needs review. Download past cases individually or as a ZIP. Copies stay outside the archive and cannot be used for payment.','自动为待复核邮件准备副本。历史记录可单封或打包下载。副本不归档，不能用于付款。')}</p>
+            <button id="forgetAttachments" hidden>${t('Forget attachment passwords','清除附件密码')}</button>
           </div>
           <div class="optionGroup">
             <label for="express"><span>${icon('bolt')}${t('Express merge','极速合并')}</span><input id="express" type="checkbox" role="switch"></label>

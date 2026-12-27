@@ -9,6 +9,7 @@ import {dirname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash,createCipheriv,randomBytes,hkdfSync} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
+import {execFileSync} from 'node:child_process';
 
 process.chdir(dirname(fileURLToPath(import.meta.url)));
 const endpoint=servicePath(process.argv[3]);
@@ -35,9 +36,11 @@ async function compile(entry,define={},format='esm'){
 }
 const py='node_modules/pyodide/';
 const sources=Object.fromEntries(['../analyze.py','../claims.py','../payroll.py','screen.py','outlook_msg.py','bridge.py',
-  'office.py','docx.py','xlsx.py','rich_html.py','rich_layout.py']
+  'office.py','docx.py','xlsx.py','rich_html.py','rich_layout.py','legacy.py','legacy_xls.py','protected.py']
   .map(file=>[file.split('/').pop(),read(file)]));
-const resources={lock:JSON.parse(read(py+'pyodide-lock.json'))};
+const office=JSON.parse(execFileSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),
+  ['build_office.py'],{maxBuffer:12*1024**2,encoding:'utf8'}));
+const resources={wheels:office.wheels,lock:JSON.parse(read(py+'pyodide-lock.json'))};
 for(const name of ['pyodide.asm.wasm','python_stdlib.zip'])resources[name]=readFileSync(py+name).toString('base64');
 const maps='node_modules/pdfjs-dist/cmaps/';
 const cmaps=Object.fromEntries(readdirSync(maps).filter(f=>f.endsWith('.bcmap'))
@@ -64,7 +67,7 @@ const noticeFiles=['pdfjs-dist/LICENSE','pdfjs-dist/cmaps/LICENSE','pdf-lib/LICE
   ...['JBIG2','OPENJPEG','PDFJS_JBIG2','PDFJS_OPENJPEG'].map(k=>'pdfjs-dist/wasm/LICENSE_'+k)];
 const notices=['Pyodide 0.29.3 · Mozilla Public License 2.0 · https://github.com/pyodide/pyodide/tree/0.29.3',
   'Python Software Foundation · https://docs.python.org/3/license.html',
-  ocrNotices(),
+  ocrNotices(),office.notices,
   ...noticeFiles.map(p=>p+'\n'+read('node_modules/'+p))].join('\n\n');
 async function page(hosted){
   const app=seal('app',await compile('app.js',{__TOTALS_ENDPOINT__:JSON.stringify(hosted?endpoint:'')})).toString('base64');

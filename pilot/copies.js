@@ -5,7 +5,7 @@ import {eligibleEmail} from './drop.js';
 const limit=128*1024**2;
 const fail=code=>{throw Object.assign(Error('Copy unavailable'),{code})};
 export function hold(row){
-  return ['bank','payroll'].includes(row.reason)?row.reason:'';
+  return ['bank','payroll','restrictedPDF','interactivePDF'].includes(row.reason)?row.reason:'';
 }
 
 export function copies(vault){
