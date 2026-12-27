@@ -13,6 +13,7 @@ const glyphs={
   download:'M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5',
   upload:'M12 16V4m-4 4 4-4 4 4M4 15v5h16v-5',
   review:'M12 8v5m0 3v.3 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
+  globe:'M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0ZM2 12h20M12 2C6.5 7 6.5 17 12 22C17.5 17 17.5 7 12 2Z',
   bolt:'M13 2 4 14h7l-1 8 10-13h-8z'
 };
 const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+glyphs[name]+'"/></svg>';
@@ -389,13 +390,15 @@ export async function start({sourceKey,key,id,loader,screen,text:t,access}){
           <p>${t('Excel uses saved formula results. Macros stay disabled and remote images are blocked. Protected files and unsupported content need review.','Excel 仅使用已保存的公式结果。程序不会执行宏或加载远程图片。受保护的文件及不支持的内容需人工复核。')}</p>
         </details></div>
         <div class="options">
-          <label><span>${icon('bolt')}${t('Express merge','极速合并')}</span><input id="express" type="checkbox" role="switch"></label>
-          <p>${t('Invoices, Petty Cash, Employee Reimbursement and Cheque Requests. One PDF per invoice. Invoice first, supporting documents and photos next, email last. Skips field and amount checks.','适用于发票、零用金、员工报销和支票申请。每张发票一份 PDF，依次放发票、佐证文件及照片、邮件正文。跳过字段和金额核验。')}</p>
-          <div class="ocrOption">
-            <label for="globalExpress"><span>${icon('bolt')}${t('Global Express mode','全局极速模式')}</span><input id="globalExpress" type="checkbox" role="switch" aria-describedby="copyPolicy"></label>
+          <div class="optionGroup">
+            <label for="globalExpress"><span>${icon('globe')}${t('Global Express mode','全局极速模式')}</span><input id="globalExpress" type="checkbox" role="switch" aria-describedby="copyPolicy"></label>
             <p id="copyPolicy">${t('Prepare a copy when an email needs review. Download past cases individually or as a ZIP. Copies stay outside the archive and cannot be used for payment.','自动为待复核邮件准备副本。历史记录可单封或打包下载。副本不归档，不能用于付款。')}</p>
           </div>
-          <div class="ocrOption">
+          <div class="optionGroup">
+            <label for="express"><span>${icon('bolt')}${t('Express merge','极速合并')}</span><input id="express" type="checkbox" role="switch"></label>
+            <p>${t('Invoices, Petty Cash, Employee Reimbursement and Cheque Requests. One PDF per invoice. Invoice first, supporting documents and photos next, email last. Skips field and amount checks.','适用于发票、零用金、员工报销和支票申请。每张发票一份 PDF，依次放发票、佐证文件及照片、邮件正文。跳过字段和金额核验。')}</p>
+          </div>
+          <div class="optionGroup">
             <label for="ocr"><span>${icon('file')}${t('On-device OCR','本机 OCR')}</span><input id="ocr" type="checkbox" role="switch" aria-describedby="ocrNote"></label>
             <p id="ocrNote"></p>
           </div>
