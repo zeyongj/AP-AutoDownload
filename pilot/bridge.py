@@ -17,9 +17,9 @@ from analyze import (CODE, HISTORY, INV, MARK, NUM_DATE, QUOTE, STMT, SUPPORT, U
                      analyze, bank_alert, clean, get_money, page_info)
 from claims import TYPES, analyze_claim
 if __package__:
-    from . import office, rich_html, rich_layout
+    from . import office, rich_html, rich_layout, protected
 else:
-    import office, rich_html, rich_layout
+    import office, rich_html, rich_layout, protected
 
 MAX_MAIL = 32 * 1024**2
 MAX_PAGES = 80
@@ -189,7 +189,7 @@ def _attached_letter(part):
     return None
 
 
-def _parse(raw, global_copy=False):
+def _parse(raw, global_copy=False, passwords=None, browser=False):
     if not raw or len(raw) > MAX_MAIL:
         raise ValueError('invalid')
     is_msg = raw[:8] == b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'
@@ -276,11 +276,17 @@ def _parse(raw, global_copy=False):
                 flags.add('office')
                 continue
             try:
+                data = protected.open_office(data, fmt, name, passwords if global_copy else None)
                 conversion = office.convert(data,fmt)
                 converted_pages += len(conversion['pages'])
                 converted_size += len(json.dumps(conversion,ensure_ascii=False))
                 if converted_pages > MAX_PAGES or converted_size > 26000000:
                     raise ValueError('limit')
+            except protected.PasswordRequired:
+                if global_copy and passwords is not None:
+                    raise
+                flags.add('password')
+                continue
             except Exception:
                 flags.add('office')
                 continue
@@ -291,6 +297,8 @@ def _parse(raw, global_copy=False):
             if not data.rstrip().endswith(b'%%EOF'):
                 flags.add('invalid')
                 continue
+            if global_copy and passwords is not None and not browser:
+                data = protected.open_pdf(data, name, passwords)
             media = 'pdf'
         elif mime == 'application/pdf' or name.casefold().endswith('.pdf'):
             flags.add('invalid')
@@ -349,10 +357,12 @@ def _parse(raw, global_copy=False):
     return dict(mail, attachments=attachments, names=names, kind=kind, flags=sorted(flags))
 
 
-def parse_eml(raw, *, global_copy=False):
+def parse_eml(raw, *, global_copy=False, passwords=None, browser=False):
     """Return a JSON-safe representation. Parsing errors never include source text."""
     try:
-        return _parse(raw, global_copy=global_copy)
+        return _parse(raw, global_copy=global_copy, passwords=passwords, browser=browser)
+    except protected.PasswordRequired:
+        raise
     except Exception:
         raise ValueError('invalid') from None
 
@@ -770,7 +780,7 @@ def plan(mail, pages, express=False):
             flags.add('unsupported')
     if any(bank_alert(p['text'], include_forms=False) for p in pages):
         flags.add('bank')
-    for reason in ('bank', 'office', 'layout', 'invalid', 'unsupported'):
+    for reason in ('bank', 'password', 'office', 'layout', 'invalid', 'unsupported'):
         if reason in flags:
             return _result(labels, reason)
     # A review copy is neither an Express retry nor a manual override.

@@ -22,13 +22,13 @@ for candidate in "$PWD/.venv/bin/python3.12" "$PWD/.venv/bin/python" \
     python3.12 /opt/homebrew/bin/python3.12 /usr/local/bin/python3.12 \
     /Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12 python3; do
     if command -v "$candidate" >/dev/null 2>&1 && \
-        "$candidate" -B -c 'import sys, PIL, pypdfium2, pypdf, reportlab; sys.exit(sys.version_info[:2] != (3, 12))' >/dev/null 2>&1; then
+        "$candidate" -B -c 'import sys, PIL, pypdfium2, pypdf, reportlab, cryptography, msoffcrypto, olefile; sys.exit(sys.version_info[:2] != (3, 12))' >/dev/null 2>&1; then
         py="$candidate"
         break
     fi
 done
 if [[ -z "$py" ]]; then
-    stop_launcher 'No usable Python 3.12 found. Prepare Pillow, pypdfium2, pypdf and reportlab as described in the README. This program never installs packages from the internet. / 未找到可用的 Python 3.12 环境。请按 README 准备 Pillow、pypdfium2、pypdf 和 reportlab。本程序不会联网安装依赖。'
+    stop_launcher 'No usable Python 3.12 found. Prepare all packages from requirements.txt as described in the README. This program never installs packages from the internet. / 未找到可用的 Python 3.12 环境。请按 README 准备 requirements.txt 中的全部依赖。本程序不会联网安装依赖。'
 fi
 if [[ -f ocr.m && (! -x .runtime/ap-ocr || ocr.m -nt .runtime/ap-ocr) ]]; then
     if [[ -x /usr/bin/clang ]] && /usr/bin/xcode-select -p >/dev/null 2>&1 && \

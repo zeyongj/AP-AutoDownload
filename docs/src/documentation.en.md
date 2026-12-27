@@ -41,7 +41,7 @@ The desktop app, the private team service and the external Scanner use the same 
 
 ## How exceptions are handled
 
-1. **Check the review reason.** Password protection, macro content, older .doc or .xls files, missing formula results, hidden financial data and unsupported objects can stop automatic output.
+1. **Check the review reason.** Macros, missing formula results, hidden data and unsupported objects can block export. See the last page for older formats and password prompts.
 2. **Obtain complete evidence.** Request a readable PDF export or supported file from the sender. Confirm the supplier, invoice number, allocation and total against the original.
 3. **Retain the trail.** Keep prior records and check for a resend or revision. A new file can carry an old invoice number. Express copies still require independent payment approval.
 
@@ -80,7 +80,7 @@ On the local or private team site, enable PDF creation and **EXPRESS MODE** befo
 | Decision | Result |
 | --- | --- |
 | Invoices | One copy per clear invoice group. Put the invoice first, supporting pages next and email last. |
-| Eligible requests | Petty Cash, Employee Reimbursement and Cheque Request need a readable PDF or supported DOCX or XLSX. |
+| Eligible requests | Petty Cash, Employee Reimbursement and Cheque Request need a readable PDF or a supported Word or Excel file. |
 | Request page order | Combine all supported documents and images in attachment order. Append the email last. A supporting page can precede the request form. |
 | Checks skipped | No OCR, receipt inventory, line matching or total calculation. Payroll screening uses readable text only. A name in an image can be missed. |
 | Reasons to stop | Payroll holds, detected bank changes and damaged or unsupported attachments block the copy. Review the original. Keep unresolved cases on hold. |
@@ -213,3 +213,30 @@ Supervisors can filter **Audit log** by operator ID, reference, action or result
 With Global Express mode on, search the external Scanner history and choose **Download ZIP**. The browser keeps temporary copies only. After a restart, use **Choose originals** to match exact files. Unmatched files are not imported through this button.
 
 On desktop or in a private team, the switch is also in **History**. Check the ZIP for skipped items. A copy shows what arrived. It cannot certify that receipts are complete, totals agree or a payment is unique. Holds remain in place.
+
+---
+
+## Legacy Office files and protected attachments
+
+Regular processing, Express merge and Global Express mode share the supported Word and Excel readers. Only Global Express requests authorized opening passwords for review copies. The source email stays in review.
+
+| Attachment | Supported evidence and limits |
+| --- | --- |
+| Word 97-2003 (.doc) | Basic main text and simple tables. Headers, footnotes, drawings or embedded objects can prevent conversion. |
+| Excel 97-2003 (.xls) | BIFF8 worksheets with supported cell records and stored formula results. Macros, unsupported objects or missing results can stop conversion. |
+| Protected Word or Excel | Supported .doc, .xls, .docx and .xlsx files require the authorized file password and a readable document after opening. Some older protection methods remain unsupported. |
+| Protected PDF | Requires permission to print, copy and assemble pages. Obtain a permitted export if these rights are restricted. |
+
+## From import to download
+
+1. **Check authorization.** Confirm the operator may open the file and create an unencrypted review copy. Do not enter mailbox credentials or access keys.
+2. **Enable Global Express mode.** Scanner can prepare the copy on import. For pending cases, select the review copy action in history. On desktop and private team sites, the prompt appears during download.
+3. **Check each file.** Verify its name and short reference. Enter the authorized opening password or skip the email. A failed attachment excludes the entire email from export. Other eligible messages can proceed. Retain the original and compare page order, figures and supporting documents.
+
+## Data handling
+
+The external Scanner opens attachments in the browser. The desktop app handles them locally. The private team site passes file passwords to the internal host over the approved HTTPS connection. Disable request body logging at the gateway. Passwords stay out of workload reports and audit records.
+
+Remembering a password is optional and specific to the exact attachment in this tab. Reload or turn off Global Express mode to clear it. In Scanner, **Forget attachment passwords** also clears temporary copies.
+
+> Protect the unencrypted PDFs and ZIP files. Exports preserve review tasks, holds and filing totals. They confer no authority to post or pay.

@@ -189,3 +189,16 @@ body:has(.reviewDesk[open]){overflow:hidden}
 .letter .copyReady{color:var(--green);font-weight:600}
 .letter .copyError{color:#962937}
 @media(max-width:650px){#copyBar{padding:15px}#copyBar button{flex:1 1 auto}}
+
+#attachmentPrompt{width:min(444px,94vw);padding:24px;border:0;border-radius:16px;color:var(--ink);box-shadow:0 18px 48px #112a4b36;max-height:94dvh;overflow:auto}
+#attachmentPrompt::backdrop{background:#10294185}
+#attachmentPrompt h2{margin:5px 0 16px}
+#attachmentPrompt p{font-size:14px;line-height:1.5}
+#attachmentName{overflow-wrap:anywhere;padding:10px 12px;background:var(--bg);border-radius:8px;font-weight:600;direction:ltr;text-align:left}
+#attachmentNotice{margin:12px 0 18px;color:var(--warn)}
+#attachmentPrompt label{display:flex;align-items:flex-start;gap:8px;font-size:14px;font-weight:600}
+#attachmentPassword{display:block;width:100%;padding:9px 11px;border:1px solid #9eafc5;border-radius:8px;margin:6px 0 16px;font-size:16px}
+#rememberAttachment{width:16px;height:16px;margin:3px 0 0;flex:none;accent-color:var(--blue)}
+#attachmentPrompt small{display:block;margin-top:6px}
+#attachmentPrompt .row{margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
+#forgetAttachments{color:var(--blue);margin-top:9px;font-size:13px;min-height:34px;padding:6px 10px}

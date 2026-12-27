@@ -2,6 +2,14 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.19.0] - 2026-12-27
+
+### Legacy Office and protected attachments / 旧版 Office 与受保护的附件
+
+- [#58](https://github.com/zeyongj/AP-AutoDownload/issues/58) Read supported Word 97–2003 text and Excel BIFF8 sheets across all three modes. Preserve saved formula results and skip unsupported content. 本机、内网及外网支持常见旧版 Word 正文、Excel 工作表与公式缓存值，不支持的内容留待复核。
+- Global Express requests an authorized opening password per protected PDF or Office attachment. Unencrypted review copies remain marked on every page. Skipping an attachment skips its email. 全局极速模式按附件询问授权打开密码。未加密的核对副本逐页标记，跳过附件时整封邮件跳过。
+- Keep sensitive holds, review assignments, audit and reporting boundaries. External processing stays in the browser. The team server handles private requests without saving passwords. 保留敏感暂缓、复核分配、审计及统计范围。外网在浏览器内处理，内网主机不保存附件密码。
+
 ## [0.18.0] - 2026-12-26
 
 ### Global Express mode / 全局极速模式

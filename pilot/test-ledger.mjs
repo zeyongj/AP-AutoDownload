@@ -296,6 +296,21 @@ test('Reimporting previously unsupported Office originals reuses one unfiled row
 });
 
 
+test('legacy Office retries a previously unsupported exact original once, including pre-0.19 rows',async()=>{
+  for(const name of ['Bill.doc','Labour.xls']){
+    const db=setup();db.save=db.save.bind(db);
+    const file=mail(' filename="'+name+'"');
+    await ingest(file,false,db,pending('unsupported'));
+    const old=db.rows[0];
+    delete old.legacyOfficeAttempt;
+    assert.ok(old.officeAttempt);
+    assert.equal(await ingest(file,false,db,pending('unsupported')),'review');
+    assert.equal(db.rows[0].id,old.id);
+    assert.equal(await ingest(file,false,db,assert.fail),'duplicate');
+    assert.equal(db.rows.length,1);
+  }
+});
+
 function original(data,name='original.eml'){
   return Object.assign(new Blob([data]),{name});
 }

@@ -1,3 +1,4 @@
+import {passwordPrompt,passwordSession} from './passwords.js';
 import {copies,hold,zipCopies} from './copies.js';
 import {needsCopy} from './ledger.js';
 import {mailAccept} from './drop.js';
@@ -13,18 +14,32 @@ export function copyTools({id,vault,desk,loader,access,saveAs,t,messages,say,loc
   const reason=code=>t(...(messages[code]||messages.invalid));
   const allowed=async()=>!access||await access.check();
 
+  const passwords=passwordSession(async challenge=>{
+    if(!await allowed())return null;
+    const answer=await passwordPrompt(t,challenge);
+    return answer&&await allowed()?answer:null;
+  });
+  function forget(){
+    passwords.clear();cache.clear();errors.clear();
+  }
+  window.addEventListener('pagehide',forget);
   function reset(){
     enabled=false;
-    cache.clear();errors.clear();
+    forget();
     try{localStorage.removeItem(preference)}catch{}
   }
   function bind(){
     const toggle=$('globalExpress');
     toggle.checked=enabled;
+    $('forgetAttachments').onclick=()=>{
+      if(isBusy())return;
+      forget();refresh();
+      say(t('Attachment passwords and temporary review copies cleared.','已清除附件密码和临时核对副本。'));
+    };
     toggle.onchange=()=>{
       if(isBusy())return;
       enabled=toggle.checked;
-      if(!enabled){cache.clear();errors.clear()}
+      if(!enabled)forget();
       try{if(enabled)localStorage.setItem(preference,'yes');else localStorage.removeItem(preference)}
       catch{say(t('The switch applies to this session only.','开关仅对本次会话生效。'),true)}
       refresh();
@@ -33,7 +48,7 @@ export function copyTools({id,vault,desk,loader,access,saveAs,t,messages,say,loc
   async function prepare(row,file,run){
     if(!enabled||!canUse(row))return false;
     try{
-      await cache.make(row,file,run);
+      await cache.make(row,file,(...args)=>passwords.use(ask=>run(...args,ask)));
       errors.delete(row.id);
       return true;
     }catch(e){
@@ -115,6 +130,8 @@ export function copyTools({id,vault,desk,loader,access,saveAs,t,messages,say,loc
     }
   }
   function toolbar(visible){
+    $('forgetAttachments').hidden=!enabled||!passwords.size;
+    $('forgetAttachments').disabled=isBusy();
     const bar=$('copyBar');
     const pending=visible.filter(needsCopy);
     bar.hidden=!enabled||!pending.length;

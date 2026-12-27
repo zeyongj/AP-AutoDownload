@@ -52,7 +52,7 @@ Expect 26 emails, 10 PDFs, 29 pages and 11 emails for review, including one payr
 
 Keep the email on hold. Ask for a readable PDF or a supported document with all values saved. Check the replacement against the original before proceeding. Changing a filename extension cannot convert a file.
 
-Legacy .doc and .xls files, macros, encrypted attachments, missing formula results and unsupported objects need review. Express cannot repair a damaged document.
+Use Global Express mode for supported protected files. Macros, missing formula values and unsupported objects can block export. See the last page for older file formats and password steps.
 
 ---
 
@@ -63,7 +63,7 @@ For normal checks, leave Express off. To try Express locally or on the private s
 | What to check | Express behaviour |
 | --- | --- |
 | Invoices | One copy per clear invoice group. Put the invoice first, supporting pages next and email last. |
-| Eligible requests | Petty Cash, Employee Reimbursement and Cheque Request need a readable PDF or supported DOCX or XLSX. |
+| Eligible requests | Petty Cash, Employee Reimbursement and Cheque Request need a readable PDF or a supported Word or Excel file. |
 | Request page order | All supported documents and images appear in attachment order, followed by the email. Check the order yourself. The form may appear after a receipt. |
 | Safety holds | A payroll match, a detected bank change or a damaged attachment can block generation. Only readable text can be screened. Check images yourself. |
 
@@ -141,7 +141,7 @@ For a scan, inspect the source pages. Enter the form rows and the actual receipt
 
 ## Optional Microsoft 365 connection
 
-Skip this section for local files or samples. For an authorized mailbox pilot, ask IT for the directory (tenant) ID and application (client) ID. Never enter a password, sign-in code or client secret in Auto Download.
+Skip this section for local files or samples. For an authorized mailbox pilot, ask IT for the directory (tenant) ID and application (client) ID. Never enter a mailbox password, sign-in code or client secret in Auto Download.
 
 1. Check the PDF and text recognition settings on **Import email**. They also apply to mailbox reads.
 2. Open **Microsoft 365**. Enter the two IDs. Leave the shared mailbox field blank for your own inbox. Enter a shared address only if IT has approved access.
@@ -260,3 +260,27 @@ Supervisors can filter **Audit log** by operator ID, reference, action or result
 With Global Express mode on, search the external Scanner history and choose **Download ZIP**. The browser keeps temporary copies only. After a restart, use **Choose originals** to match exact files. Unmatched files are not imported through this button.
 
 On desktop or in a private team, the switch is also in **History**. Check the ZIP for skipped items. A copy shows what arrived. It cannot certify that receipts are complete, totals agree or a payment is unique. Holds remain in place.
+
+---
+
+## Open a protected attachment for review
+
+Check that you have permission to open the document and save an unencrypted copy. A file password lets you read the attachment. It does not establish payment approval or resolve the review.
+
+1. **Turn on Global Express mode.** A protected attachment keeps the original email in review. Ordinary Express merge cannot authorize an export.
+2. **Select the email.** In the external Scanner, import it or choose **Create review PDF** in **Email history**. For an older record, provide the same original if prompted. On desktop or the private site, choose **Download review copy** or **Download ZIP**.
+3. **Check the filename and short reference.** Two attachments can have the same name. Enter only the authorized opening password for the indicated file. Choose **Open attachment**. Repeat for each different protected attachment.
+4. **Skip if unsure.** Choose **Skip email** if you lack permission or the password. A failed or skipped attachment excludes that entire email. Other eligible emails can still be exported. Verify the password with the sender through an approved channel before retrying.
+5. **Check the result.** In Scanner, choose **Download copy** when ready. Compare the invoice, supporting pages and covering email with the originals. Check the list of skipped items for batch downloads.
+
+> The downloaded PDF and ZIP are unencrypted. Save them only in an approved location. Never enter a mailbox password, sign-in code or access key in an attachment prompt.
+
+## Where the password goes
+
+- **External Scanner.** The browser opens the file on this device. The Supervisor receives workload counts only. Use **Forget attachment passwords** to clear remembered passwords and temporary copies.
+- **Desktop and private team.** The local app handles desktop files. On the private site, the internal server receives the password to open the file. Use only your organization's approved HTTPS site.
+- **Remembering is optional.** It applies to the same attachment in this tab. Reload or turn off Global Express mode to clear remembered passwords. This will not erase downloads.
+
+## Check older Word and Excel files
+
+Word 97-2003 (.doc) supports simple body text and tables. Excel 97-2003 (.xls, BIFF8) supports basic sheets and saved formula values. Compare rows, dates, signs and totals. For missing content, macros, restricted PDFs, rights-managed files or unsupported protection, request a complete readable export.

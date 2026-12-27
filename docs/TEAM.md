@@ -58,11 +58,24 @@ Choose, drop or paste the exported EML or supported Unicode MSG. Save the origin
 <a id="conversion"></a>
 ### Review converted evidence on the private site
 
-Import the complete EML or supported MSG. The team host converts formatted HTML, supported Word `.docx` and Excel `.xlsx` attachments with the shared renderer. Conversion runs automatically in regular and Express modes. No Office application or Graph permission is needed for these file imports.
+Import the complete EML or supported MSG. The team host converts formatted HTML, supported Word (`.doc`, `.docx`) and Excel (`.xls`, `.xlsx`) attachments with the shared renderer. Conversion runs automatically in regular and Express modes. No Office application or Graph permission is needed for these file imports.
 
 Compare the invoice and supporting pages with the source. Check table labels, embedded images and workbook totals. Excel displays the last saved formula results, which can be stale. The renderer never runs macros or retrieves remote email content.
 
-When protected files, missing results or unclear relationships prevent a complete copy, leave the task in the shared queue. Obtain a readable replacement and compare it with the prior evidence during review. Supervisor controls, centralized filing and the audit log still apply.
+Word 97–2003 supports basic text and simple tables. Excel 97–2003 supports basic BIFF8 worksheets and saved values. Older files with drawings, hidden data, macros or unsupported objects can stop conversion.
+
+When missing results or unclear relationships prevent a complete copy, leave the task in the shared queue. Obtain a readable replacement and compare it with the prior evidence during review. Supervisor controls, centralized filing and the audit log still apply.
+
+### Open protected attachments in Global Express mode
+
+1. Confirm you may open the document and save an unencrypted copy. In **History**, enable **Global Express mode** and choose **Download review copy** or **Download ZIP**. Ordinary import leaves protected items in review.
+2. Check the attachment name and message reference. Enter the authorized file opening password for each protected PDF, Word or Excel file and choose **Open attachment**. Never enter a mailbox password, sign-in code or gateway secret.
+3. Choose **Skip email** if you lack authorization or the password. A wrong password, blocked export or unsupported file excludes the entire email. Other eligible items in the ZIP can proceed. Check `skips.txt` and retry separately after obtaining the correct password or a complete permitted replacement. PDF export requires print, copy and assembly rights. Some older encryption methods and rights-managed files remain unsupported.
+4. Store unencrypted PDF and ZIP downloads in approved locations. Review tasks, assignments and filing totals are unchanged.
+
+**Data flow.** The private server receives the file password in an HTTPS request and opens the document in its worker. The external Scanner handles files in the browser. The desktop app uses its local service. Passwords stay out of audit entries and reports. Remembering a password is optional and scoped to that exact attachment in this tab. Reload or turn off Global Express mode to clear it.
+
+**IT checks.** Install the updated `requirements.txt` on the host. Keep request and response bodies out of gateway logs and tracing, including `/express-copy`. Restrict the worker's temporary storage because it may contain readable documents during conversion. Test with fictional attachments before processing live data.
 
 ## Work together
 
@@ -168,11 +181,24 @@ The app uses pseudonyms to link work, queue assignments and audit events. Changi
 <a id="zh-conversion"></a>
 ### 在内网复核转换后的凭据
 
-导入完整 EML 或支持的 MSG。内网主机使用共用排版程序转换复杂 HTML 正文、支持的 Word `.docx` 和 Excel `.xlsx` 附件。常规与极速模式都会自动转换。导入文件无需安装 Office 或取得 Graph 权限。
+导入完整 EML 或支持的 MSG。内网主机使用共用排版程序转换复杂 HTML 正文、支持的 Word（`.doc`、`.docx`）和 Excel（`.xls`、`.xlsx`）附件。常规与极速模式都会自动转换。导入文件无需安装 Office 或取得 Graph 权限。
 
 对照原件检查发票及支持页，留意表头、信内图片和工作簿总额。Excel 仅显示上次保存的公式结果，可能已过时。程序不执行宏或加载远程邮件内容。
 
-遇到受保护文件、缺少公式结果或归属不明时，将任务留在共享队列。请先取得可读补件，再按原复核流程与先前凭据核对。主管权限、集中归档和操作审计继续生效。
+Word 97–2003 支持基本正文和简单表格。Excel 97–2003 支持基本 BIFF8 工作表及已保存的值。含图形、隐藏数据、宏或不支持对象的旧文件可能无法转换。
+
+遇到缺少公式结果或归属不明时，将任务留在共享队列。请先取得可读补件，再按原复核流程与先前凭据核对。主管权限、集中归档和操作审计继续生效。
+
+### 使用全局极速模式处理受保护附件
+
+1. 确认获准打开附件并保存未加密副本。在 **历史记录** 中开启 **全局极速模式**，点 **下载核对副本** 或 **下载 ZIP**。普通导入会将受保护的邮件保留在待复核列表。
+2. 检查附件名和邮件短编号。对每份受保护的 PDF、Word 或 Excel 文件，输入授权的文件打开密码，点 **打开附件**。请勿输入邮箱密码、登录验证码或网关密钥。
+3. 若缺少权限或密码，点 **跳过邮件**。密码错误、限制导出或文件不受支持时，整封邮件不生成副本。其他符合条件的邮件可继续打包。请检查 `skips.txt`，取得正确密码或获准导出的完整补件后再单独处理。PDF 必须允许打印、复制和组合页面。部分早期加密方式及权限管理文件仍不受支持。
+4. 下载的 PDF 和 ZIP 未加密，请保存在获准位置。复核任务、分配及归档统计保持不变。
+
+**密码流向。** 内网通过 HTTPS 将文件密码发送给内网主机，由工作进程打开文件。外网扫描员在浏览器中处理，桌面版交给本机服务。密码不写入审计记录或统计报告。可选择在当前标签页为同一附件记住密码，刷新页面或关闭全局极速模式即可清除。
+
+**IT 检查。** 请在主机上安装最新的 `requirements.txt` 所列依赖。禁止网关日志和追踪系统记录请求及响应正文，包括 `/express-copy`。请限制工作进程临时目录的访问权限，转换期间可能存在可读文件。先用虚构附件验收，再处理实际业务邮件。
 
 ### 多人复核
 

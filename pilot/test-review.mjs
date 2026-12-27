@@ -417,3 +417,46 @@ test('Global Express returns only a transient copy and honours worker holds and 
   assert.equal(closed,10);
   assert.equal(built,2);
 });
+
+import {passwordSession} from './passwords.js';
+
+test('credentials are optional, bound to the attachment and remembered only after export', async()=>{
+  const first={sha:'1'.repeat(64)},second={sha:'2'.repeat(64)};
+  let calls=0;
+  const session=passwordSession(async()=>({password:'sample '+ ++calls,remember:true}));
+  await session.use(async ask=>{
+    assert.equal(await ask(first),'sample 1');
+    assert.equal(await ask(first),'sample 1');
+    assert.equal(await ask(second),'sample 2');
+  });
+  assert.equal(session.size,0);
+  await session.use(async ask=>{
+    assert.equal(await ask(first),'sample 3');
+    return {bytes:Uint8Array.of(1)};
+  });
+  assert.equal(session.size,1);
+  await assert.rejects(session.use(async ask=>{
+    assert.equal(await ask(first),'sample 3');
+    await ask({...first,wrong:true});
+  }),{code:'passwordIncorrect'});
+  assert.equal(session.size,0);
+  await assert.rejects(session.use(async ask=>{
+    await ask(first);
+    session.clear();
+    return {bytes:Uint8Array.of(1)};
+  }),{code:'passwordSkipped'});
+  assert.equal(session.size,0);
+});
+
+test('skipped, unbound and one-use passwords cannot create stored credentials',async()=>{
+  const item={sha:'a'.repeat(64)};
+  const session=passwordSession(async()=>null);
+  await assert.rejects(session.use(ask=>ask(item)),{code:'passwordSkipped'});
+  await assert.rejects(session.use(ask=>ask({sha:'bad'})),{code:'INCOMPLETE'});
+  const once=passwordSession(async()=>({password:'one use'}));
+  await once.use(async ask=>{
+    assert.equal(await ask(item),'one use');
+    return {bytes:Uint8Array.of(1)};
+  });
+  assert.equal(once.size,0);
+});

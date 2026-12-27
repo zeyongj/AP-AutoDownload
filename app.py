@@ -19,11 +19,11 @@ from urllib.parse import quote
 from team import SUPERVISOR, Team
 from team_work import TeamError, TeamWorkspace
 
-from store import HERE, Trial, Problem, MAX, needs_review
+from store import HERE, Trial, Problem, MAX, needs_review, CopyPassword, check_passwords
 import graph_reader
 import i18n
 
-VERSION='0.18.0'
+VERSION='0.19.0'
 CLI_LANG=i18n.system_lang()
 
 
@@ -125,7 +125,9 @@ def _operation(server,path,raw,headers,arg,team,role):
         t._set_state('global-express','1' if arg['enabled'] else '0')
         return {'globalExpress':arg['enabled']}
     if path=='/express-copy':
-        return t.review_copy(mid,budget=arg.get('budget',128*1024**2))
+        return t.review_copy(mid,budget=arg.get('budget',128*1024**2),
+                             passwords=arg.get('passwords',{}),probe=arg.get('probe') is True,
+                             skip=arg.get('skip') is True)
     if path=='/roster':
         return dict(names=t.payroll.names())
     if path in ('/roster-add','/roster-remove'):
@@ -560,19 +562,49 @@ class Local(BaseHTTPRequestHandler):
 
     def _copy_batch(self,arg,user,key):
         mids=arg['mids']
-        if (set(arg)!={'mids'} or not isinstance(mids,list) or not 1<=len(mids)<=20
-                or not all(isinstance(m,str) and re.fullmatch('[0-9a-f]{64}',m) for m in mids)):
+        supplied=arg.get('passwords',{})
+        skip=arg.get('skip',[])
+        if (set(arg)-{'mids','passwords','skip','prompt'} or not isinstance(mids,list)
+                or not 1<=len(mids)<=20 or not isinstance(supplied,dict) or not isinstance(skip,list)
+                or type(arg.get('prompt',False)) is not bool or len(skip)>len(mids)
+                or not all(isinstance(m,str) and re.fullmatch('[0-9a-f]{64}',m) for m in mids)
+                or any(m not in mids for m in [*supplied,*skip])):
             raise Problem('请每批选择 1 至 20 封邮件。')
+        for values in supplied.values():
+            check_passwords(values)
+        mids=list(dict.fromkeys(mids))
+        def item(mid,**options):
+            body=dict(mid=mid,skip=mid in skip,passwords={} if mid in skip else supplied.get(mid,{}),**options)
+            return self._call(json.dumps(body).encode(),user,key)
+        if arg.get('prompt'):
+            # Gather independent challenges before emitting or auditing any
+            # completed download. No decrypted batch persists between requests.
+            prompts=[]
+            for mid in mids:
+                if mid in skip:
+                    continue
+                try:
+                    item(mid,probe=True)
+                except CopyPassword as exc:
+                    prompts.append(dict(mid=mid,**exc.challenge))
+                except TeamError:
+                    raise
+                except Problem:
+                    pass  # Record failures once in the final ZIP and audit.
+            if prompts:
+                with self.server.lock:
+                    self._check_session(user,key)
+                return self.answer(dict(error='PASSWORD_REQUIRED',challenges=prompts),409)
         # Reserve 64 KiB for ZIP headers and skip details. Keep each case
         # independent so a damaged message never yields an incomplete PDF.
         bundle=io.BytesIO()
         skips=[]
         ready=0
         with zipfile.ZipFile(bundle,'w') as archive:
-            for mid in dict.fromkeys(mids):
+            for mid in mids:
                 budget=max(0,128*1024**2-65536-bundle.tell())
                 try:
-                    name,data=self._call(json.dumps(dict(mid=mid,budget=budget)).encode(),user,key)
+                    name,data=item(mid,budget=budget)
                 except TeamError:
                     raise
                 except Problem as exc:
@@ -646,9 +678,13 @@ class Local(BaseHTTPRequestHandler):
                 if isinstance(arg,dict) and 'mids' in arg:
                     return self._copy_batch(arg,user,key)
             result=self._call(raw,user,key)
+            if self.path=='/express-copy' and arg.get('probe') is True:
+                return self.answer({})
             if self.path in ('/download','/express-copy'):
                 return self.download(*result)
             self.answer(result)
+        except CopyPassword as exc:
+            self.answer(dict(error='PASSWORD_REQUIRED',challenges=[dict(mid=arg['mid'],**exc.challenge)]),409)
         except TeamError as exc:
             self.answer(dict(error=str(exc)),exc.status)
         except Problem as exc:

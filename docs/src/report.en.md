@@ -48,7 +48,7 @@ A Scanner can drop an exported email into the existing workspace. Formatting and
 
 Record the time from import to a complete, checked PDF. Count incomplete files and corrections separately. Compare with the current manual process on the same set of messages. Keep this acceptance log separately from the Supervisor totals.
 
-Include a workbook with a missing formula result as a negative test. Expect review and obtain a readable replacement. Legacy .doc and .xls files, encrypted attachments, macros and unsupported objects also need review.
+Include a workbook with a missing formula result as a negative test. Expect review and obtain a readable replacement. Test supported older formats and protected files separately as described on the last page.
 
 Keep approval and payment controls in place for both regular and Express output.
 
@@ -196,3 +196,28 @@ Supervisors can filter **Audit log** by operator ID, reference, action or result
 With Global Express mode on, search the external Scanner history and choose **Download ZIP**. The browser keeps temporary copies only. After a restart, use **Choose originals** to match exact files. Unmatched files are not imported through this button.
 
 On desktop or in a private team, the switch is also in **History**. Check the ZIP for skipped items. A copy shows what arrived. It cannot certify that receipts are complete, totals agree or a payment is unique. Holds remain in place.
+
+---
+
+## Evaluate older and protected attachments
+
+Use fictional email in a separate test workspace. Confirm that the tester may open each attachment and save an unencrypted copy. Compare the external Scanner with the desktop and private team versions.
+
+| Test | Expected result |
+| --- | --- |
+| Word 97-2003 and Excel 97-2003 | Use a .doc with a simple table and a BIFF8 .xls with two sheets. Check line items, sheet order, currency signs and saved totals against the originals. Record any unsupported content. |
+| Protected attachments | Combine a supported PDF and Word or Excel attachment with different opening passwords. Enable Global Express mode. Verify the name and short reference in each prompt. Compare all pages and the email text in the review copy. |
+| Incomplete or restricted evidence | Skip one prompt or use an export-restricted PDF. Confirm the entire email is excluded, other eligible messages proceed and the reviewer can follow up. |
+| Operational controls | Check that the case remains open and filing totals do not increase on export. Verify the private team's audit entry for the download and confirm no passwords appear in reports. |
+
+## Assess confidentiality
+
+The external Scanner opens the document in the operator's browser. The Supervisor receives counts only. The desktop app handles the file locally. In the private team deployment, the internal host receives the file password. IT should verify HTTPS, disable request body logging and restrict access to temporary storage.
+
+Use only approved document passwords. Remembering a password is optional and limited to that attachment in the current tab. Reload or turn off Global Express mode to clear it. Downloaded files remain on the device.
+
+> Review copies and ZIP downloads are unencrypted. Confirm that operators have an approved storage location and retention policy before using real financial records.
+
+## Interpret the results
+
+Compare complete exports, skipped emails and time spent checking each case separately. A readable copy cannot establish that every receipt was submitted, that the amount is accurate or that payment is authorized. Ask for a complete export when a file has macros, unsupported encryption, rights management or objects that cannot be rendered.
