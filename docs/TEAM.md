@@ -73,7 +73,7 @@ When missing results or unclear relationships prevent a complete copy, leave the
 3. Choose **Skip email** if you lack authorization or the password. A wrong password, blocked export or unsupported file excludes the entire email. Other eligible items in the ZIP can proceed. Check `skips.txt` and retry separately after obtaining the correct password or a complete permitted replacement. PDF export requires print, copy and assembly rights. Some older encryption methods and rights-managed files remain unsupported.
 4. Store unencrypted PDF and ZIP downloads in approved locations. Review tasks, assignments and filing totals are unchanged.
 
-**Data flow.** The private server receives the file password in an HTTPS request and opens the document in its worker. The external Scanner handles files in the browser. The desktop app uses its local service. Passwords stay out of audit entries and reports. Remembering a password is optional and scoped to that exact attachment in this tab. Reload or turn off Global Express mode to clear it.
+**Data flow.** The private server receives the file password in an HTTPS request and opens the document in its worker. The desktop app uses its local service. Only the [external Scanner](../pilot/README.md#protected) loads Office password tools from its own site when the operator chooses **Open attachment** for a protected Word or Excel file. The external browser keeps the file and password on the device. Passwords stay out of audit entries and reports. Remembering a password is optional and scoped to that exact attachment in this tab. Reload or turn off Global Express mode to clear it.
 
 **IT checks.** Install the updated `requirements.txt` on the host. Keep request and response bodies out of gateway logs and tracing, including `/express-copy`. Restrict the worker's temporary storage because it may contain readable documents during conversion. Test with fictional attachments before processing live data.
 
@@ -196,7 +196,7 @@ Word 97–2003 支持基本正文和简单表格。Excel 97–2003 支持基本 
 3. 若缺少权限或密码，点 **跳过邮件**。密码错误、限制导出或文件不受支持时，整封邮件不生成副本。其他符合条件的邮件可继续打包。请检查 `skips.txt`，取得正确密码或获准导出的完整补件后再单独处理。PDF 必须允许打印、复制和组合页面。部分早期加密方式及权限管理文件仍不受支持。
 4. 下载的 PDF 和 ZIP 未加密，请保存在获准位置。复核任务、分配及归档统计保持不变。
 
-**密码流向。** 内网通过 HTTPS 将文件密码发送给内网主机，由工作进程打开文件。外网扫描员在浏览器中处理，桌面版交给本机服务。密码不写入审计记录或统计报告。可选择在当前标签页为同一附件记住密码，刷新页面或关闭全局极速模式即可清除。
+**密码流向。** 内网通过 HTTPS 将文件密码发送给内网主机，由工作进程打开文件。桌面版交给本机服务。仅[外网扫描员](../pilot/README.md#zh-protected)在操作员为受保护的 Word 或 Excel 文件点击 **打开附件** 后，从本站按需加载 Office 密码组件，文件和密码均留在本机浏览器内。密码不写入审计记录或统计报告。可选择在当前标签页为同一附件记住密码，刷新页面或关闭全局极速模式即可清除。
 
 **IT 检查。** 请在主机上安装最新的 `requirements.txt` 所列依赖。禁止网关日志和追踪系统记录请求及响应正文，包括 `/express-copy`。请限制工作进程临时目录的访问权限，转换期间可能存在可读文件。先用虚构附件验收，再处理实际业务邮件。
 

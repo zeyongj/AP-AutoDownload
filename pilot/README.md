@@ -111,6 +111,8 @@ New Express copies display **EXPRESS MODE** and use `EXPRESS_MODE_*.pdf` filenam
 3. Choose **Skip email** if you lack permission or the password. A failed or skipped attachment excludes that entire email. Other eligible cases can proceed. Verify the password through an approved channel before retrying. Request an authorized export for documents that cannot be opened or rendered in full.
 4. Choose **Download copy** when ready. Compare against the originals. The PDF and ZIP are unencrypted. Keep downloads in approved storage.
 
+**Office tools unavailable?** Reconnect, keep **Global Express mode** on and return to **Email history**. Choose **Create review PDF** for the pending email. If you see **Choose original**, select the same original EML or MSG. Enter the authorized password again when prompted.
+
 Passwords stay in this browser. The Supervisor receives counts only. Remembering a password is optional and limited to an exact attachment in this tab. **Forget attachment passwords** clears remembered passwords and temporary copies. Locking, reloading or turning off Global Express also clears them. Saved downloads remain on the device.
 
 ## Compare an invoice, estimate and attached email
@@ -137,8 +139,9 @@ If standard creation is blocked, keep the evidence and follow your organization'
 ## Opening Scanner on a slow connection
 
 - **Unlock right away.** Choose your `.scanner` file while the processing engine downloads. Once unlocked, you can search the current profile’s history, retrieve an archived PDF or export a CSV without waiting for the engine.
-- **First import.** Selecting an eligible email starts loading the PDF tools before the browser reads the message. If the download stops and you see **Nothing imported**, reconnect, choose **Retry** by the progress indicator, then select the emails again. An interrupted component download leaves email counts unchanged. The browser checks component integrity and can reuse encrypted copies across visits. An update, storage limits or browser settings can require a new download.
-- **Keep your history.** Clearing site data can also remove the encrypted ledger and archived PDFs. Use the retry control if a component fails to load. For legacy credentials only, the separate offline HTML file has all components built in. It does not share totals and may use a different browser storage area. Stay on the original HTTPS link and profile for the evaluation.
+- **First import.** Selecting an eligible email starts loading the PDF tools before the browser reads the message. If the download stops and you see **Nothing imported**, reconnect, choose **Retry** by the progress indicator, then select the emails again. If the batch never starts, email counts stay unchanged.
+- **Office password tools.** Scanner loads these once per session, only after you select **Open attachment** for a protected Word or Excel file. Skipping the prompt, opening a protected PDF, reading an unencrypted Office file or using OCR does not load these tools. [Retry a pending copy](#protected) if the download fails. The browser can reuse verified, encrypted components across visits. Updates, storage limits or browser settings can require another download.
+- **Keep your history.** Clearing site data can also remove the encrypted ledger and archived PDFs. For legacy credentials only, the separate offline HTML file includes all four components and needs no component downloads. It does not share totals and may use a different browser storage area. Stay on the original HTTPS link and profile for the evaluation.
 
 <a id="ocr"></a>
 ## Read scanned evidence locally
@@ -153,7 +156,7 @@ If standard creation is blocked, keep the evidence and follow your organization'
 
 1. Have the pilot owner deliver one private `.scanner` file directly to the designated scanner through an approved channel. Keep this file private and unchanged. Never put it in Git, a public link, a screenshot or a ticket. Anyone with a copy can use that credential while enabled. It does not establish a person's identity or enforce a single device.
 2. Use an approved device and one regular Chrome or Edge profile. Open the exact HTTPS pilot URL above and choose the file. Keep only one pilot tab open. The browser unlocks the workspace and processes mail locally. Use a separate test deployment for file-based practice. Managed files report automatically even in a new profile.
-3. Drop authorized emails or use **Choose emails**. Up to 50 files per batch, 32 MiB each and 80 attachment pages per message. The browser reads text PDFs and supported single-frame images. It never connects to a mailbox. For [Outlook messages](#outlook), keep an export of each original file. Encrypted PDFs and unsupported image formats need separate handling.
+3. Drop authorized emails or use **Choose emails**. Up to 50 files per batch, 32 MiB each and 80 attachment pages per message. The browser reads text PDFs and supported single-frame images. It never connects to a mailbox. For [Outlook messages](#outlook), keep an export of each original file. For encrypted PDF and Office attachments, [use Global Express mode](#protected). Request readable replacements for unsupported images.
 4. Standard processing splits clearly identified invoices and checks eligible claims. For a quick copy, [use Express for invoices](#express) or turn it on for **Petty Cash**, **Employee Reimbursement** and **Cheque Request**. Requests need a readable PDF or a supported Word or Excel file. Express combines their attachment pages in message order and appends the email headers and visible body text.
 5. Use **Download PDF** to save a local copy. Keep the original email and attachments for signatures, source text and audit. If the app detects a payroll hold, changed payment instructions or an incomplete attachment, ask the supervisor to check the original in a separate approved workspace. No supervisor controls are available here.
 6. **Export summary CSV** before ending the evaluation. Lock when leaving. After 20 idle minutes the page reloads and requires the access file again. Clearing browser site data removes the pilot ledger and archived PDFs in this profile. It leaves the original messages and previously downloaded files in place.
@@ -175,7 +178,7 @@ The Scanner CSV includes local category totals and payroll holds. For workload r
 
 ## What crosses the network
 
-The Scanner downloads encrypted program components from fixed paths on the same site. These requests carry no email data. The browser checks each component against its SHA-256 digest before using it, including when reading a cached copy.
+The Scanner downloads encrypted program components from fixed paths on the same site. The static host can see which component was requested and when, including requests for `office-<sha>.bin`. The hash identifies the program component. These requests carry no email data, attachment names or file passwords. The browser checks each component against its SHA-256 digest before using it, including when reading a cached copy. Component requests do not go to the reporting service.
 
 The service accepts only the 12 defined integers in a workload report. It records the time of the most recent change per seat. Registration sends the new seat number, a verifier hash and an encrypted access grant. A separate Owner action sends the seat number, requested access state and current access version. Requests use derived bearer values. A managed Scanner also requests its own encrypted access grant. Access files stay on the device. No email text, names, addresses, attachments, PDFs, invoice numbers, amounts, mail digests, file paths, payroll flags or categories enter the report. Providers can see ordinary network metadata, including addresses and timing. Limit access to small-group reports.
 
@@ -187,7 +190,7 @@ Disabling access, stopping legacy sharing or clearing site data leaves the lates
 
 The build uses Python 3 to run [build_office.py](build_office.py). It verifies SHA-256 hashes for the Office libraries, Pyodide dependencies and license material before bundling them. For an offline build, set `AD_OFFICE_CACHE` to an approved copy of the complete `node_modules/.cache/office` directory from a matching build. A missing or mismatched artifact stops the build. The deployed Scanner uses bundled libraries and does not send documents or passwords to package providers.
 
-The browser assets are built from this directory and [supervisor/](../supervisor). Review the [reporting service, installation and rotation procedure](../relay/README.md). Run a separate review build with a new fictional credential, never a production access file. For HTTPS deployment, include `pilot/dist/index.html` and the matching `pilot/dist/assets/` directory. Keep the standalone `pilot/dist/offline.html` separate. The sample demo contains only fictional mail. For shared PDFs, human approvals and corporate login use a separate [private team deployment](../docs/TEAM.md).
+The browser assets are built from this directory and [supervisor/](../supervisor). Review the [reporting service, installation and rotation procedure](../relay/README.md). Run a separate review build with a new fictional credential, never a production access file. For HTTPS deployment, publish `pilot/dist/index.html` with its four matching assets in `pilot/dist/assets/` (engine, PDF, OCR and Office). Existing `.scanner` and `.supervisor` files and managed seat grants remain valid. This change requires no reporting service update. Keep the standalone `pilot/dist/offline.html` separate. The sample demo contains only fictional mail. For shared PDFs, human approvals and corporate login use a separate [private team deployment](../docs/TEAM.md).
 
 <a id="zh"></a>
 ## 分配初始受管席位
@@ -311,6 +314,8 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 3. 若没有权限或密码，点 **跳过邮件**。任一附件打开失败或被跳过时，整封邮件不生成副本。其他符合条件的邮件可继续处理。请通过获批渠道核实密码后再试。无法完整打开或转换的文件请索取获准导出的补件。
 4. 就绪后点 **下载核对副本**，并与原件逐一比对。下载的 PDF 和 ZIP 未加密，请保存在获准位置。
 
+**Office 组件加载失败时**，请恢复网络，保持 **全局极速模式** 开启，在 **邮件记录** 中找到待复核邮件，点 **生成核对 PDF**。若显示 **选择原邮件**，请选取最初的 EML 或 MSG 文件。按提示重新输入授权密码。
+
 文件密码留在浏览器内。主管只收统计计数。可选记住密码，仅对本标签页中完全相同的附件有效。点 **清除附件密码** 可清除已记住的密码及临时副本。锁定、刷新或关闭全局极速模式也会清除这些内容，已下载的文件仍会保留。
 
 ### 核对发票、估价单和随附邮件
@@ -337,10 +342,13 @@ The browser assets are built from this directory and [supervisor/](../supervisor
 ### 网速较慢时怎样操作
 
 - 进入页面即可选择原 `.scanner` 文件。解锁后，处理引擎仍在后台下载时也能查阅历史、下载已归档的 PDF 或导出 CSV。
-- 首次导入符合要求的邮件时，浏览器先加载 PDF 组件，再读取邮件内容。若下载中断并提示“本批尚未导入”，请恢复网络，点进度条旁的 **Retry（重试）**，待工具就绪后重新选择邮件。组件下载中断不会增加邮件计数。请勿通过清除网站数据排障，以免丢失本机档案。
-- 加密程序组件来自本站固定路径，请求不含邮件内容。浏览器使用前会核验 SHA-256 摘要，包括缓存的副本。版本更新、存储空间或浏览器设置都可能导致重新下载。
-- 仅适用于旧凭证的单文件离线版内含全部组件，不共享统计，存储区域可能与网页不同。正式评估请继续使用原网址和同一个浏览器配置。
+- 首次导入符合要求的邮件时，浏览器先加载 PDF 组件，再读取邮件内容。若下载中断并提示“本批尚未导入”，请恢复网络，点进度条旁的 **Retry（重试）**，待工具就绪后重新选择邮件。未开始导入的批次不会增加邮件计数。请勿通过清除网站数据排障，以免丢失本机档案。
+- Office 密码组件在每次会话中按需加载一次。首次为受保护的 Word 或 Excel 文件点击 **打开附件** 后才会加载。跳过提示、打开加密 PDF、处理未加密 Office 文件或使用 OCR 均不会触发加载。若下载中断，请[从邮件记录重试](#zh-protected)。
+- 加密程序组件来自本站固定路径。静态网站可见所请求的组件及时间，例如 `office-<sha>.bin` 中的摘要标识程序组件。请求不含邮件内容、附件名或文件密码，也不发往统计服务。浏览器使用前会核验 SHA-256 摘要，包括缓存的副本。版本更新、存储空间或浏览器设置都可能导致重新下载。
+- 仅适用于旧凭证的单文件离线版内含全部四个组件，无需另行下载，不共享统计，存储区域可能与网页不同。正式评估请继续使用原网址和同一个浏览器配置。
 
 构建时通过 Python 3 运行 [build_office.py](build_office.py)，核对 Office 读取库、Pyodide 依赖及许可文件的 SHA-256 摘要后打包。离线构建可将 `AD_OFFICE_CACHE` 指向同一版本获批的完整 `node_modules/.cache/office` 副本。文件缺失或摘要不符时会停止构建。部署后的扫描员使用已打包的程序库，不会将文件或密码发送给依赖提供方。
+
+HTTPS 部署时，请将 `pilot/dist/index.html` 与 `pilot/dist/assets/` 中配套的邮件引擎、PDF、OCR 和 Office 四个组件一起发布。原有 `.scanner` 和 `.supervisor` 文件及受管席位授权继续有效，无需更新统计服务。
 
 [IT 部署说明](../relay/README.md) · [内网团队服务](../docs/TEAM.md#zh)

@@ -23,7 +23,7 @@ from store import HERE, Trial, Problem, MAX, needs_review, CopyPassword, check_p
 import graph_reader
 import i18n
 
-VERSION='0.19.0'
+VERSION='0.19.1'
 CLI_LANG=i18n.system_lang()
 
 
