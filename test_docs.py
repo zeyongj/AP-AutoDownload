@@ -9,7 +9,8 @@ import app
 ROOT = Path(__file__).resolve().parent
 PDFS = ['AP-AutoDownload_Documentation_EN.pdf', 'AP-AutoDownload_Documentation_ZH.pdf',
         'AP-AutoDownload_User-Manual_EN.pdf', 'AP-AutoDownload_User-Manual_ZH.pdf',
-        'AP-AutoDownload_Report_for_Management.pdf']
+        'AP-AutoDownload_Report_for_Management.pdf',
+        'AP-AutoDownload_Report_for_Management_ZH.pdf']
 EMAIL = re.compile(r'(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)')
 SAFE = ('example.com', 'example.org', 'example.net', 'users.noreply.github.com', 'anthropic.com')
 SAFE_TLDS = ('.example', '.invalid', '.test', '.localhost')
@@ -43,6 +44,19 @@ class Docs(unittest.TestCase):
         for name in PDFS:
             with self.subTest(pdf=name):
                 self.assertIn(app.VERSION, pdf_text(name), 'run: python docs/build_pdfs.py')
+
+    def test_management_reports(self):
+        english = 'AP-AutoDownload_Report_for_Management.pdf'
+        chinese = 'AP-AutoDownload_Report_for_Management_ZH.pdf'
+        self.assertIn('管理层报告', pdf_text(chinese))
+        for readme, first, second in [('README.md', english, chinese),
+                                      ('README.zh-CN.md', chinese, english)]:
+            with self.subTest(readme=readme):
+                lines = (ROOT / readme).read_text(encoding='utf-8').splitlines()
+                rows = [row for row in lines if f'/docs/{first})' in row]
+                self.assertEqual(len(rows), 1)
+                links = re.findall(r'/docs/([^)]+\.pdf)\)', rows[0])
+                self.assertEqual(links, [first, second])
 
     def test_language_switch_in_english_manual(self):
         self.assertIn('中文', pdf_text('AP-AutoDownload_User-Manual_EN.pdf'))

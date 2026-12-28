@@ -242,7 +242,7 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 | --- | --- | --- |
 | 说明文档：它是什么、怎么工作 | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Documentation_ZH.pdf) | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Documentation_EN.pdf) |
 | 操作手册：逐步使用 | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_User-Manual_ZH.pdf) | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_User-Manual_EN.pdf) |
-| 管理层报告：收益、控制、风险和下一步 | | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Report_for_Management.pdf) |
+| 管理层报告：收益、控制、风险和下一步 | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Report_for_Management_ZH.pdf) | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Report_for_Management.pdf) |
 
 源文件在 `docs/src/`。修改源文件或版本号后，运行 `python docs/build_pdfs.py` 重新生成。
 

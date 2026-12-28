@@ -242,7 +242,7 @@ Plain-language documents for people who do not work with software. No technical 
 | --- | --- | --- |
 | Documentation: what it is and how it works | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Documentation_EN.pdf) | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Documentation_ZH.pdf) |
 | User manual: step by step | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_User-Manual_EN.pdf) | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_User-Manual_ZH.pdf) |
-| Report for management: benefits, controls, risks, next steps | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Report_for_Management.pdf) | |
+| Report for management: benefits, controls, risks, next steps | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Report_for_Management.pdf) | [PDF](https://github.com/zeyongj/AP-AutoDownload/blob/main/docs/AP-AutoDownload_Report_for_Management_ZH.pdf) |
 
 The sources are in `docs/src/`. After changing them or the version, rebuild with `python docs/build_pdfs.py`.
 
