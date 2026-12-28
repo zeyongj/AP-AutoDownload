@@ -34,6 +34,7 @@ const messages={
   restrictedPDF:['The PDF permissions do not allow a review copy. Request a copy approved for export.','此 PDF 的权限不允许导出核对副本。请索取获准导出的文件。'],
   invalid:['Invalid or incomplete email or PDF.','邮件或 PDF 不完整，无法处理。'],
   thread:['An email is attached. Turn on Express merge and choose Express PDF to include both messages with one invoice.','附有邮件往来。开启极速合并，点击极速出件，即可将两封邮件与一份发票合并。'],
+  officeTools:['Office password tools unavailable. Reconnect and choose Create review PDF again.','Office 密码组件暂不可用。请恢复连接后再次点击「生成核对副本」。'],
   office:['Word or Excel could not be converted completely. Check for protected files, missing formula results or unsupported content.','Word 或 Excel 未能完整转换，请检查文件保护、缺失的公式结果或不支持的内容。'],
   layout:['The HTML email could not be printed completely. Check the original before filing.','HTML 邮件未能完整排版，请核对原信后再归档。'],
   conflict:['Financial details conflict across the subject, email versions or attachments. Check the original.','邮件主题、正文版本或附件中的财务信息不一致，请核对原信。'],

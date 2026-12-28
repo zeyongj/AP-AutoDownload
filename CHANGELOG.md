@@ -2,6 +2,14 @@
 
 All notable changes to Auto Download. Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, the app has not been accepted against a real mailbox, so any minor version may change behaviour.
 
+## [0.19.1] - 2026-12-27
+
+### Faster Scanner startup / 加快扫描员工作区启动
+
+- [#60](https://github.com/zeyongj/AP-AutoDownload/issues/60) The external Scanner downloads a 6.52 MB email engine, down from 8.66 MB. Download progress starts when data arrives. 外网邮件引擎从 8.66 MB 缩至 6.52 MB，收到数据后才显示下载百分比。
+- Confirming **Open attachment** for protected Office content loads a separate 2.14 MB component. Ordinary Office files, PDF passwords and skipped prompts need no such download. The same browser can reuse a verified cached copy. 加密 Office 附件确认打开后才加载 2.14 MB 的独立组件。普通 Office、加密 PDF 和跳过密码均无需下载该组件，同一浏览器可复用已核验的缓存。
+- Existing access files and reporting work without changes. The standalone Scanner includes every component. 继续使用原凭证和统计服务，单文件离线版包含全部组件。
+
 ## [0.19.0] - 2026-12-27
 
 ### Legacy Office and protected attachments / 旧版 Office 与受保护的附件

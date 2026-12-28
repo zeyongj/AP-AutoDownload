@@ -2,8 +2,8 @@ function failure(code){return Object.assign(new Error('Processing failed'),{code
 const decode=s=>Uint8Array.fromBase64?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 
 // A single worker handles bounded requests sequentially. No message text enters a URL.
-export async function makeEngine(runtime, resources, sources, screen){
-  let worker;
+export async function makeEngine(runtime, resources, sources, screen, loadOffice){
+  let worker,officeReady;
   function request(op,arg){
     return new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>fail('TIMEOUT'),45000);
@@ -22,6 +22,7 @@ export async function makeEngine(runtime, resources, sources, screen){
     })
   }
   async function boot(){
+    officeReady=false;
     worker=new Worker(runtime);
     await request('init',{resources,sources,screen});
   }
@@ -35,9 +36,19 @@ export async function makeEngine(runtime, resources, sources, screen){
         if(!/^[a-f0-9]{64}$/.test(sha)||Object.keys(passwords).length>=60)throw failure('INCOMPLETE');
         // Never try a rejected password again, including a remembered one.
         const failed=wrong||Object.hasOwn(passwords,sha);
-        const password=await ask({sha,name,wrong:failed});
+        const password=await ask({sha,name,wrong:failed,office:true});
         if(failed)throw failure('passwordIncorrect');
         if(!password)throw failure('passwordSkipped');
+        // Only the Python reader emits these Office challenges. PDF.js
+        // prompts stay on the PDF path. No mail or credential goes to the
+        // component loader, and network time is outside the worker timeout.
+        if(!officeReady){
+          try{
+            const packages=await loadOffice();
+            await request('office-init',packages);
+            officeReady=true;
+          }catch{throw failure('officeTools')}
+        }
         passwords[sha]=password;
         mail=await request('copy-parse',{bytes,passwords});
       }

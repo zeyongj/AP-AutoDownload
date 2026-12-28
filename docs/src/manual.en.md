@@ -277,7 +277,7 @@ Check that you have permission to open the document and save an unencrypted copy
 
 ## Where the password goes
 
-- **External Scanner.** The browser opens the file on this device. The Supervisor receives workload counts only. Use **Forget attachment passwords** to clear remembered passwords and temporary copies.
+- **External Scanner.** The browser opens files locally. Confirming a protected Office file may download a tool from this site. No password or mail goes with that request. The Supervisor receives counts only. Use **Forget attachment passwords** to clear remembered passwords and temporary copies.
 - **Desktop and private team.** The local app handles desktop files. On the private site, the internal server receives the password to open the file. Use only your organization's approved HTTPS site.
 - **Remembering is optional.** It applies to the same attachment in this tab. Reload or turn off Global Express mode to clear remembered passwords. This will not erase downloads.
 

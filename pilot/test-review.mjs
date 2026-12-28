@@ -460,3 +460,65 @@ test('skipped, unbound and one-use passwords cannot create stored credentials',a
   });
   assert.equal(once.size,0);
 });
+
+test('only an accepted Office prompt loads the optional reader, once per worker',async t=>{
+  const original=globalThis.Worker;
+  t.after(()=>{
+    if(original===undefined)delete globalThis.Worker;
+    else globalThis.Worker=original;
+  });
+  const sha='e'.repeat(64);
+  const packages={reader:'test'};
+  let locked=false,approved=false,loads=0,installed=0,failWorker=false;
+  globalThis.Worker=class {
+    terminate(){}
+    postMessage({op,arg}){
+      let answer;
+      if(op==='init')assert.equal(arg.resources.reader,undefined);
+      if(op==='office-init'){
+        assert.deepEqual(arg,packages);
+        assert.ok(approved);
+        installed++;
+      }
+      if(op==='copy-parse'){
+        if(failWorker){
+          failWorker=false;
+          this.onmessage({data:{ok:false,reason:'invalid'}});
+          return;
+        }
+        if(locked&&!arg.passwords)answer={passwordRequired:{sha,name:'invoice.xlsx'}};
+        else{
+          if(locked)assert.equal(arg.passwords[sha],'fixture');
+          answer={copyOnly:true,headers:{Subject:'Test'},attachments:[]};
+        }
+      }
+      if(op==='copy-plan')answer={reason:'globalCopy',status:'review',plans:[],review:{copyIds:[]}};
+      this.onmessage({data:{ok:true,answer}});
+    }
+  };
+  const engine=await makeEngine('fixture',{},[],{},async(...args)=>{
+    assert.deepEqual(args,[],'no mail or passwords may reach the loader');
+    if(++loads===1)throw Error('network');
+    return packages;
+  });
+  const render=async()=>({pages:[],build:()=>42,close:()=>{}});
+  const run=()=>engine(render,null,Uint8Array.of(1),false,null,null,null,true,async question=>{
+    assert.equal(question.office,true);
+    return approved?'fixture':null;
+  });
+  assert.equal(await run(),42);
+  locked=true;
+  await assert.rejects(run(),{code:'passwordSkipped'});
+  assert.equal(loads,0);
+  approved=true;
+  await assert.rejects(run(),{code:'officeTools'});
+  assert.equal(installed,0);
+  assert.equal(await run(),42);
+  assert.equal(await run(),42);
+  assert.equal(loads,2);
+  assert.equal(installed,1);
+  failWorker=true;
+  await assert.rejects(run(),{code:'invalid'});
+  assert.equal(await run(),42);
+  assert.equal(installed,2,'a restarted worker needs its own reader');
+});

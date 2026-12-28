@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.19.0][version-shield]][version-url]
+[![Version 0.19.1][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#en-getting-started)
 [![UI: 中文 | English][ui-shield]](#en-language)
@@ -42,7 +42,7 @@
 
 **[Private team guide](docs/TEAM.md) · [External Scanner](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [External Supervisor dashboard](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [Pilot guide](pilot/README.md)**
 
-**[Download v0.19.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.19.0/Auto-Download-v0.19.0.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
+**[Download v0.19.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.19.1/Auto-Download-v0.19.1.zip)** · [Engineering and accounting review](docs/REVIEW-v0.6.md#english-review) · [User manual](docs/AP-AutoDownload_User-Manual_EN.pdf)
 
 ![Auto Download dashboard with synthetic data](docs/dashboard.png)
 
@@ -182,7 +182,9 @@ Assign one private file per scanner and keep **General** for your own imports. U
 
 **Keep earlier work separate.** The original `.scanner` still opens its own archive in its original browser profile. Its **Share totals** switch remains optional. The original `.supervisor` only reads that legacy report. Keep both files private. The Owner dashboard lists prior totals separately and cannot revoke legacy offline copies. [Legacy dashboard example](docs/supervisor.png)
 
-**While Scanner loads.** Choose the original `.scanner` file as soon as the page opens. You can search history, download archived PDFs and export a CSV while the processing engine downloads. The first email import loads the PDF tools before reading the message. The browser verifies encrypted components and caches them for reuse when storage is available. If a download fails, reconnect and retry without clearing site data.
+**While Scanner loads.** Choose the original `.scanner` file as soon as the page opens. You can search history, download archived PDFs and export a CSV while the processing engine downloads. The first email import loads the PDF tools before reading the message. The browser verifies encrypted components and caches them for reuse when storage is available. Keep your site data to preserve the local archive.
+
+**Protected Office files.** The startup engine no longer includes the Office password tools. Scanner loads them the first time you choose **Open attachment** for a password-protected Word or Excel file. PDF passwords, ordinary Office documents and OCR do not trigger this download. If it fails, reconnect and [retry from Email history](pilot/README.md#protected). Keep your existing access files.
 
 **Import from Outlook.** Drag a message onto the unlocked Scanner. The browser must supply the email itself. If you get a link or no file, save the email first. Then drag or paste the saved file or click **Choose emails**. Scanner accepts `.eml` and supported Unicode `.msg` files, up to 50 at a time and 32 MiB each. MSG needs a plain text or HTML body and attachments stored in the message. For RTF-only messages, export an EML with readable text. [Outlook details](pilot/README.md#outlook)
 
@@ -219,7 +221,7 @@ Standard review cannot release scans, conflicting or unclear pages, revisions, c
 <a id="en-demo"></a>
 ## Demo
 
-[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.19.0/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
+[Open the online demo](https://zeyongj.github.io/AP-AutoDownload/demo/) or [download the standalone HTML](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.19.1/Auto-Download-demo.html). Both are static previews with fictional data. Mailbox access, file imports, PDF downloads and list management are disabled.
 
 1. Select **Run 26 samples**. The ledger provides all-time email, PDF and page counts. The review queue covers the current session. Category labels can overlap.
 2. In **PDF library**, search for `000817`. Different suppliers used the same number, one in EUR and one in CAD. Select either file and use the arrow keys or page controls to inspect the invoice and the email at the end.
@@ -525,8 +527,8 @@ Project link: [https://github.com/zeyongj/AP-AutoDownload](https://github.com/ze
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.19.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.19.0
+[version-shield]: https://img.shields.io/badge/version-0.19.1-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.19.1
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

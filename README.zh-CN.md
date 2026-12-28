@@ -12,7 +12,7 @@
 
 [![License: MIT][license-shield]][license-url]
 [![Python 3.12][python-shield]][python-url]
-[![Version 0.19.0][version-shield]][version-url]
+[![Version 0.19.1][version-shield]][version-url]
 [![Tests][tests-shield]][tests-url]
 [![Platform][platform-shield]](#zh-getting-started)
 [![UI: 中文 | English][ui-shield]](#zh-language)
@@ -42,7 +42,7 @@
 
 **[内网团队指南](docs/TEAM.md#zh) · [外网扫描员入口](https://zeyongj.github.io/AP-AutoDownload/pilot/) · [外网主管仪表盘](https://zeyongj.github.io/AP-AutoDownload/supervisor/) · [使用与交接说明](pilot/README.md#zh)**
 
-**[下载 v0.19.0](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.19.0/Auto-Download-v0.19.0.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
+**[下载 v0.19.1](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.19.1/Auto-Download-v0.19.1.zip)** · [工程与财务审查](docs/REVIEW-v0.6.md) · [中文操作手册](docs/AP-AutoDownload_User-Manual_ZH.pdf)
 
 ![使用虚构样本的 Auto Download 仪表盘](docs/dashboard.zh-CN.png)
 
@@ -182,7 +182,9 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 
 **旧版独立保留。** 原 `.scanner` 仍在原浏览器配置打开旧档案，可选择是否启用 **Share totals**。原 `.supervisor` 只能查阅该旧版汇总。两份文件仍需保密。Owner 仪表盘单列旧版汇总，无法撤销旧版离线副本。[旧版主管仪表盘示例](docs/supervisor.zh-CN.png)
 
-**打开扫描员页面。** 网页一打开即可选择原 `.scanner` 文件。处理引擎在后台下载，期间可查阅历史、下载已归档的 PDF 或导出 CSV。首次导入邮件时，浏览器先加载 PDF 组件，再读取邮件内容。若浏览器允许，校验通过的加密组件可缓存供后续使用。若下载中断，请恢复网络后重试，勿清除网站数据。
+**打开扫描员页面。** 网页一打开即可选择原 `.scanner` 文件。处理引擎在后台下载，期间可查阅历史、下载已归档的 PDF 或导出 CSV。首次导入邮件时，浏览器先加载 PDF 组件，再读取邮件内容。若浏览器允许，校验通过的加密组件可缓存供后续使用。请勿清除网站数据，以免丢失本机档案。
+
+**有密码的 Office 附件。** 启动引擎已移除 Office 密码组件。首次为加密的 Word 或 Excel 文件点击 **Open attachment（打开附件）** 时才会加载该组件。打开加密 PDF、处理普通 Office 文件或使用 OCR 都不会触发这次下载。若下载中断，请恢复网络后[从邮件记录重试](pilot/README.md#zh-protected)。原有访问文件继续有效。
 
 **从 Outlook 导入。** 解锁 Scanner 后，直接把邮件拖到页面任意位置。浏览器须接收到邮件原文。若只收到链接或没有收到文件，请先保存邮件，再拖入或粘贴文件，也可点 **Choose emails**。支持 `.eml` 和符合条件的 Unicode `.msg`，每批最多 50 封，每封最多 32 MiB。MSG 须有纯文本或 HTML 正文，附件须保存在邮件内。只有 RTF 正文时，请导出带可读正文的 EML。[查看 Outlook 导入说明](pilot/README.md#zh-outlook)
 
@@ -219,7 +221,7 @@ Auto Download 在浏览器中为应付账款邮件分类，按票拆分发票，
 <a id="zh-demo"></a>
 ## 演示
 
-[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.19.0/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
+[打开在线演示](https://zeyongj.github.io/AP-AutoDownload/demo/) 或 [下载单文件离线演示](https://github.com/zeyongj/AP-AutoDownload/releases/download/v0.19.1/Auto-Download-demo.html)。两者均为静态演示，仅回放虚构数据。邮箱连接、真实文件导入、成品下载和名单管理均已禁用。
 
 1. 运行 26 封样本，比较左侧复核数和仪表盘。累计邮件和 PDF 来自完整台账。本次待核仅统计当前会话。分类标签可重叠。
 2. 在 **PDF 文件库** 搜索 `000817`。两家不同供应商用了同一票号，一张欧元，一张加元。点开后用左右键或翻页按钮查看原件和最后的邮件正文。
@@ -514,7 +516,7 @@ Windows PowerShell：
 <a id="zh-ack"></a>
 ## 致谢
 
-* [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) 用于设计参考，应用运行时不加载外部组件。
+* [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) 用于设计参考，界面不从第三方网站加载素材。
 * [Best-README-Template](https://github.com/othneildrew/Best-README-Template)：本 README 的版式参考
 * [Shields.io](https://shields.io)：徽章
 * [pypdf](https://github.com/py-pdf/pypdf)、[pypdfium2](https://github.com/pypdfium2-team/pypdfium2)、[ReportLab](https://www.reportlab.com/) 和 [Pillow](https://python-pillow.org/)
@@ -525,8 +527,8 @@ Windows PowerShell：
 [license-shield]: https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge
 [license-url]: LICENSE
 [python-shield]: https://img.shields.io/badge/python-3.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white
-[version-shield]: https://img.shields.io/badge/version-0.19.0-informational.svg?style=for-the-badge
-[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.19.0
+[version-shield]: https://img.shields.io/badge/version-0.19.1-informational.svg?style=for-the-badge
+[version-url]: https://github.com/zeyongj/AP-AutoDownload/releases/tag/v0.19.1
 [tests-shield]: https://img.shields.io/github/actions/workflow/status/zeyongj/AP-AutoDownload/tests.yml?branch=main&label=tests&style=for-the-badge
 [tests-url]: https://github.com/zeyongj/AP-AutoDownload/actions/workflows/tests.yml
 [platform-shield]: https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg?style=for-the-badge

@@ -9,16 +9,21 @@ const panel=el('loading');
 let component='engine', stage='loading', percent=0, retry;
 function paintProgress(){
   const label=component==='engine'?text('Email engine','邮件引擎'):
+    component==='office'?text('Office password tools','Office 密码组件'):
     component==='pdf'?text('PDF tools','PDF 工具'):text('On-device OCR','本机 OCR');
   const loading=stage==='loading';
   const failed=stage==='error';
   panel.dataset.state=stage;
   el('engineLabel').textContent=failed?label+text(' unavailable. Check your connection.','加载失败，请检查网络。'):
     stage==='ready'?label+text(' ready','已就绪'):
+    loading&&component==='engine'&&el('gate').contains(panel)?
+      text('Loading email engine · Unlock now','邮件引擎加载中，可立即解锁'):
     loading?text('Loading ','正在加载')+label:text('Starting ','正在启动')+label;
-  el('enginePercent').textContent=loading?percent+'%':'';
+  // A cache lookup or a wait for the first packet is not measured progress.
+  el('enginePercent').textContent=loading&&percent>0?percent+'%':'';
   el('engineProgress').hidden=!loading;
-  el('engineProgress').value=percent;
+  if(loading&&!percent)el('engineProgress').removeAttribute('value');
+  else el('engineProgress').value=percent;
   el('engineRetry').hidden=!failed;
 }
 function report(name,state,value=0){
@@ -53,7 +58,12 @@ async function moduleFrom(code){
 const enc=s=>new TextEncoder().encode(s);
 const derive=(key,info)=>crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc('Auto Download pilot 1'),info:enc(info)},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 async function unseal(key,name,payload){
-  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:payload.subarray(0,12)},
+  const options={name:'AES-GCM',iv:payload.subarray(0,12)};
+  if(name==='office'){
+    options.additionalData=enc('office-tools-v1');
+    name='engine';
+  }
+  const raw=await crypto.subtle.decrypt(options,
     key instanceof Map?key.get(name):await derive(key,'component-v1-'+name),payload.subarray(12));
   return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 }
@@ -64,7 +74,7 @@ function componentBytes(name) {
     return loadAsset(location.href,name,assets[name],n=>report(name,'loading',n));
   });
 }
-const engineBytes=componentBytes('engine'),pdfBytes=componentBytes('pdf'),ocrBytes=componentBytes('ocr');
+const engineBytes=componentBytes('engine'),pdfBytes=componentBytes('pdf'),ocrBytes=componentBytes('ocr'),officeBytes=componentBytes('office');
 function background(task){
   retry=()=>background(task);
   task().catch(()=>report(component,'error'));
@@ -77,13 +87,30 @@ if(assets)background(prefetch);
 else report('engine','ready');
 
 function tools(sourceKey,makeEngine,screen){
+  const office=onceReady(async()=>{
+    const data=await officeBytes();
+    report('office','starting');
+    const wheels=await unseal(sourceKey,'office',data);
+    report('office','ready');
+    return wheels;
+  });
+  async function loadOffice(){
+    try{return await office()}
+    catch(error){
+      // Retry downloads the static component only. Never replay a password
+      // or an import, or capture either of them in a retry closure.
+      report('office','error');
+      retry=()=>background(office);
+      throw error;
+    }
+  }
   const start=onceReady(async()=>{
     const data=await engineBytes();
     report('engine','starting');
     const {worker,resources,sources}=await unseal(sourceKey,'engine',data);
     const runtime=url(worker);
     try{
-      const process=await makeEngine(runtime,resources,sources,screen);
+      const process=await makeEngine(runtime,resources,sources,screen,loadOffice);
       report('engine','ready');
       return process;
     }catch(error){URL.revokeObjectURL(runtime);throw error}
@@ -107,8 +134,8 @@ function tools(sourceKey,makeEngine,screen){
     report('pdf','ready');
     return {process,inspect};
   });
-  // Select components from an explicit setting before reading any messages.
-  // Requests to the static host never depend on page content.
+  // PDF and OCR follow explicit settings. Office password support is
+  // requested separately only after an operator confirms a file prompt.
   async function prepare(useOCR){
     const {process,inspect}=await pdf();
     const recognize=useOCR?await ocr():null;
