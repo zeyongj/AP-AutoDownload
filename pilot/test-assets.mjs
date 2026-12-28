@@ -102,3 +102,26 @@ test('OCR is a named component with the same verified cache rules and no user pa
   await loadAsset(base,'ocr',spec,noChange);
   assert.equal(request.mock.callCount(),1);
 });
+
+test('Office password tools use a pinned same-site asset and survive a failed first request',async t=>{
+  const {data}=useCache(t);
+  const url=assetURL(base,'office',hash);
+  assert.equal(url,'https://app.example/pilot/assets/office-'+hash+'.bin');
+  let attempt=0;
+  t.mock.method(globalThis,'fetch',async (target,options)=>{
+    assert.equal(target,url);
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.referrerPolicy,'no-referrer');
+    assert.equal(options.mode,'same-origin');
+    assert.equal(options.headers,undefined);
+    assert.equal(options.body,undefined);
+    return ++attempt===1?new Response(null,{status:503}):new Response(bytes);
+  });
+  const load=onceReady(()=>loadAsset(base,'office',spec,noChange));
+  assert.equal(attempt,0);
+  await assert.rejects(load());
+  assert.equal(data.size,0);
+  assert.deepEqual(await load(),bytes);
+  assert.deepEqual(await loadAsset(base,'office',spec,noChange),bytes);
+  assert.equal(attempt,2);
+});
