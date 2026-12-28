@@ -27,6 +27,7 @@ SOURCES = {
     'manual.en.md': 'AP-AutoDownload_User-Manual_EN.pdf',
     'manual.zh-CN.md': 'AP-AutoDownload_User-Manual_ZH.pdf',
     'report.en.md': 'AP-AutoDownload_Report_for_Management.pdf',
+    'report.zh-CN.md': 'AP-AutoDownload_Report_for_Management_ZH.pdf',
 }
 CJK_FONTS = ['/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',
              '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
