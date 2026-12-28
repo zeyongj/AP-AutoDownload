@@ -10,7 +10,7 @@ export function passwordSession(show){
     async use(generate){
       const start=epoch,attempt=new Map();
       const current=()=>{if(start!==epoch)fail('passwordSkipped')};
-      async function ask({sha,name,wrong}){
+      async function ask({sha,name,wrong,office}){
         current();
         if(typeof sha!=='string'||!/^[a-f0-9]{64}$/.test(sha))fail('INCOMPLETE');
         if(wrong){
@@ -19,7 +19,7 @@ export function passwordSession(show){
         }
         if(remembered.has(sha))return remembered.get(sha);
         if(!attempt.has(sha)){
-          const value=await show({name,sha});
+          const value=await show({name,sha,office});
           current();
           if(!value?.password)fail('passwordSkipped');
           attempt.set(sha,value);
@@ -44,7 +44,7 @@ export function passwordSession(show){
 
 // No form submission, storage, password in dialog.returnValue, or filename HTML.
 // Closing by Escape, workspace revocation or Skip all abandon this one email.
-export function passwordPrompt(t,{name,sha}){
+export function passwordPrompt(t,{name,sha,office}){
   return new Promise(resolve=>{
     const dialog=document.createElement('dialog');
     dialog.id='attachmentPrompt';
@@ -59,7 +59,10 @@ export function passwordPrompt(t,{name,sha}){
         autocapitalize="off" spellcheck="false" aria-describedby="attachmentName attachmentNotice" autofocus>
       <label class="rememberAttachment"><input id="rememberAttachment" type="checkbox" autocomplete="off">
         <span>${t('Remember for this attachment until lock or reload','为同一附件记住密码，直至锁定或刷新')}</span></label>
-      <small>${t('Use the file password only. It stays on this device.','仅填写文件打开密码。密码留在本机。')}</small>
+      <small>${office&&location.protocol==='https:'?
+          t('Opening this file may download Office tools from this site. Your file and password stay on this device.',
+            '打开时可能从本站下载 Office 组件。文件和密码均保留在本机。'):
+          t('Use the file password only. It stays on this device.','仅填写文件打开密码。密码留在本机。')}</small>
       <div class="row">
         <button id="skipAttachment">${t('Skip email','跳过此邮件')}</button>
         <button id="openAttachment" class="primary" disabled>${t('Open attachment','打开附件')}</button>

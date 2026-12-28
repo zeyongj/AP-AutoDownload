@@ -22,10 +22,11 @@ if(keyPath.startsWith(realpathSync('..')+sep)||!keyPath.endsWith('.scanner'))thr
 const key=readFileSync(keyPath);
 if(JSON.parse(key).format!=='Auto Download Scanner 1')throw Error('Invalid Scanner key');
 
-function seal(name, value) {
+function seal(name, value, context) {
   const iv=randomBytes(12);
   const derived=hkdfSync('sha256',key,'Auto Download pilot 1','component-v1-'+name,32);
   const cipher=createCipheriv('aes-256-gcm',derived,iv);
+  if(context)cipher.setAAD(Buffer.from(context));
   const bytes=gzipSync(JSON.stringify(value),{level:8});
   return Buffer.concat([iv,cipher.update(bytes),cipher.final(),cipher.getAuthTag()]);
 }
@@ -40,7 +41,15 @@ const sources=Object.fromEntries(['../analyze.py','../claims.py','../payroll.py'
   .map(file=>[file.split('/').pop(),read(file)]));
 const office=JSON.parse(execFileSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),
   ['build_office.py'],{maxBuffer:12*1024**2,encoding:'utf8'}));
-const resources={wheels:office.wheels,lock:JSON.parse(read(py+'pyodide-lock.json'))};
+// The small OLE reader identifies ordinary binary documents and protected
+// containers before a prompt. Only the password reader needs the other wheels.
+const wheels={},protectedWheels={};
+for(const [file,data] of Object.entries(office.wheels)){
+  (file.startsWith('olefile-')?wheels:protectedWheels)[file]=data;
+}
+if(Object.keys(wheels).length!==1 || !Object.keys(protectedWheels).some(n=>n.startsWith('msoffcrypto_tool-')))
+  throw Error('Missing Office component');
+const resources={wheels,lock:JSON.parse(read(py+'pyodide-lock.json'))};
 for(const name of ['pyodide.asm.wasm','python_stdlib.zip'])resources[name]=readFileSync(py+name).toString('base64');
 const maps='node_modules/pdfjs-dist/cmaps/';
 const cmaps=Object.fromEntries(readdirSync(maps).filter(f=>f.endsWith('.bcmap'))
@@ -49,13 +58,16 @@ const workerSource=file=>read(file).replace(/^\/\/# sourceMappingURL=.*$/gm,'');
 const components={
   ocr:seal('ocr',await buildOCR()),
   engine:seal('engine',{resources,sources,worker:[py+'pyodide.js',py+'pyodide.asm.js','runtime.js'].map(workerSource).join('\n;\n')}),
+  // Current managed grants already authorize the engine. Bind this separate
+  // payload to its own purpose without adding a new grant or changing seats.
+  office:seal('engine',protectedWheels,'office-tools-v1'),
   pdf:seal('pdf',{render:await compile('render.js',{__OFFLINE_CMAPS__:JSON.stringify(cmaps)}),
     worker:workerSource('node_modules/pdfjs-dist/build/pdf.worker.min.mjs')})
 };
 const manifest={};
 mkdirSync('dist/assets',{recursive:true});
 for(const file of readdirSync('dist/assets')){
-  if(/^(engine|pdf|ocr)-[a-f0-9]{64}\.bin$/.test(file))unlinkSync('dist/assets/'+file);
+  if(/^(engine|pdf|ocr|office)-[a-f0-9]{64}\.bin$/.test(file))unlinkSync('dist/assets/'+file);
 }
 for(const [name,data] of Object.entries(components)){
   const hash=createHash('sha256').update(data).digest('hex');

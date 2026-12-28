@@ -9,7 +9,7 @@
 <style>__CSS__</style></head>
 <body>
 <header><div class="bar"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4-4 4 4 4-4M4 14v4q0 2 2 2h12q2 0 2-2v-4"/></svg>Auto Download</div>
-<span class="pill">Scanner <span>·</span> v0.19.0</span>
+<span class="pill">Scanner <span>·</span> v0.19.1</span>
 <div class="spacer"></div>
 <button id="lang">中文</button><button id="lock" hidden data-en="Lock" data-zh="锁定">Lock</button></div></header>
 <main>
@@ -30,9 +30,9 @@
 <button class="primary" id="unlock" data-en="Choose .scanner file" data-zh="选择 .scanner 文件">Choose .scanner file</button>
 <div id="loginStatus" role="status"></div>
 <div id="loading" data-state="loading">
-  <div class="loadLine"><span id="engineLabel" role="status">Loading email engine</span><strong id="enginePercent">0%</strong>
+  <div class="loadLine"><span id="engineLabel" role="status">Loading email engine</span><strong id="enginePercent"></strong>
     <button type="button" id="engineRetry" hidden data-en="Retry" data-zh="重试">Retry</button></div>
-  <progress id="engineProgress" value="0" max="100" aria-labelledby="engineLabel"></progress>
+  <progress id="engineProgress" max="100" aria-labelledby="engineLabel"></progress>
 </div>
 <noscript>Enable JavaScript to use this workspace.</noscript>
 </div>

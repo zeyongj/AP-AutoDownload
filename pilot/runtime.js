@@ -1,7 +1,21 @@
-// All Python resources arrive inside the application. No package downloads at runtime.
-let engine, evaluateMail;
-const decode = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+// Only sealed application resources reach this worker. Pyodide never uses
+// external package hosts, including when the optional Office reader starts.
+let engine, evaluateMail, wheels;
+function decode(text){
+  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(text);
+  const raw=atob(text), bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  return bytes;
+}
+function mountPython(packages){
+  for(const [name,data] of Object.entries(packages)){
+    if(!name.startsWith('olefile-')&&!name.startsWith('msoffcrypto_tool-'))continue;
+    engine.FS.writeFile(name,decode(data));
+    engine.runPython('import sys; sys.path.insert(0,'+JSON.stringify(name)+')');
+  }
+}
 async function start({resources, sources, screen}) {
+  wheels=resources.wheels;
   self.fetch = async input => {
     const name = String(input).split('/').pop();
     if (Object.hasOwn(resources.wheels,name)) return new Response(decode(resources.wheels[name]));
@@ -12,13 +26,7 @@ async function start({resources, sources, screen}) {
   engine = await loadPyodide({indexURL:'https://offline.invalid/', packageBaseUrl:'https://offline.invalid/', lockFileContents:resources.lock,
                              stdout:()=>{}, stderr:()=>{}});
   for(const [name,source] of Object.entries(sources))engine.FS.writeFile(name,source);
-  // Pure Python wheels are importable ZIP files. Compiled dependencies are
-  // loaded from the sealed bundle only when a user supplies a password.
-  for(const [name,data] of Object.entries(resources.wheels)){
-    if(!name.startsWith('olefile-')&&!name.startsWith('msoffcrypto_tool-'))continue;
-    engine.FS.writeFile(name,decode(data));
-    engine.runPython('import sys; sys.path.insert(0,'+JSON.stringify(name)+')');
-  }
+  mountPython(wheels);
   engine.globals.set('config_json', JSON.stringify(screen));
   evaluateMail = engine.runPython(`
 import json
@@ -50,8 +58,13 @@ dispatch
 self.onmessage = async ({data:{op,arg}}) => {
   try {
     if(op === 'init'){await start(arg); self.postMessage({ok:true});return}
-    if(op==='copy-parse'&&arg?.passwords&&Object.keys(arg.passwords).length)
+    if(op==='office-init'){
+      Object.assign(wheels,arg);
+      mountPython(arg);
       await engine.loadPackage('cryptography');
+      self.postMessage({ok:true});
+      return;
+    }
     const answer=JSON.parse(evaluateMail(op,arg));
     self.postMessage({ok:true,answer});
   } catch(e) {

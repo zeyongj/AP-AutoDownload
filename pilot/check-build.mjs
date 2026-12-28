@@ -21,8 +21,12 @@ assert(Buffer.byteLength(html)<100000);
 assert(offline.includes("connect-src 'none';"));
 assert(!offline.includes('/api/totals'));
 const files=readdirSync(new URL('dist/assets/',import.meta.url));
-assert.equal(files.length,3);
-for(const name of ['engine','pdf','ocr']){
+assert.equal(files.length,4);
+const sizeOf=name=>read('assets/'+files.find(f=>f.startsWith(name+'-'))).length;
+// Catch accidental re-bundling of the optional password reader.
+assert(sizeOf('engine')<6800000, 'Startup bundle exceeds 6.8 MB');
+assert(sizeOf('office')>0 && sizeOf('office')<2500000, 'Unexpected Office tool size');
+for(const name of ['engine','pdf','ocr','office']){
   const file=files.find(f=>f.startsWith(name+'-'));
   const data=read('assets/'+file);
   const hash=digest(data,'hex');
